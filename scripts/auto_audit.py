@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -28,7 +29,7 @@ WORKING ENVIRONMENT & FREEDOM:
 1. First read `data/EXPERIMENT_LOG.md` so you never repeat solved or reverted work.
 2. You may inspect the codebase (`src/`, `data/assets/heroes.json`, `data/assets/items.json`, `data/v7_train_calibration.json`, `data/billy_decision_dossier.md`) and run live tests via `python` (including `python src/eval_train_gate.py`, `python src/solver.py`, `python src/audit_v7_stats.py`, or temporary Train-only diagnostic scripts like `scripts/_diag_check.py` — avoid complex PowerShell inline quotes; write a small `.py` file and run `python scripts/_diag_check.py`, then delete it when done).
 3. You may edit ANY modeling, calibration, or solver file under `src/` (except the locked judge/Vault scripts below) to fix ONE coherent, high-impact flaw per turn.
-4. HARD FIREWALL: NEVER run `src/validate_v7.py`, NEVER inspect or query the chronological Vault split (last 40% of matches in `phantom_billy_matches.parquet`), and NEVER modify `src/eval_train_gate.py`, `src/validate_v7.py`, `scripts/auto_audit.py`, or `scripts/audit_schema.json`.
+4. HARD FIREWALL & ANTI-OVERFIT RULE: NEVER run `src/validate_v7.py`, NEVER inspect or query the chronological Vault split (last 40% of matches in `phantom_billy_matches.parquet`), NEVER modify `src/eval_train_gate.py`, `src/validate_v7.py`, `scripts/auto_audit.py`, or `scripts/audit_schema.json`, and NEVER query the `won` column or compute item win-rate residuals (`WinRes`) in your diagnostic scripts. You MAY inspect `.vdata` (`heroes.json`/`items.json`) and non-outcome Train telemetry (pick rates, buy order, ability upgrade order, damage/healing/taken stats) so `eval_train_gate.py` remains an uncontaminated judge.
 5. Before finishing an edit:
    - Run `python src/eval_train_gate.py` and confirm it passes with zero aggregator parity errors.
    - If you modified `src/solver.py` or a low-pick item that affects trajectories, run `python src/solver.py` and verify the output builds look genuinely stronger against pro/Eternus play (no 0%-pick gimmicks, clean slot liquidity).
@@ -39,7 +40,8 @@ WORKING ENVIRONMENT & FREEDOM:
 
 
 def run(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, text=True, capture_output=True, check=check)
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    return subprocess.run(cmd, text=True, capture_output=True, check=check, env=env)
 
 
 def sha256_map(paths: list[Path]) -> dict[str, str]:
