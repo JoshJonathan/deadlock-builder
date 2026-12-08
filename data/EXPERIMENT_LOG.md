@@ -18,3 +18,6 @@
 
 ---
 ## Autonomous Audit Iterations
+
+### Run `20261208_1035` (branch `auto-audit/20261208_1035`, initial tag `ckpt/20261208_1035_00_initial`)
+- Baseline: `mean_pcorr=+0.0350 | 15m=+0.0412 22m=+0.0270 30m=+0.0394 cross_14.4k=+0.0403 cross_25.6k=+0.0271 | 8.1s`
