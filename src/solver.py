@@ -1,0 +1,984 @@
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import itertools
+import json
+import random
+import time
+from pathlib import Path
+from typing import Any
+
+from heroes.base import BuildMetrics, Checkpoint, HeroCombatModel
+from heroes.billy import BillyCombatModel
+from items_v4 import (
+    EXPLICITLY_MODELED_PASSIVES,
+    ShopItem,
+    aggregate_build_stats,
+    compute_analytical_cultist_dividend,
+    load_shop_and_hero as _load_v4,
+)
+from timing import StageTimer
+
+DATA_DIR = Path("data")
+ASSETS_DIR = DATA_DIR / "assets"
+AUDIT_PATH = DATA_DIR / "billy_empirical_audit.json"
+V7_CAL_PATH = DATA_DIR / "v7_train_calibration.json"
+DOSSIER_PATH = DATA_DIR / "billy_decision_dossier.md"
+
+_CULTIST_ITEM_CACHE: ShopItem | None = None
+_PROF: dict[str, float | int] = {"evals": 0, "cache_hits": 0, "restarts_s": 0.0, "polish_s": 0.0}
+
+
+def load_shop_and_hero(hero_id: int):
+    global _CULTIST_ITEM_CACHE
+    res = _load_v4(ASSETS_DIR, AUDIT_PATH, hero_id)
+    _CULTIST_ITEM_CACHE = res[1].get("Cultist Sacrifice")
+    return res
+
+
+def load_calibrated_checkpoints(use_empirical_cal: bool = True, include_ultra: bool = True) -> list[Checkpoint]:
+    """
+    Completely leak-free calibration loader: reads ONLY Train-only v7_train_calibration.json
+    (zero dependency on v4_calibration.json which touched Vault).
+    """
+    tcal = (
+        json.loads(V7_CAL_PATH.read_text(encoding="utf-8"))["checkpoints"]
+        if (use_empirical_cal and V7_CAL_PATH.exists())
+        else {}
+    )
+
+    def g(cp_name: str, key: str, day0_default: float) -> float:
+        return float(tcal.get(cp_name, {}).get(key, day0_default))
+
+    def hps(cp_name: str, key: str, day0_default: float) -> float:
+        raw = tcal.get(cp_name, {}).get(key)
+        return round(float(raw) * 3.2, 1) if raw is not None else day0_default
+
+    cps = [
+        Checkpoint(
+            "early_4.8k", 4800, 10, 9,
+            g("early_4.8k", "enemy_bullet_resist_mean", 0.025),
+            g("early_4.8k", "enemy_spirit_resist_mean", 0.010),
+            0.90, 0.45, 320.0,
+            g("early_4.8k", "enemy_hp_p50", 1100), g("early_4.8k", "enemy_sp_p50", 16),
+            hps("early_4.8k", "enemy_tot_hps_mean", 7.7),
+            g("early_4.8k", "enemy_b_shred", 0.020), g("early_4.8k", "enemy_s_shred", 0.015),
+            hps("early_4.8k", "enemy_tot_hps_p75", 12.5),
+        ),
+        Checkpoint(
+            "mid_14.4k", 14400, 19, 10,
+            g("mid_14.4k", "enemy_bullet_resist_mean", 0.080),
+            g("mid_14.4k", "enemy_spirit_resist_mean", 0.060),
+            0.65, 0.45, 620.0,
+            g("mid_14.4k", "enemy_hp_p50", 1680), g("mid_14.4k", "enemy_sp_p50", 45),
+            hps("mid_14.4k", "enemy_tot_hps_mean", 8.3),
+            g("mid_14.4k", "enemy_b_shred", 0.076), g("mid_14.4k", "enemy_s_shred", 0.060),
+            hps("mid_14.4k", "enemy_tot_hps_p75", 12.2),
+        ),
+        Checkpoint(
+            "late_25.6k", 25600, 27, 10,
+            g("late_25.6k", "enemy_bullet_resist_mean", 0.125),
+            g("late_25.6k", "enemy_spirit_resist_mean", 0.149),
+            0.52, 0.45, 920.0,
+            g("late_25.6k", "enemy_hp_p50", 2630), g("late_25.6k", "enemy_sp_p50", 85),
+            hps("late_25.6k", "enemy_tot_hps_mean", 31.7),
+            g("late_25.6k", "enemy_b_shred", 0.124), g("late_25.6k", "enemy_s_shred", 0.115),
+            hps("late_25.6k", "enemy_tot_hps_p75", 43.2),
+        ),
+        Checkpoint(
+            "end_38.4k", 38400, 32, 12,
+            g("end_38.4k", "enemy_bullet_resist_mean", 0.160),
+            g("end_38.4k", "enemy_spirit_resist_mean", 0.241),
+            0.48, 0.45, 1250.0,
+            g("end_38.4k", "enemy_hp_p50", 3300), g("end_38.4k", "enemy_sp_p50", 114),
+            hps("end_38.4k", "enemy_tot_hps_mean", 46.7),
+            g("end_38.4k", "enemy_b_shred", 0.134), g("end_38.4k", "enemy_s_shred", 0.155),
+            hps("end_38.4k", "enemy_tot_hps_p75", 61.8),
+        ),
+    ]
+    if include_ultra:
+        end_cp = cps[-1]
+        cps.append(
+            Checkpoint(
+                "ultra_51.2k", 51200, 35, 12,
+                min(0.22, end_cp.enemy_bullet_resist * 1.15),
+                min(0.32, end_cp.enemy_spirit_resist * 1.15),
+                0.46, 0.45, 1480.0,
+                round(end_cp.enemy_hp * 1.10, 0), round(end_cp.enemy_sp * 1.12, 1),
+                round(end_cp.enemy_target_hps * 1.15, 1),
+                min(0.20, end_cp.enemy_bullet_shred * 1.10),
+                min(0.24, end_cp.enemy_spirit_shred * 1.10),
+                round(end_cp.enemy_target_hps_p75 * 1.15, 1),
+            )
+        )
+    return cps
+
+
+PHANTOM_CHECKPOINTS = load_calibrated_checkpoints(use_empirical_cal=True, include_ultra=False)
+
+
+def cultist_budget_dividend(cp_name: str, owns_now: bool, prev_stage: int) -> tuple[int, int]:
+    return compute_analytical_cultist_dividend(_CULTIST_ITEM_CACHE, cp_name, owns_now, prev_stage)
+
+
+BINARY_UTILITY_CATALOG: list[tuple[str, str | None, str]] = [
+    ("Dispel Magic",          None,           "Cleanse silences/roots/anti-heal + 250 heal + 2m/s"),
+    ("Unstoppable",           None,           "5.5s preemptive CC/silence immunity during Chain Gang engage"),
+    ("Indomitable",           None,           "Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res"),
+    ("Debuff Reducer",        None,           "Cheap passive 25% status/CC resistance"),
+    ("Cursed Relic",          None,           "3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg"),
+    ("Focus Lens",            "spirit_heavy", "4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP"),
+    ("Ethereal Shift",        None,           "4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff"),
+    ("Divine Barrier",        None,           "Cleanse + 600 combat barrier + 2.75m/s + 10% range"),
+    ("Slowing Hex",           None,           "Active dash/movement-ability mute to trap targets in Chain Gang"),
+    ("Knockdown",             None,           "Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven)"),
+    ("Phantom Strike",        None,           "25m teleport + anti-air pull-down + 3s Disarm & 40% slow"),
+    ("Majestic Leap",         None,           "Macro flank engage + high-ground LoS holding + barrier"),
+    ("Warp Stone",            "gun_heavy",    "11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!)"),
+    ("Greater Expansion",     None,           "Global +30% range/radius across all abilities + 10% TechResist"),
+    ("Stamina Mastery",       None,           "+2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion"),
+    ("Silencer",              "spirit_heavy", "4s on-hit bullet Silence vs caster hyper-carries"),
+    ("Inhibitor",             "gun_heavy",    "-30% ALL outgoing enemy damage & -40% anti-heal"),
+    ("Refresher",             None,           "Double Chain Gang + double Rising Ram/Bashdown full reset"),
+    ("Transcendent Cooldown", None,           "Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar)"),
+    ("Superior Duration",     None,           "Global +28% ability/item duration + 8% Bullet Resist"),
+    ("Healbane",              "high_sustain", "Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls"),
+    ("Decay",                 "high_sustain", "-55% targeted anti-heal + 1.95%/s current-HP bleed"),
+    ("Toxic Bullets",         "high_sustain", "-40% gun anti-heal + % max-HP bleed vs tanks"),
+    ("Crippling Headshot",    "high_sustain", "-16% Bullet/Spirit shred + -40% anti-heal on headshot"),
+    ("Plated Armor",          "gun_heavy",    "30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets)"),
+    ("Spellbreaker",          "spirit_heavy", "18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD)"),
+    ("Witchmail",             "spirit_heavy", "22% Spirit Resist + -4s ability CD per >=75 spirit hit"),
+    ("Scourge",               "spirit_heavy", "Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura"),
+    ("Return Fire",           "gun_heavy",    "6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist"),
+    ("Metal Skin",            "gun_heavy",    "5s bullet immunity (with -1.5m/s move & -20% dash penalty)"),
+    ("Counterspell",          "spirit_heavy", "Skill-check parry cleanse"),
+]
+
+META_BENCHMARKS = {
+    "Phantom_Cluster0_Bashdown": {
+        "early_4.8k":  ["Close Quarters", "Melee Lifesteal", "Monster Rounds", "Stalker", "Extra Charge"],
+        "mid_14.4k":   ["Cultist Sacrifice", "Stalker", "Lifestrike", "Spirit Snatch", "Battle Vest", "Close Quarters", "Extra Charge"],
+        "late_25.6k":  ["Cultist Sacrifice", "Stalker", "Lifestrike", "Spirit Snatch", "Battle Vest", "Spirit Resilience", "Rapid Recharge", "Crushing Fists"],
+        "end_38.4k":   ["Cultist Sacrifice", "Stalker", "Lifestrike", "Spirit Snatch", "Battle Vest", "Spirit Resilience", "Rapid Recharge", "Crushing Fists", "Greater Expansion", "Plated Armor", "Dispel Magic"],
+    },
+    "Phantom_Cluster1_Brawler": {
+        "early_4.8k":  ["Close Quarters", "Melee Lifesteal", "Stalker", "Battle Vest"],
+        "mid_14.4k":   ["Point Blank", "Stalker", "Lifestrike", "Spirit Snatch", "Battle Vest", "Bullet Resist Shredder"],
+        "late_25.6k":  ["Point Blank", "Stalker", "Lifestrike", "Spirit Snatch", "Battle Vest", "Spirit Resilience", "Crushing Fists", "Berserker"],
+        "end_38.4k":   ["Point Blank", "Lifestrike", "Spirit Snatch", "Battle Vest", "Spirit Resilience", "Crushing Fists", "Berserker", "Juggernaut", "Colossus", "Dispel Magic"],
+    },
+}
+
+
+def has_redundant_component(build: list[ShopItem]) -> bool:
+    classes = {it.class_name for it in build}
+    for it in build:
+        for comp in it.component_classes:
+            if comp in classes:
+                return True
+    return False
+
+
+def compute_sell_loss(prev_build: list[ShopItem] | None, new_build: list[ShopItem]) -> int:
+    if not prev_build:
+        return 0
+    new_ids = {it.id for it in new_build}
+    consumed_components: set[str] | None = None
+    loss = 0
+    for old in prev_build:
+        if old.id in new_ids:
+            continue
+        if consumed_components is None:
+            consumed_components = set()
+            for it in new_build:
+                if it.component_classes:
+                    consumed_components.update(it.component_classes)
+        if old.class_name not in consumed_components:
+            loss += old.cost // 2
+    return loss
+
+
+def compute_save_float_factor(prev_build: list[ShopItem] | None, new_build: list[ShopItem], cp: Checkpoint) -> float:
+    """Softened T4 cash-float tempo friction calibrated to NW-fixed 22m data (wt=0.20 at 25.6k, 0.08 at >=38.4k)."""
+    if cp.budget <= 4800:
+        return 1.0
+    prev_ids = {x.id for x in (prev_build or [])}
+    prev_by_cls = {x.class_name: x.cost for x in (prev_build or [])}
+    float_frac = 0.0
+    for it in new_build:
+        if it.tier == 4 and it.id not in prev_ids:
+            comp_credit = sum(prev_by_cls.get(c, 0) for c in it.component_classes)
+            jump = max(0, it.cost - comp_credit)
+            float_frac += (0.5 * jump) / max(cp.budget, 1)
+    wt = 0.20 if cp.budget <= 26000 else 0.08
+    return max(0.90, 1.0 - wt * float_frac)
+
+
+def build_candidate_pool(shop_by_id: dict[int, ShopItem]) -> list[ShopItem]:
+    pool = []
+    for it in shop_by_id.values():
+        if it.name in EXPLICITLY_MODELED_PASSIVES:
+            pool.append(it)
+        elif any(
+            it.innate(k) > 0
+            for k in (
+                "BonusHealth", "BonusBaseHealth", "BulletResist", "TechResist",
+                "BonusMeleeDamagePercent", "BonusMoveSpeed", "BonusAbilityCharges",
+                "TechRangeMultiplier", "BaseAttackDamagePercent", "BonusFireRate",
+                "Stamina", "CooldownReduction", "TechPower", "SpiritPower",
+            )
+        ):
+            pool.append(it)
+    return sorted(pool, key=lambda x: (x.tier, x.name))
+
+
+def optimize_checkpoint(
+    model: HeroCombatModel,
+    pool: list[ShopItem],
+    cp: Checkpoint,
+    archetype: str,
+    prev_build: list[ShopItem] | None = None,
+    prior_cum_loss: int = 0,
+    prev_cultist_stage: int = 0,
+    restarts: int = 75,
+    steps: int = 190,
+    rng_seed: int = 42,
+    eval_cache: dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]] | None = None,
+    polish_seeds: int = 2,
+) -> list[tuple[list[ShopItem], BuildMetrics, int, int, int, float]]:
+    rng = random.Random(rng_seed)
+    prev_ids = {it.id for it in (prev_build or [])}
+    prev_by_cls = {it.class_name: it.cost for it in (prev_build or [])}
+    prev_pairs = [(it.id, it.class_name, it.cost // 2) for it in (prev_build or [])]
+    has_prev = bool(prev_pairs)
+
+    eligible: list[ShopItem] = []
+    for it in pool:
+        if it.cost > cp.budget + 1200:
+            continue
+        if cp.budget <= 4800 and it.tier > 2:
+            continue
+        if cp.budget <= 14400 and it.tier > 3:
+            continue
+        if cp.budget >= 25600 and it.tier == 1 and it.id not in prev_ids:
+            continue
+        if cp.budget >= 25600 and it.name == "Trophy Collector" and it.id not in prev_ids:
+            continue
+        if cp.budget >= 51200 and it.tier <= 2 and it.id not in prev_ids:
+            continue
+        eligible.append(it)
+
+    comp_sets: dict[int, frozenset[str]] = {it.id: frozenset(it.component_classes) for it in eligible}
+    for it in (prev_build or []):
+        if it.id not in comp_sets:
+            comp_sets[it.id] = frozenset(it.component_classes)
+
+    t34_eligible = [it for it in eligible if it.cost >= 3200]
+    cultist_id = _CULTIST_ITEM_CACHE.id if _CULTIST_ITEM_CACHE is not None else -1
+    div_yes, stage_yes = cultist_budget_dividend(cp.name, True, prev_cultist_stage)
+    div_no, stage_no = cultist_budget_dividend(cp.name, False, prev_cultist_stage)
+    max_div = div_yes if div_yes >= div_no else div_no
+    max_eff_budget = cp.budget + max_div - prior_cum_loss
+    max_slots = cp.max_slots
+    cp_budget = cp.budget
+    save_wt = 0.0 if cp_budget <= 4800 else (0.20 if cp_budget <= 26000 else 0.08)
+
+    seen_builds: dict[frozenset[int], tuple[list[ShopItem], BuildMetrics, int, int, int, float]] = {}
+
+    def is_valid(b: list[ShopItem]) -> tuple[bool, int, int, int, frozenset[int]]:
+        n = len(b)
+        if n == 0 or n > max_slots:
+            return False, 0, 0, prev_cultist_stage, frozenset()
+        cost = 0
+        actives = 0
+        owns_cultist = False
+        for x in b:
+            cost += x.cost
+            if x.is_active:
+                actives += 1
+            if x.id == cultist_id:
+                owns_cultist = True
+        if cost > max_eff_budget or actives > 4:
+            return False, 0, 0, prev_cultist_stage, frozenset()
+
+        key = frozenset(x.id for x in b)
+        if len(key) != n:
+            return False, 0, 0, prev_cultist_stage, key
+
+        classes = {x.class_name for x in b}
+        for x in b:
+            cs = comp_sets[x.id]
+            if cs and not cs.isdisjoint(classes):
+                return False, 0, 0, prev_cultist_stage, key
+
+        div, next_stage = (div_yes, stage_yes) if owns_cultist else (div_no, stage_no)
+        if cost + prior_cum_loss > cp_budget + div:
+            return False, prior_cum_loss, div, next_stage, key
+
+        step_loss = 0
+        if has_prev:
+            consumed: set[str] | None = None
+            for pid, pcls, ploss in prev_pairs:
+                if pid in key:
+                    continue
+                if consumed is None:
+                    consumed = set()
+                    for x in b:
+                        cs = comp_sets[x.id]
+                        if cs:
+                            consumed.update(cs)
+                if pcls not in consumed:
+                    step_loss += ploss
+        cum_loss = prior_cum_loss + step_loss
+        if cost + cum_loss > cp_budget + div:
+            return False, cum_loss, div, next_stage, key
+        return True, cum_loss, div, next_stage, key
+
+    def score_build(
+        b: list[ShopItem],
+        cum_loss: int,
+        div: int,
+        next_stage: int,
+        key: frozenset[int],
+    ) -> tuple[BuildMetrics, float]:
+        cached_local = seen_builds.get(key)
+        if cached_local is not None:
+            _PROF["cache_hits"] += 1
+            return cached_local[1], cached_local[5]
+
+        shared_key = (key, div)
+        shared = eval_cache.get(shared_key) if eval_cache is not None else None
+        if shared is not None:
+            _PROF["cache_hits"] += 1
+            m, cost = shared
+        else:
+            _PROF["evals"] += 1
+            st, cost, _ = aggregate_build_stats(b)
+            m = model.evaluate_build(st, {x.name for x in b}, cp, archetype, total_souls=cp_budget + div)
+            if eval_cache is not None:
+                eval_cache[shared_key] = (m, cost)
+
+        unspent_div = (cp_budget + div) - (cost + cum_loss)
+        if unspent_div < 0:
+            unspent_div = 0
+        elif unspent_div > div:
+            unspent_div = div
+        div_carry = 1.0 + 0.55 * (unspent_div / max(cp_budget, 1))
+
+        save_fac = 1.0
+        if save_wt > 0.0:
+            float_frac = 0.0
+            for x in b:
+                if x.tier == 4 and x.id not in prev_ids:
+                    comp_credit = 0
+                    for c in x.component_classes:
+                        comp_credit += prev_by_cls.get(c, 0)
+                    jump = x.cost - comp_credit
+                    if jump > 0:
+                        float_frac += (0.5 * jump) / cp_budget
+            if float_frac > 0.0:
+                sf = 1.0 - save_wt * float_frac
+                save_fac = 0.90 if sf < 0.90 else sf
+
+        eff_sc = m.objective_score * save_fac * div_carry
+        seen_builds[key] = (list(b), m, cum_loss, div, next_stage, eff_sc)
+        return m, eff_sc
+
+    _t_rst = time.perf_counter()
+    eligible_ids = {it.id for it in eligible}
+    for r in range(restarts):
+        cur: list[ShopItem] = []
+        if prev_build and r < int(restarts * 0.80):
+            cur = [it for it in prev_build if it.id in eligible_ids]
+            ok, cl, div, nst, key = is_valid(cur)
+            while cur and not ok:
+                cur.pop()
+                ok, cl, div, nst, key = is_valid(cur)
+        shuffled = eligible[:]
+        rng.shuffle(shuffled)
+        for cand in shuffled:
+            if cand in cur:
+                continue
+            cs = comp_sets[cand.id]
+            trial = ([x for x in cur if x.class_name not in cs] if cs else cur[:]) + [cand]
+            ok, _, _, _, _ = is_valid(trial)
+            if ok:
+                cur = trial
+
+        ok, cl, div, nst, key = is_valid(cur)
+        if not ok:
+            continue
+        cur_m, cur_eff = score_build(cur, cl, div, nst, key)
+
+        for _ in range(steps):
+            move = rng.random()
+            trial = cur[:]
+            if move < 0.45 and trial:
+                idx = rng.randrange(len(trial))
+                cand = rng.choice(eligible)
+                if cand in trial:
+                    continue
+                cs = comp_sets[cand.id]
+                trial[idx] = cand
+                if cs:
+                    trial = [x for x in trial if x.id == cand.id or x.class_name not in cs]
+            elif move < 0.72 and len(trial) >= 2:
+                i1, i2 = rng.sample(range(len(trial)), 2)
+                rem_ids = {trial[i1].id, trial[i2].id}
+                cs = comp_sets[(cand := rng.choice(eligible)).id]
+                if cand.id not in rem_ids and cand in trial:
+                    continue
+                trial = [x for x in trial if x.id not in rem_ids and (not cs or x.class_name not in cs)] + [cand]
+            elif move < 0.88:
+                cand = rng.choice(eligible)
+                if cand in trial:
+                    continue
+                cs = comp_sets[cand.id]
+                trial = ([x for x in trial if x.class_name not in cs] if cs else trial) + [cand]
+            else:
+                if not trial:
+                    continue
+                trial.pop(rng.randrange(len(trial)))
+                for _k in range(2):
+                    cand = rng.choice(eligible)
+                    if cand not in trial:
+                        ok2, _, _, _, _ = is_valid(trial + [cand])
+                        if ok2:
+                            trial.append(cand)
+
+            ok, cl, div, nst, key = is_valid(trial)
+            if not ok:
+                continue
+            tm, teff = score_build(trial, cl, div, nst, key)
+            if teff > cur_eff:
+                cur, cur_m, cur_eff = trial, tm, teff
+
+    _PROF["restarts_s"] += time.perf_counter() - _t_rst
+
+    def polish_local(
+        start_entry: tuple[list[ShopItem], BuildMetrics, int, int, int, float],
+    ) -> tuple[list[ShopItem], BuildMetrics, int, int, int, float]:
+        """Lossless Variable Neighborhood Descent: converge 0/1-drop before running O(1)-pruned 2-drop."""
+        cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff = start_entry
+        for _outer in range(4):
+            # Phase 1: Exhaustive 0-drop add + 1-drop swap steepest ascent
+            while True:
+                best_entry = (cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff)
+                cur_ids = {x.id for x in cur_b}
+                cur_classes = {x.class_name for x in cur_b}
+                cur_cost = sum(x.cost for x in cur_b)
+                cur_len = len(cur_b)
+
+                for cand in eligible:
+                    cid = cand.id
+                    if cid in cur_ids:
+                        continue
+                    cs = comp_sets[cid]
+                    has_comp = bool(cs) and not cs.isdisjoint(cur_classes)
+                    upg_save = sum(x.cost for x in cur_b if x.class_name in cs) if has_comp else 0
+                    c_cost = cand.cost
+
+                    # 0-drop add
+                    if (cur_len < max_slots or has_comp) and (cur_cost - upg_save + c_cost <= max_eff_budget):
+                        trial = ([x for x in cur_b if x.class_name not in cs] if has_comp else cur_b[:]) + [cand]
+                        ok, cl, div, nst, key = is_valid(trial)
+                        if ok:
+                            tm, teff = score_build(trial, cl, div, nst, key)
+                            if teff > best_entry[5] + 1e-6:
+                                best_entry = (trial, tm, cl, div, nst, teff)
+
+                    # 1-drop swap
+                    for idx in range(cur_len):
+                        dropped = cur_b[idx]
+                        d_save = 0 if (has_comp and dropped.class_name in cs) else dropped.cost
+                        if cur_cost - upg_save - d_save + c_cost > max_eff_budget:
+                            continue
+                        if has_comp:
+                            rem_id = dropped.id
+                            trial = [x for x in cur_b if x.id != rem_id and x.class_name not in cs] + [cand]
+                        else:
+                            trial = cur_b[:idx] + cur_b[idx + 1:] + [cand]
+                        ok, cl, div, nst, key = is_valid(trial)
+                        if ok:
+                            tm, teff = score_build(trial, cl, div, nst, key)
+                            if teff > best_entry[5] + 1e-6:
+                                best_entry = (trial, tm, cl, div, nst, teff)
+
+                if best_entry[5] > cur_eff + 1e-6:
+                    cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff = best_entry
+                else:
+                    break
+
+            # Phase 2: 2-drop upgrade into T3/T4 (entered only after Phase 1 converges)
+            n_cur = len(cur_b)
+            if n_cur < 2:
+                break
+            best_entry = (cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff)
+            cur_ids = {x.id for x in cur_b}
+            cur_classes = {x.class_name for x in cur_b}
+            cur_cost = sum(x.cost for x in cur_b)
+            cand_has_comp = {
+                c.id: (bool(comp_sets[c.id]) and not comp_sets[c.id].isdisjoint(cur_classes))
+                for c in t34_eligible
+                if c.id not in cur_ids
+            }
+
+            for i1 in range(n_cur - 1):
+                d1 = cur_b[i1]
+                d1_id, d1_cost = d1.id, d1.cost
+                for i2 in range(i1 + 1, n_cur):
+                    d2 = cur_b[i2]
+                    d2_id = d2.id
+                    rem_cost_base = cur_cost - d1_cost - d2.cost
+                    base_rem: list[ShopItem] | None = None
+                    for cand in t34_eligible:
+                        cid = cand.id
+                        if cid in cur_ids:
+                            continue
+                        has_comp = cand_has_comp[cid]
+                        if not has_comp and rem_cost_base + cand.cost > max_eff_budget:
+                            continue
+                        if base_rem is None:
+                            base_rem = [x for x in cur_b if x.id != d1_id and x.id != d2_id]
+                        if has_comp:
+                            cs = comp_sets[cid]
+                            trial = [x for x in base_rem if x.class_name not in cs] + [cand]
+                        else:
+                            trial = base_rem + [cand]
+                        ok, cl, div, nst, key = is_valid(trial)
+                        if ok:
+                            tm, teff = score_build(trial, cl, div, nst, key)
+                            if teff > best_entry[5] + 1e-6:
+                                best_entry = (trial, tm, cl, div, nst, teff)
+
+            if best_entry[5] > cur_eff + 1e-6:
+                cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff = best_entry
+            else:
+                break
+        return cur_b, cur_m, cur_cl, cur_div, cur_st, cur_eff
+
+    _t_pol = time.perf_counter()
+    ranked = sorted(seen_builds.values(), key=lambda x: x[5], reverse=True)
+    seeds: list[tuple[list[ShopItem], BuildMetrics, int, int, int, float]] = []
+    for cand in ranked:
+        c_ids = {x.id for x in cand[0]}
+        if all(len(c_ids ^ {x.id for x in prev[0]}) >= 2 for prev in seeds):
+            seeds.append(cand)
+        if len(seeds) >= polish_seeds:
+            break
+    polished = [polish_local(s) for s in seeds]
+    _PROF["polish_s"] += time.perf_counter() - _t_pol
+
+    all_cands = sorted(polished + list(seen_builds.values()), key=lambda x: x[5], reverse=True)
+    diverse: list[tuple[list[ShopItem], BuildMetrics, int, int, int, float]] = []
+    for cand in all_cands:
+        c_ids = {x.id for x in cand[0]}
+        if all(len(c_ids ^ {x.id for x in prev[0]}) >= 2 for prev in diverse):
+            diverse.append(cand)
+        if len(diverse) >= 8:
+            break
+    return diverse
+
+
+def beam_search_trajectory(
+    model: HeroCombatModel,
+    pool: list[ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    beam_width: int = 5,
+) -> tuple[
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
+]:
+    """5-checkpoint beam search with checkpoint-shared eval cache + dynamic normalization."""
+    cp_weight = {"early_4.8k": 0.10, "mid_14.4k": 0.20, "late_25.6k": 0.28, "end_38.4k": 0.28, "ultra_51.2k": 0.14}
+    beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = [(0.0, [])]
+
+    for cp_idx, cp in enumerate(checkpoints):
+        cp_eval_cache: dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]] = {}
+        raw_expansions: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], float]] = []
+        for b_idx, (traj_sc, path) in enumerate(beams):
+            prev_items = path[-1][1] if path else None
+            prev_loss = path[-1][3] if path else 0
+            prev_cstage = path[-1][5] if path else 0
+            cands = optimize_checkpoint(
+                model=model,
+                pool=pool,
+                cp=cp,
+                archetype=archetype,
+                prev_build=prev_items,
+                prior_cum_loss=prev_loss,
+                prev_cultist_stage=prev_cstage,
+                restarts=80 if cp_idx == 0 else (55 if cp.name == "ultra_51.2k" else 65),
+                steps=180,
+                rng_seed=500 + cp_idx * 43 + b_idx * 17,
+                eval_cache=cp_eval_cache,
+                polish_seeds=3 if cp_idx == 0 else 2,
+            )
+            for items, m, cum_loss, cdiv, cstage, eff_sc in cands[:beam_width]:
+                raw_expansions.append((traj_sc, path + [(cp, items, m, cum_loss, cdiv, cstage)], eff_sc))
+
+        max_cp_sc = max(x[2] for x in raw_expansions) if raw_expansions else 1.0
+        next_beams = [
+            (traj_sc + cp_weight[cp.name] * (eff_sc / max(max_cp_sc, 1e-6)), new_path)
+            for traj_sc, new_path, eff_sc in raw_expansions
+        ]
+        next_beams.sort(key=lambda x: x[0], reverse=True)
+
+        pruned: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = []
+        for cand in next_beams:
+            c_ids = {x.id for x in cand[1][-1][1]}
+            if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                pruned.append(cand)
+            if len(pruned) >= beam_width:
+                break
+        beams = pruned
+
+    best_path = beams[0][1]
+    alt_path = None
+    best_end = {x.id for x in best_path[-2][1]}
+    for _, p in beams[1:]:
+        if len(best_end ^ {x.id for x in p[-2][1]}) >= 3:
+            alt_path = p
+            break
+    if alt_path is None and len(beams) > 1:
+        alt_path = beams[1][1]
+    return best_path, alt_path
+
+
+def _solve_archetype_worker(args: tuple[str, bool, int]) -> tuple[
+    str,
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
+    dict[str, float | int],
+    float,
+]:
+    """Windows spawn-safe top-level worker for parallel archetype beam search."""
+    arch, use_empirical_cal, beam_width = args
+    t0 = time.perf_counter()
+    for _k in _PROF:
+        _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
+    shop_by_id, _, hero_json, kit_items = load_shop_and_hero(72)
+    checkpoints = load_calibrated_checkpoints(use_empirical_cal=use_empirical_cal, include_ultra=True)
+    model = BillyCombatModel(hero_json, kit_items)
+    pool = build_candidate_pool(shop_by_id)
+    best_path, alt_path = beam_search_trajectory(model, pool, checkpoints, arch, beam_width=beam_width)
+    return arch, best_path, alt_path, dict(_PROF), time.perf_counter() - t0
+
+
+def analyze_utility_swaps(
+    model: HeroCombatModel,
+    shop_by_name: dict[str, ShopItem],
+    base_build: list[ShopItem],
+    prev_build: list[ShopItem] | None,
+    prior_cum_loss: int,
+    prev_cultist_stage: int,
+    cp: Checkpoint,
+    archetype: str,
+) -> list[dict[str, Any]]:
+    base_st, base_cost, _ = aggregate_build_stats(base_build)
+    base_div, _ = cultist_budget_dividend(cp.name, any(x.name == "Cultist Sacrifice" for x in base_build), prev_cultist_stage)
+    base_loss = prior_cum_loss + compute_sell_loss(prev_build, base_build)
+    base_names = {x.name for x in base_build}
+    base_m = model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div)
+    base_unspent_div = min(base_div, max(0, (cp.budget + base_div) - (base_cost + base_loss)))
+    base_eff = base_m.objective_score * compute_save_float_factor(prev_build, base_build, cp) * (1.0 + 0.55 * (base_unspent_div / max(cp.budget, 1)))
+    base_bp = {
+        "W": base_st["spend_weapon"] >= 4800,
+        "V": base_st["spend_vitality"] >= 4800,
+        "S": base_st["spend_spirit"] >= 4800,
+    }
+
+    base_trig_scores = {
+        "spirit_heavy": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="spirit_skew").objective_score,
+        "gun_heavy":    model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="gun_skew").objective_score,
+        "high_sustain": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, hps_override=max(cp.enemy_target_hps_p75 * 1.45, 55.0)).objective_score,
+    }
+
+    fillers = [
+        shop_by_name[n] for n in (
+            "Enchanter's Emblem", "Battle Vest", "Bullet Resist Shredder",
+            "Stalker", "Swift Striker", "Guardian Ward", "Enduring Speed",
+        )
+        if n in shop_by_name
+    ]
+
+    rows: list[dict[str, Any]] = []
+    for util_name, trig_key, role_desc in BINARY_UTILITY_CATALOG:
+        u = shop_by_name.get(util_name)
+        if not u or u.cost > cp.budget:
+            continue
+        if cp.budget <= 14400 and u.tier >= 4:
+            continue
+
+        wpa_str = f"{u.ctrl_wpa:+.2%} ({u.pick_rate:.1%})" if u.ctrl_wpa is not None else f"low-n ({u.pick_rate:.1%})"
+        if util_name in base_names:
+            rows.append({"item": util_name, "tier": u.tier, "slot": u.slot[:3], "role": role_desc, "status": "ALREADY_IN_CORE", "wpa_str": wpa_str, "trig_str": "CORE"})
+            continue
+
+        best_swap: dict[str, Any] | None = None
+        comp_set = set(u.component_classes)
+        cand_drop_sets: list[tuple[ShopItem, ...]] = [()]
+        cand_drop_sets.extend((x,) for x in base_build)
+        if u.cost >= 3200:
+            cand_drop_sets.extend(itertools.combinations(base_build, 2))
+
+        for drops in cand_drop_sets:
+            drop_ids = {d.id for d in drops}
+            base_trial = [x for x in base_build if x.id not in drop_ids and x.class_name not in comp_set] + [u]
+
+            trial_variants: list[tuple[list[ShopItem], ShopItem | None]] = [(base_trial, None)]
+            if len(base_trial) < cp.max_slots:
+                bt_ids = {x.id for x in base_trial}
+                bt_cls = {x.class_name for x in base_trial}
+                for fl in fillers:
+                    if fl.id not in bt_ids and fl.class_name not in bt_cls:
+                        trial_variants.append((base_trial + [fl], fl))
+
+            for trial, added_fill in trial_variants:
+                if len(trial) > cp.max_slots or sum(1 for x in trial if x.is_active) > 4 or has_redundant_component(trial):
+                    continue
+                owns_cult = any(x.name == "Cultist Sacrifice" for x in trial)
+                t_div, _ = cultist_budget_dividend(cp.name, owns_cult, prev_cultist_stage)
+                trial_loss = prior_cum_loss + compute_sell_loss(prev_build, trial)
+                trial_st, trial_cost, _ = aggregate_build_stats(trial)
+                if trial_cost + trial_loss > cp.budget + t_div:
+                    continue
+
+                trial_names = {x.name for x in trial}
+                trial_m = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div)
+                t_unspent_div = min(t_div, max(0, (cp.budget + t_div) - (trial_cost + trial_loss)))
+                trial_eff = trial_m.objective_score * compute_save_float_factor(prev_build, trial, cp) * (1.0 + 0.55 * (t_unspent_div / max(cp.budget, 1)))
+                score_delta_pct = ((trial_eff - base_eff) / max(base_eff, 1e-6)) * 100.0
+                if best_swap is None or score_delta_pct > best_swap["score_delta_pct"]:
+                    bp_notes = []
+                    for cat_k, spend_k in (("W", "spend_weapon"), ("V", "spend_vitality"), ("S", "spend_spirit")):
+                        now_bp = trial_st[spend_k] >= 4800
+                        if base_bp[cat_k] and not now_bp:
+                            bp_notes.append(f"BREAKS 4.8k {cat_k}")
+                        elif not base_bp[cat_k] and now_bp:
+                            bp_notes.append(f"+4.8k {cat_k}")
+                    dropped_names = [d.name for d in drops]
+                    upgraded_comps = [x.name for x in base_build if x.class_name in comp_set and x.id not in drop_ids]
+                    if upgraded_comps:
+                        dropped_names.append(f"upg:{'+'.join(upgraded_comps)}")
+                    drop_str = " + ".join(dropped_names) if dropped_names else "(open slot)"
+                    if added_fill is not None:
+                        drop_str += f" (+{added_fill.name})"
+
+                    trig_str = "binary"
+                    if trig_key == "spirit_heavy":
+                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="spirit_skew").objective_score
+                        trig_str = f"Spi:{((tm_tr - base_trig_scores['spirit_heavy']) / base_trig_scores['spirit_heavy']) * 100.0:+.1f}%"
+                    elif trig_key == "gun_heavy":
+                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="gun_skew").objective_score
+                        trig_str = f"Gun:{((tm_tr - base_trig_scores['gun_heavy']) / base_trig_scores['gun_heavy']) * 100.0:+.1f}%"
+                    elif trig_key == "high_sustain":
+                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, hps_override=max(cp.enemy_target_hps_p75 * 1.45, 55.0)).objective_score
+                        trig_str = f"Sus:{((tm_tr - base_trig_scores['high_sustain']) / base_trig_scores['high_sustain']) * 100.0:+.1f}%"
+
+                    best_swap = {
+                        "item": util_name,
+                        "tier": u.tier,
+                        "slot": u.slot[:3],
+                        "role": role_desc,
+                        "status": "SWAP",
+                        "drop": drop_str,
+                        "score_delta_pct": score_delta_pct,
+                        "trig_str": trig_str,
+                        "dps_delta_pct": ((trial_m.skirmish_dps - base_m.skirmish_dps) / max(base_m.skirmish_dps, 1e-6)) * 100.0,
+                        "fehp_delta_pct": ((trial_m.effective_hp_focus - base_m.effective_hp_focus) / max(base_m.effective_hp_focus, 1e-6)) * 100.0,
+                        "sehp_delta_pct": ((trial_m.effective_hp_sustained - base_m.effective_hp_sustained) / max(base_m.effective_hp_sustained, 1e-6)) * 100.0,
+                        "extra_loss": max(0, trial_loss - base_loss),
+                        "bp_impact": ", ".join(bp_notes) if bp_notes else "OK",
+                        "wpa_str": wpa_str,
+                    }
+        if best_swap:
+            rows.append(best_swap)
+
+    rows.sort(key=lambda r: (0 if r["status"] == "ALREADY_IN_CORE" else 1, -(r.get("score_delta_pct", -999.0))))
+    return rows
+
+
+def format_build_line(b: list[ShopItem], m: BuildMetrics, cum_loss: int = 0, cultist_div: int = 0) -> str:
+    st, cost, actives = aggregate_build_stats(b)
+    names = ", ".join(f"{x.name} (T{x.tier})" for x in sorted(b, key=lambda i: (i.tier, i.slot, i.name)))
+    extra = []
+    if cum_loss > 0:
+        extra.append(f"+{cum_loss:,} loss")
+    if cultist_div > 0:
+        extra.append(f"+{cultist_div:,} CultistDiv")
+    ex_txt = f" ({', '.join(extra)})" if extra else ""
+    d = m.details
+    return (
+        f"Score={m.objective_score:.3f} (Spi={d['score_spirit']:.2f}/Gun={d['score_gun']:.2f}) | "
+        f"Cost={cost:,}{ex_txt} | Sl={len(b)} (Act={actives}) | "
+        f"W/V/S={st['spend_weapon']}/{st['spend_vitality']}/{st['spend_spirit']} | "
+        f"DPS={m.skirmish_dps:.0f} (TeamShred={d['team_shred_dps']:.0f}) | 5s={m.burst_5s_dmg:.0f} | "
+        f"FEHP={m.effective_hp_focus:.0f} [S:{d['fehp_spirit']:.0f}/B:{d['fehp_bal']:.0f}/G:{d['fehp_gun']:.0f}] | "
+        f"SEHP={m.effective_hp_sustained:.0f} | UltR={d['ult_radius_m']}m | ShredB={d['bullet_shred']:.0%}\n"
+        f"    Items: {names}"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Deadlock v7.2 Fast 6v6 Physics Build Solver")
+    parser.add_argument("--day0", action="store_true", help="Pure Patch-Day-0 mode (ignores match calibration JSON)")
+    parser.add_argument("--serial", action="store_true", help="Disable multiprocessing (run archetypes serially)")
+    args = parser.parse_args()
+
+    timer = StageTimer("SOLVER v7.3 RUNTIME PROFILE")
+    for _k in _PROF:
+        _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
+
+    with timer.stage("0. Load assets & calibration"):
+        shop_by_id, shop_by_name, hero_json, kit_items = load_shop_and_hero(72)
+        checkpoints = load_calibrated_checkpoints(use_empirical_cal=not args.day0, include_ultra=True)
+        model = BillyCombatModel(hero_json, kit_items)
+        pool = build_candidate_pool(shop_by_id)
+
+    mode_tag = "v7.3 DAY-0 ANALYTICAL" if args.day0 else "v7.3 PRO-PARITY 6v6 + 10-SLOT WALKER + ZERO-LEAK ENGINE"
+    d14, _ = cultist_budget_dividend("mid_14.4k", True, 0)
+    d25, _ = cultist_budget_dividend("late_25.6k", True, 1)
+    d38, _ = cultist_budget_dividend("end_38.4k", True, 2)
+    print(f"Loaded {len(shop_by_id)} T1-T4 shop items ({mode_tag}); Modeled={len(EXPLICITLY_MODELED_PASSIVES)} | Pool={len(pool)} | Cultist Div=+{d14}/+{d25}/+{d38}.\n")
+
+    lines: list[str] = [
+        f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v7.2 — {mode_tag})",
+        "",
+        "## 1. v7.2 Physics Architecture (True 6v6 + CC-Lock + Shared-HP-Bar + Zero Vault Leakage)",
+        "- **True 6v6 Encounter Matrix & CC Physics:** Models `1v1 / 3v3 / 6v6` (5 allies / 6 enemies) with 6v6 CC-lock mitigated by Status Resistance, sub-linear LoS *Chain Gang* radius scaling, parsed `175s` ult cooldown, telegraphed-active baiting on `Colossus`/`Guardian Ward`, and realistic *Bashdown* charge ceilings.",
+        "- **Leak-Free Train-Only Calibration & 51.2k Horizon:** Calibrated strictly on Train (`v7_train_calibration.json`), with exact `heroes.json` `level_info` Boons/AP and a low-weight `51.2k` 12-slot horizon.",
+        "",
+        "## 2. Phantom+ Meta Benchmarks Scored on Identical v7.2 Physics",
+    ]
+
+    _t_meta = time.perf_counter()
+    print("=" * 98)
+    print(f"A. BENCHMARKING REAL PHANTOM+ META CLUSTERS ({mode_tag})")
+    print("=" * 98)
+    for cp in checkpoints[:4]:
+        print(f"\n--- Checkpoint: {cp.name} (Budget={cp.budget:,}, EnemyBRes={cp.enemy_bullet_resist:.1%}, EnemySRes={cp.enemy_spirit_resist:.1%}, InShred={cp.enemy_bullet_shred:.1%}/{cp.enemy_spirit_shred:.1%}) ---")
+        lines.append(f"\n### Checkpoint: `{cp.name}` (Base Budget: {cp.budget:,} souls, max {cp.max_slots} slots)")
+        for bname, cp_map in META_BENCHMARKS.items():
+            b_items = [shop_by_name[n] for n in cp_map[cp.name] if n in shop_by_name]
+            st, _, _ = aggregate_build_stats(b_items)
+            cdiv = 0
+            if "Cultist Sacrifice" in cp_map.get("mid_14.4k", []):
+                p_st = 0 if cp.name == "mid_14.4k" else (1 if cp.name == "late_25.6k" else 2)
+                cdiv, _ = cultist_budget_dividend(cp.name, "Cultist Sacrifice" in cp_map[cp.name], p_st)
+            m = model.evaluate_build(st, {x.name for x in b_items}, cp, "bashdown_tempo", total_souls=cp.budget + cdiv)
+            out = f"[META {bname}] " + format_build_line(b_items, m, 0, cdiv)
+            print(out)
+            lines.append(f"- **{bname} (`bashdown_tempo`):** {format_build_line(b_items, m, 0, cdiv)}")
+    timer.add_time("1. Meta cluster benchmarks", time.perf_counter() - _t_meta)
+
+    print("\n" + "=" * 98)
+    exec_mode = "SERIAL" if args.serial else "PARALLEL 3-WORKER"
+    print(f"B. RUNNING 5-CHECKPOINT BEAM SEARCH ACROSS 3 ARCHETYPES (v7.2 6v6 PHYSICS | {exec_mode})")
+    print("=" * 98)
+    lines.append("\n## 3. Beam-Search Optimal Full-Game Trajectories by Archetype")
+
+    best_paths: dict[str, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]] = {}
+    alt_paths: dict[str, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None] = {}
+    tot_evals = tot_hits = 0
+    tot_rst_s = tot_pol_s = 0.0
+
+    _t_beam_wall = time.perf_counter()
+    if args.serial:
+        for arch in model.archetypes:
+            for _k in _PROF:
+                _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
+            with timer.stage(f"2. Beam search: {arch}"):
+                bp, ap = beam_search_trajectory(model, pool, checkpoints, arch, beam_width=5)
+            best_paths[arch], alt_paths[arch] = bp, ap
+            tot_evals += int(_PROF["evals"])
+            tot_hits += int(_PROF["cache_hits"])
+            tot_rst_s += float(_PROF["restarts_s"])
+            tot_pol_s += float(_PROF["polish_s"])
+    else:
+        worker_args = [(arch, not args.day0, 5) for arch in model.archetypes]
+        with concurrent.futures.ProcessPoolExecutor(max_workers=len(model.archetypes)) as ex:
+            results = list(ex.map(_solve_archetype_worker, worker_args))
+        timer.add_time("2. Parallel beam search (3 workers wall)", time.perf_counter() - _t_beam_wall)
+        for arch, bp, ap, w_prof, w_dt in results:
+            best_paths[arch], alt_paths[arch] = bp, ap
+            timer.add_time(f"  [worker CPU] {arch}", w_dt)
+            tot_evals += int(w_prof["evals"])
+            tot_hits += int(w_prof["cache_hits"])
+            tot_rst_s += float(w_prof["restarts_s"])
+            tot_pol_s += float(w_prof["polish_s"])
+
+    for arch in model.archetypes:
+        print(f"\n>>> ARCHETYPE: {arch.upper()} (BEAM SEARCH) <<<")
+        lines.append(f"\n### Archetype: `{arch}`")
+        best_path = best_paths[arch]
+        alt_path = alt_paths[arch]
+        for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
+            print(f"\n  [{cp.name}] TRAJ #1:")
+            print("   ", format_build_line(items, m, closs, cdiv))
+            lines.append(f"- **`{cp.name}` Traj #1:** {format_build_line(items, m, closs, cdiv)}")
+            if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
+                _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
+                if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
+                    print(f"  [{cp.name}] TRAJ #2 (ALT):")
+                    print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
+                    lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
+
+    _t_swap = time.perf_counter()
+    print("\n" + "=" * 116)
+    print("C. PINNED DUAL-COLUMN BINARY UTILITY MATRIX (NEUTRAL TAX vs TRIGGER-LOBBY PAYOFF)")
+    print("=" * 116)
+    lines.append("\n## 5. Pinned Dual-Column Binary Utility Opportunity-Cost Matrix")
+
+    swap_specs = [
+        ("bashdown_tempo", 1),
+        ("bashdown_tempo", 2),
+        ("bashdown_tempo", 3),
+        ("chain_gang_initiator", 3),
+    ]
+    for arch, cp_idx in swap_specs:
+        cp, base_b, _, _, _, _ = best_paths[arch][cp_idx]
+        prev_b = best_paths[arch][cp_idx - 1][1] if cp_idx > 0 else None
+        prev_closs = best_paths[arch][cp_idx - 1][3] if cp_idx > 0 else 0
+        prev_cstage = best_paths[arch][cp_idx - 1][5] if cp_idx > 0 else 0
+        swap_rows = analyze_utility_swaps(model, shop_by_name, base_b, prev_b, prev_closs, prev_cstage, cp, arch)
+        title = f"`{arch}` @ `{cp.name}` ({cp.budget:,} base souls)"
+        print(f"\n--- Swap Costs into {title} ---")
+        lines.append(f"\n### Swap Costs into {title}")
+        lines.append("| Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |")
+        lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+        for r in swap_rows:
+            if r["status"] == "ALREADY_IN_CORE":
+                print(f"  {r['item']:<22} [ALREADY IN CORE] | {r['wpa_str']}")
+                lines.append(f"| **{r['item']}** | T{r['tier']} {r['slot']} | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | {r['wpa_str']} | {r['role']} |")
+            else:
+                print(
+                    f"  {r['item']:<22} (T{r['tier']} {r['slot']}) -> {r['drop']:<38} | "
+                    f"Neut {r['score_delta_pct']:+5.1f}% | {r['trig_str']:<10} | DPS {r['dps_delta_pct']:+5.1f}% | "
+                    f"FEHP {r['fehp_delta_pct']:+5.1f}% | BP:{r['bp_impact']:<12}"
+                )
+                lines.append(
+                    f"| {r['item']} | T{r['tier']} {r['slot']} | {r['drop']} | "
+                    f"{r['score_delta_pct']:+.1f}% | {r['trig_str']} | {r['dps_delta_pct']:+.1f}% | "
+                    f"{r['fehp_delta_pct']:+.1f}% | {r['bp_impact']} | {r['extra_loss']} | {r['wpa_str']} | {r['role']} |"
+                )
+
+    timer.add_time("3. Section 5 pinned swap matrix", time.perf_counter() - _t_swap)
+    timer.add_time("  [sub CPU] optimize_checkpoint: restarts", tot_rst_s)
+    timer.add_time("  [sub CPU] optimize_checkpoint: polish_local", tot_pol_s)
+    cpu_beam_s = max(1e-6, tot_rst_s + tot_pol_s)
+    timer.note(
+        f"Unique evals: {tot_evals:,} ({tot_evals / cpu_beam_s:,.0f} evals/CPU-s) | "
+        f"Cache hits: {tot_hits:,} ({(100.0 * tot_hits / max(1, tot_evals + tot_hits)):.1f}%)"
+    )
+
+    DOSSIER_PATH.write_text("\n".join(lines), encoding="utf-8")
+    print(f"\nSaved v7.2 Gemini Pro Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
+    timer.report()
+
+
+if __name__ == "__main__":
+    main()
