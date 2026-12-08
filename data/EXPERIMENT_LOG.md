@@ -31,3 +31,13 @@
 - **Result:** `mean_pcorr=+0.0388 (+0.0024) | 15m=+0.0408 22m=+0.0324 30m=+0.0415 cross_14.4k=+0.0454 cross_25.6k=+0.0338`
 - **Change:** Wired Deadlock Debuff Resistance (`StatusResistancePercent`) into slow resistance, enemy resist-shred linger, and enemy anti-heal duration, plus active uptime modeling for `Unstoppable` (`AbilityDuration / AbilityCooldown`).
 - **Constraint:** Kept `cc_resist_util = 0.25 * status_resist_pct` (tested `0.55`, which double-counted and reduced Q4-Q1 lift on 4/5 Train OOF splits — do NOT raise `cc_resist_util`).
+
+### v7.4-clean Merge (Post-Mortem Assembly from `20261208_1448`)
+- **Kept Physics (`02_kept` + `03_kept` + `05_kept` + `.vdata` bug fixes from `01_kept` + trimmed `04_kept`):**
+  - `Crushing Fists` piecewise 0-stack ramp integration + symmetric 6v6 ally resist-shred diminishing stacking.
+  - Conditional/imbue/toggle leak fixes (`Mercurial Magnum` exact Base Bullet Damage + 1-clip cap, `Frenzy` below-50%-HP separation, `Blood Tribute` encounter-bounded drain, `Kinetic Dash`, permanent-only `map_speed_bonus`).
+  - Live Eternus Patch 5044 `Rising Ram` T3 progression (maxed before 25.6k) + exact `level_info` AP curve interpolation.
+  - `Cursed Relic` self-damage penalty sign fix, `Phantom Strike` SP scaling, `Dispel Magic` anti-heal-exempt post-purge heal, and trimmed `Indomitable` (`CooldownReductionOnProc` + conservative `ind_trig`).
+- **Rejected (`01_kept` unconditional control weights & `04_kept` `Indomitable` inflation):**
+  - Assigning large unconditional neutral utility (`move_silence_lock`, `enemy_disarm_sources`, `enemy_silence_sources`, inflated `control_proc_util`) to reactive binary counters (`Slowing Hex`, `Focus Lens`, `Knockdown`, `Silencer`) severely overfit Train (`+0.0063` Train vs `-0.0076` Vault) and pushed 0%-pick `Focus Lens` into core. Do NOT re-add unconditional utility multipliers for draft-dependent binary counters.
+- **Validation (`v7_4-clean`):** Train 5-split mean `pcorr=+0.0446` (`Q4-Q1=+5.13%`), Vault 5-split mean `pcorr=+0.0371` (`Q4-Q1=+4.13%`, up on 5/5 Vault Q4-Q1 splits vs `00_initial`).

@@ -374,6 +374,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "ooc_regen": 0.0,
         "flat_active_heal": 0.0,
         "flat_heal_12s_extra": 0.0,
+        "purge_active_heal": 0.0,
         "healbane_kill_heal": 0.0,
         "healbane_kill_heal_boon": 0.0,
         "heal_amp_mult": 1.0,
@@ -386,6 +387,10 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "barrier_hp_sp_coeff": 0.0,
         "kevlar_barrier": 0.0,
         "kevlar_sp": 0.0,
+        "indom_barrier": 0.0,
+        "indom_barrier_sp": 0.0,
+        "indom_cc_cleanse": 0.0,
+        "indom_cdr_proc": 0.0,
         "cheat_death_stall": 0.0,
         "self_hp_drain_dps": 0.0,
         "bullet_lifesteal_sources": [],
@@ -414,6 +419,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "juggernaut_frs": 0.0,
         "enemy_sp_theft": 0.0,
         "enemy_outgoing_dmg_red": 0.0,
+        "self_dmg_pen_pct": 0.0,
         "enemy_fire_rate_slow_sources": [],
         "enemy_slow_sources": [],
         "enemy_dash_red_sources": [],
@@ -433,6 +439,14 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "healing_tempo_ms": 0.0,
         "mercurial_magic_base": 0.0,
         "mercurial_magic_sp": 0.0,
+        "mercurial_charge_cd": 0.0,
+        "low_hp_fr": 0.0,
+        "low_hp_ms": 0.0,
+        "low_hp_status_res": 0.0,
+        "blood_tribute_fr": 0.0,
+        "blood_tribute_ms": 0.0,
+        "blood_tribute_status_res": 0.0,
+        "blood_tribute_drain_dps": 0.0,
         "focus_lens_amp": 0.0,
         "heroic_aura_team_mult": 0.0,
         # Dynamic single-target & AoE procs resolved in HeroCombatModel
@@ -584,7 +598,8 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["gap_close_score"] += 0.32 * (it.prop("MeleeDistanceScale") / 60.0)
             stats["crushing_fists_shred_per_stack"] = abs(it.prop("BulletResistReduction")) / 100.0
             stats["crushing_fists_max_stacks"] = it.prop("MaxStacks")
-            stats["control_proc_util"] += 0.35
+            # 0.75s stun only fires after accumulating 6 stacks on the same hero within 8s (~25% fight proc rate)
+            stats["control_proc_util"] += 0.10 * (it.prop("StunDuration") / 0.75)
         elif nm == "Hollow Point":
             stats["life_thresh_wd"] += it.prop("BaseAttackDamagePercent") / 100.0
             shred = abs(it.prop("BulletArmorReduction")) / 100.0
@@ -616,8 +631,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["active_reload_ls"] = it.prop("BulletLifestealPercent") / 100.0
             stats["active_reload_ms"] = it.prop("BonusMoveSpeed")
         elif nm == "Kinetic Dash":
-            stats["fire_rate_pct"] += 0.35 * (it.prop("BonusFireRate") / 100.0)
-            stats["clip_size_flat"] += 0.50 * it.prop("BonusClipSize")
+            # Dash-Jump buff ends on reload (Blasted auto-reloads) and consumes stamina to trigger
+            stats["fire_rate_pct"] += 0.20 * (it.prop("BonusFireRate") / 100.0)
+            stats["clip_size_flat"] += 0.25 * it.prop("BonusClipSize")
         elif nm == "Fleetfoot":
             stats["bonus_move_speed"] += 0.18 * it.prop("ActiveBonusMoveSpeed")
             if it.non_innate("SlowResistancePercent") > 0:
@@ -627,9 +643,10 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["fire_rate_pct_5s_extra"] += 0.08 * (it.non_innate("BonusFireRate") / 100.0)
             stats["bonus_move_speed"] += 0.20 * it.prop("ActiveBonusMoveSpeed")
         elif nm == "Frenzy":
-            stats["fire_rate_pct"] += 0.45 * (it.prop("FervorFireRate") / 100.0)
-            stats["bonus_move_speed"] += 0.45 * it.prop("FervorMovespeed")
-            stats["status_resist_sources"].append(0.45 * (it.prop("FervorStatusResistancePercent") / 100.0))
+            # LowHealthThreshold=50%: deferred to BillyCombatModel for realistic below-50%-HP opener vs sustained uptime
+            stats["low_hp_fr"] += it.prop("FervorFireRate") / 100.0
+            stats["low_hp_ms"] += it.prop("FervorMovespeed")
+            stats["low_hp_status_res"] = max(stats["low_hp_status_res"], it.prop("FervorStatusResistancePercent") / 100.0)
         elif nm == "Ballistic Enchantment":
             stats["bash_imbue_range_pct"] += abs(it.prop("TechRangeMultiplier")) / 100.0
             stats["ballistic_wd_per_hero"] += it.prop("WeaponPowerPerStack") / 100.0
@@ -643,12 +660,18 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("Damage")
         elif nm == "Mercurial Magnum":
-            stats["extra_reloads_avoided"] += 0.90
-            stats["fire_rate_pct"] += 0.72 * (it.non_innate("BonusFireRate") / 100.0)
+            # Imbued 14s charge-up / 15s CD: +Base Bullet Damage spirit proc lasts "until your next reload" (<=1 clip)
+            stats["extra_reloads_avoided"] += 0.85
+            stats["fire_rate_pct"] += 0.55 * (it.non_innate("BonusFireRate") / 100.0)
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("Damage")
             stats["mercurial_magic_base"] = it.prop("BulletsBonusMagicDamage") / 100.0
             stats["mercurial_magic_sp"] = it.scale("BulletsBonusMagicDamage") / 100.0
+            stats["mercurial_charge_cd"] = max(
+                stats["mercurial_charge_cd"],
+                it.prop("AbilityCooldown"),
+                it.prop("AbilityChargeUpTime"),
+            )
         elif nm == "Restorative Shot":
             stats["flat_active_heal"] += 0.28 * it.prop("HealFromHero")
             stats["flat_heal_12s_extra"] += 0.32 * it.prop("HealFromHero")
@@ -656,10 +679,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Glass Cannon":
             stats["fire_rate_pct"] += 2.0 * (it.prop("FireRatePerKill") / 100.0)
         elif nm == "Blood Tribute":
-            stats["fire_rate_pct"] += 0.50 * (it.prop("BonusFireRate") / 100.0)
-            stats["bonus_move_speed"] += 0.50 * it.prop("BonusMoveSpeed")
-            stats["status_resist_sources"].append(0.50 * (it.prop("StatusResistancePercent") / 100.0))
-            stats["self_hp_drain_dps"] += 0.50 * abs(it.prop("HealthDrainedPerSecond"))
+            # Active 50 HP/s self-drain toggle: deferred to BillyCombatModel for encounter-bounded safe toggle uptime & drain
+            stats["blood_tribute_fr"] += it.prop("BonusFireRate") / 100.0
+            stats["blood_tribute_ms"] += it.prop("BonusMoveSpeed")
+            stats["blood_tribute_status_res"] = max(stats["blood_tribute_status_res"], it.prop("StatusResistancePercent") / 100.0)
+            stats["blood_tribute_drain_dps"] += abs(it.prop("HealthDrainedPerSecond"))
 
         # --- SPIRIT SHRED ITEMS (including enemy-common items for leak-free Train calibration) ---
         elif nm == "Mystic Vulnerability":
@@ -728,7 +752,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["enemy_sp_theft"] += 0.55 * abs(it.prop("TechPowerReduction"))
             stats["focus_lens_amp"] += 0.30 * (it.prop("PercentDamage") / 100.0)
         elif nm == "Cursed Relic":
-            stats["enemy_outgoing_dmg_red"] = max(stats["enemy_outgoing_dmg_red"], 0.08 * (abs(it.prop("OutgoingDamagePenaltyPercent")) / 100.0))
+            # OutgoingDamagePenaltyPercent (-25%) is a SELF damage penalty during Curse per .vdata tooltip
+            dur = it.prop("AbilityDuration")
+            cd = max(20.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, 45.0 / cd)
+            stats["self_dmg_pen_pct"] += (avail * (dur / 12.0)) * (abs(it.prop("OutgoingDamagePenaltyPercent")) / 100.0)
 
         elif nm == "Battle Vest":
             stats["life_thresh_wd"] += it.prop("BaseAttackDamagePercent") / 100.0
@@ -781,9 +809,12 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Reactive Barrier":
             pass
         elif nm == "Indomitable":
-            stats["barrier_hp_all"] += 0.12 * it.prop("VexBarrierCombatBarrier")
-            stats["barrier_hp_sp_coeff"] += 0.12 * it.scale("VexBarrierCombatBarrier")
-            stats["status_resist_sources"].append(0.10)
+            # Passive auto-cleanse on hard-CC lock + 325(+2*SP) barrier + 20% CooldownReductionOnProc (55s CD)
+            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
+            stats["indom_barrier"] += 0.50 * avail * it.prop("VexBarrierCombatBarrier")
+            stats["indom_barrier_sp"] += 0.50 * avail * it.scale("VexBarrierCombatBarrier")
+            stats["indom_cc_cleanse"] += 0.24 * avail
+            stats["indom_cdr_proc"] += 0.30 * avail * (it.prop("CooldownReductionOnProc") / 100.0)
         elif nm == "Cheat Death":
             stats["cheat_death_stall"] = 0.07
         elif nm == "Weapon Shielding":
@@ -805,8 +836,10 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["barrier_hp_all"] += 0.34 * it.prop("GuardianWardCombatBarrier")
             stats["bonus_move_speed"] += 0.14 * it.prop("BonusMoveSpeed")
         elif nm == "Divine Barrier":
+            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
             stats["barrier_hp_all"] += 0.58 * it.prop("CombatBarrier")
             stats["bonus_move_speed"] += 0.25 * it.prop("BonusMoveSpeed")
+            stats["status_resist_sources"].append(0.16 * avail)
         elif nm == "Colossus":
             # Telegraphed 7s giant-model active is kited/target-switched in Phantom+/Pro 6v6s
             br = it.prop("BuffBulletResist") / 100.0
@@ -846,10 +879,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["status_resist_sources"].append(min(0.55, avail * (dur / 12.0)))
             stats["control_proc_util"] += 0.25 * (dur / 5.5)
         elif nm == "Dispel Magic":
-            # Active purge clears 1 major silence/root/debuff per fight + .vdata 250 heal & 2m/s
-            stats["flat_active_heal"] += 0.42 * it.prop("HealOnActivate")
+            # Active purge clears all non-ultimate negative effects (silences, roots, shreds, anti-heal) + post-purge 250 heal & 2m/s (52s CD)
+            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
+            stats["purge_active_heal"] += 0.55 * avail * it.prop("HealOnActivate")
             stats["bonus_move_speed"] += 0.16 * it.prop("ActiveBonusMoveSpeed")
-            stats["status_resist_sources"].append(0.16)
+            stats["status_resist_sources"].append(0.18 * avail)
         elif nm == "Fortitude":
             stats["bonus_move_speed"] += 0.15 * it.prop("BonusMoveSpeed")
             stats["econ_bonus"] += 0.10
@@ -891,6 +925,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["gap_close_score"] += 1.0
             stats["enemy_slow_sources"].append(0.35 * (abs(it.prop("SlowPercent")) / 100.0))
             stats["proc_spirit_flat_12s"] += it.prop("ImpactDamage")
+            stats["proc_spirit_sp_coeff_12s"] += it.scale("ImpactDamage")
         elif nm == "Majestic Leap":
             stats["gap_close_score"] += 0.80
             stats["barrier_hp_all"] += 0.50 * it.prop("CombatBarrier")
@@ -937,6 +972,7 @@ _MAX_STAT_KEYS = {
     "s_res_low_thresh", "s_res_low_bonus", "bullet_deflection_pct",
     "proc_deflection_pct", "enemy_outgoing_dmg_red", "spirit_snatch_shred",
     "spirit_snatch_team_shred", "life_thresh_cdr",
+    "mercurial_charge_cd", "low_hp_status_res", "blood_tribute_status_res",
 }
 _OVERRIDE_STAT_KEYS = {"hunter_aura_solo_mult", "torment_pulse_cd"}
 
