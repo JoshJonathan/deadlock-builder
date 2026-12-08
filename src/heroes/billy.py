@@ -797,18 +797,29 @@ class BillyCombatModel(HeroCombatModel):
                 s_ex_f = (1.0 - enemy_sp_supp) * (1.0 - 0.70 * inhib_dmg_red) * (1.0 - sb_focus_red) * (0.5 + 0.5 * evasion_mult) * cc_vuln
                 ehp_mult_focus, bar_mult_focus = shared_bar_ehp_and_barrier(b_pos_focus_eff, s_pos_focus, b_share, s_share, b_ex_f, s_ex_f)
 
-                # Healing (including AoE Lifestrike cleave & Healbane HealOnKill: 170!)
-                kill_heal_12s = enc.kill_events_12s * stats["healbane_kill_heal"]
-                kill_heal_3_5s = min(0.35, 0.30 * enc.kill_events_12s) * stats["healbane_kill_heal"]
+                # Healing (exact .vdata boon-scaled & CD-bounded Lifestrike cleave + Healbane HealOnKill)
+                hb_heal = stats["healbane_kill_heal"] + stats["healbane_kill_heal_boon"] * boons
+                kill_heal_12s = enc.kill_events_12s * hb_heal
+                kill_heal_3_5s = min(0.35, 0.30 * enc.kill_events_12s) * hb_heal
                 raw_heal_3_5s = stats["combat_regen"] * 3.5 + stats["flat_active_heal"] + kill_heal_3_5s
                 raw_heal_12s = stats["combat_regen"] * 12.0 + stats["flat_active_heal"] + stats["flat_heal_12s_extra"] + kill_heal_12s
 
                 if stats["lifestrike_flat_heal"] > 0:
-                    ls_procs_12s = 2.4 if bash_t3 else 1.7
-                    ls_pct = stats["lifestrike_pct_heal"]
-                    # bash_melee already reflects AoE cleave targets in 3v3/6v6
-                    raw_heal_3_5s += stats["lifestrike_flat_heal"] + ls_pct * (eff_bash_5s * bash_melee)
-                    raw_heal_12s += ls_procs_12s * stats["lifestrike_flat_heal"] + ls_pct * (eff_bash_12s * bash_melee + manual_light_12s * light_dmg)
+                    ls_flat = stats["lifestrike_flat_heal"] + stats["lifestrike_flat_boon"] * boons
+                    ls_pct = stats["lifestrike_pct_heal"] + stats["lifestrike_pct_boon"] * boons
+                    # 4.0s CD on Heavy/T3 Bashdown (6.0s on Light): max 1 proc in 3.5s burst window
+                    ls_p_burst = min(1.0, eff_bash_5s)
+                    raw_heal_3_5s += ls_p_burst * (ls_flat + ls_pct * bash_melee)
+                    # 12s sustained procs bounded by both cooldown (with item CDR) and landed melee hits
+                    rem_p = (2.4 if bash_t3 else 1.7) * item_cdr_boost
+                    p_heavy = min(manual_heavy_12s, rem_p)
+                    rem_p -= p_heavy
+                    p_bash = min(eff_bash_12s, rem_p)
+                    rem_p -= p_bash
+                    p_light = min(manual_light_12s, rem_p)
+                    raw_heal_12s += (p_heavy + p_bash + p_light) * ls_flat + ls_pct * (
+                        p_heavy * heavy_dmg + p_bash * bash_melee + p_light * light_dmg
+                    )
                 elif stats["melee_lifesteal_flat"] > 0:
                     raw_heal_3_5s += 0.8 * stats["melee_lifesteal_flat"]
                     raw_heal_12s += 1.4 * stats["melee_lifesteal_flat"]
@@ -821,9 +832,9 @@ class BillyCombatModel(HeroCombatModel):
                 eff_heal_12s = raw_heal_12s * cc_act_mult * stats["heal_amp_mult"] * eff_antiheal_mult - stats["self_hp_drain_dps"] * 8.0
 
                 eff_barrier = (
-                    (stats["barrier_hp_all"] + stats["barrier_hp_sp_coeff"] * spirit_power) * min(1.25, item_cdr_boost)
-                    + stats["barrier_hp_bullet"] * min(1.0, b_share / 0.45)
-                    + stats["barrier_hp_spirit"] * min(1.0, s_share / 0.45)
+                    (stats["barrier_hp_all"] + stats["barrier_hp_all_boon"] * boons + stats["barrier_hp_sp_coeff"] * spirit_power) * min(1.25, item_cdr_boost)
+                    + (stats["barrier_hp_bullet"] + stats["barrier_hp_bullet_boon"] * boons) * min(1.0, b_share / 0.45)
+                    + (stats["barrier_hp_spirit"] + stats["barrier_hp_spirit_boon"] * boons) * min(1.0, s_share / 0.45)
                     + kevlar_up * stats["kevlar_barrier"]
                 )
 

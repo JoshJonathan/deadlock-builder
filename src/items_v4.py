@@ -255,9 +255,12 @@ def load_shop_and_hero(
                 val = v.get("value", v.get("raw_value"))
                 sf = v.get("scale_function")
                 if isinstance(sf, dict) and sf.get("stat_scale"):
+                    sf_type = sf.get("specific_stat_scale_type")
+                    if not sf_type:
+                        sf_type = "ELevelUpBoons" if sf.get("class_name") == "scale_function_healing_boon_scale" else "ETechPower"
                     parsed_scales[k] = (
                         float(sf["stat_scale"]),
-                        str(sf.get("specific_stat_scale_type", "ETechPower")),
+                        str(sf_type),
                     )
             else:
                 val = v
@@ -372,10 +375,14 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "flat_active_heal": 0.0,
         "flat_heal_12s_extra": 0.0,
         "healbane_kill_heal": 0.0,
+        "healbane_kill_heal_boon": 0.0,
         "heal_amp_mult": 1.0,
         "barrier_hp_all": 0.0,
+        "barrier_hp_all_boon": 0.0,
         "barrier_hp_bullet": 0.0,
+        "barrier_hp_bullet_boon": 0.0,
         "barrier_hp_spirit": 0.0,
+        "barrier_hp_spirit_boon": 0.0,
         "barrier_hp_sp_coeff": 0.0,
         "kevlar_barrier": 0.0,
         "kevlar_sp": 0.0,
@@ -441,7 +448,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "berserker_dmg_per_stack": 0.0,
         "berserker_max_stacks": 0.0,
         "lifestrike_flat_heal": 0.0,
+        "lifestrike_flat_boon": 0.0,
         "lifestrike_pct_heal": 0.0,
+        "lifestrike_pct_boon": 0.0,
         "melee_lifesteal_flat": 0.0,
         "crushing_fists_shred_per_stack": 0.0,
         "crushing_fists_max_stacks": 0.0,
@@ -691,8 +700,10 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["spirit_snatch_proc_flat"] += 1.7 * it.prop("SpiritDamage")
             stats["spirit_snatch_proc_sp"] += 1.7 * it.scale("SpiritDamage")
         elif nm == "Lifestrike":
-            stats["lifestrike_flat_heal"] = it.prop("LifestrikeHeal")
+            stats["lifestrike_flat_heal"] = it.prop("LifestealHeal")
+            stats["lifestrike_flat_boon"] = it.scale("LifestealHeal")
             stats["lifestrike_pct_heal"] = it.prop("LifestealHealPercent") / 100.0
+            stats["lifestrike_pct_boon"] = it.scale("LifestealHealPercent") / 100.0
             stats["enemy_slow_sources"].append(0.78 * (abs(it.prop("SlowPercent")) / 100.0))
             stats["econ_bonus"] += 0.14
         elif nm == "Melee Lifesteal":
@@ -777,11 +788,13 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["cheat_death_stall"] = 0.07
         elif nm == "Weapon Shielding":
             stats["barrier_hp_bullet"] += 0.42 * it.prop("CombatBarrier")
+            stats["barrier_hp_bullet_boon"] += 0.42 * it.scale("CombatBarrier")
             b_r = it.prop("BulletResist") / 100.0
             stats["temp_b_res_focus"].append(0.42 * b_r)
             stats["temp_b_res_sust"].append(0.28 * b_r)
         elif nm == "Spirit Shielding":
             stats["barrier_hp_spirit"] += 0.38 * it.prop("CombatBarrier")
+            stats["barrier_hp_spirit_boon"] += 0.38 * it.scale("CombatBarrier")
             s_r = it.prop("TechResist") / 100.0
             stats["temp_s_res_focus"].append(0.38 * s_r)
             stats["temp_s_res_sust"].append(0.25 * s_r)
@@ -837,6 +850,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Healbane":
             stats["aoe_antiheal_sources"].append(abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
             stats["healbane_kill_heal"] += it.prop("HealOnKill")
+            stats["healbane_kill_heal_boon"] += it.scale("HealOnKill")
         elif nm == "Decay":
             # Single-target 10s active ticking on CURRENT HP (~48% avg across kill, ~88% active in 12s -> 4.2x)
             stats["antiheal_sources"].append(0.85 * (abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0))
@@ -873,6 +887,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Majestic Leap":
             stats["gap_close_score"] += 0.80
             stats["barrier_hp_all"] += 0.50 * it.prop("CombatBarrier")
+            stats["barrier_hp_all_boon"] += 0.50 * it.scale("CombatBarrier")
             stats["econ_bonus"] += 0.14
         elif nm == "Warp Stone":
             br = it.prop("BulletResist") / 100.0
