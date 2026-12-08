@@ -159,6 +159,7 @@ def main() -> None:
     ap.add_argument("--max-minutes", type=int, default=None, help="Alternative to --until: hard runtime cap in minutes")
     ap.add_argument("--max-iters", type=int, default=4, help="Maximum audit iterations (default: 4)")
     ap.add_argument("--min-quota", type=float, default=0.15, help="Stop if remaining quota falls below this fraction")
+    ap.add_argument("--focus", choices=["full", "high", "low"], default="full", help="Audit scope: high (systemic/architecture), low (item/.vdata details), or full")
     args = ap.parse_args()
 
     # 1. Require clean Git state so initial checkpoint is exact and manual work is never lost
@@ -178,7 +179,27 @@ def main() -> None:
 
     locked_hashes = sha256_map(LOCKED_FILES)
     print(f"Created isolated branch '{audit_branch}' & baseline checkpoint '{init_tag}'")
-    print(f"Hard deadline: {deadline:%Y-%m-%d %H:%M:%S} | Max iters: {args.max_iters}")
+    focus_addons = {
+        "full": "",
+        "high": (
+            "\n\nFOCUS MODE ? HIGH-LEVEL SYSTEMIC INVESTIGATION ONLY:\n"
+            "- Do NOT spend this turn auditing individual item .vdata key typos or tweaking single-item passives.\n"
+            "- Focus strictly on macro-level architecture, modeling methodology, and structural assumptions that materially affect beating professional player-made builds: "
+            "e.g., objective function structure (burst vs sustained vs macro/farm/objective/wave tempo), encounter/lobby/draft weighting, "
+            "solver trajectory coupling / slot-economy / temporary buy-sell thrashing, calibration methodology (`src/audit_v7_stats.py`), "
+            "multi-archetype assumptions, or systemic statistical biases.\n"
+            "- Implement ONE coherent systemic improvement (or return decision=\"STOP\" if the current architecture has no remaining high-impact structural flaws). "
+            "Use change_type=\"solver_or_edge_item\" for pure solver/trajectory/calibration structural fixes that do not directly change played-build pcorr, "
+            "or \"physics_model\" for systemic combat-model architecture changes."
+        ),
+        "low": (
+            "\n\nFOCUS MODE ? LOW-LEVEL PRECISION AUDIT ONLY:\n"
+            "- Keep the high-level objective and solver architecture intact.\n"
+            "- Focus strictly on concrete .vdata property/scaling discrepancies, specific item passive/active mechanics, stacking edge cases, and precision bugs."
+        ),
+    }
+    active_prompt = AUDIT_PROMPT + focus_addons[args.focus]
+    print(f"Hard deadline: {deadline:%Y-%m-%d %H:%M:%S} | Max iters: {args.max_iters} | Focus: {args.focus}")
 
     ok, best_score, best_metrics, base_summary = run_locked_gate()
     if not ok:
@@ -186,7 +207,7 @@ def main() -> None:
     print(f"Baseline Train 5-Fold OOF: {base_summary}")
 
     with LOG_PATH.open("a", encoding="utf-8") as f:
-        f.write(f"\n### Run `{run_id}` (branch `{audit_branch}`, initial tag `{init_tag}`)\n- Baseline: `{base_summary}`\n")
+        f.write(f"\n### Run `{run_id}` (branch `{audit_branch}`, initial tag `{init_tag}`, focus=`{args.focus}`)\n- Baseline: `{base_summary}`\n")
     run(["git", "add", str(LOG_PATH)])
     run(["git", "commit", "-m", f"audit-{run_id}: record baseline gate metrics"])
 
@@ -207,7 +228,7 @@ def main() -> None:
         turn_timeout_s = max(120, min(1500, rem_s - 60))
 
         res = run([
-            AGY_BIN, "-p", AUDIT_PROMPT,
+            AGY_BIN, "-p", active_prompt,
             "--effort", "high",
             "--output-format", "json",
             "--json-schema", str(SCHEMA_PATH),
