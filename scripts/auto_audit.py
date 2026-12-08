@@ -202,7 +202,7 @@ def main() -> None:
             break
 
         pre_untracked = list_untracked()
-        turn_timeout_s = max(120, min(900, rem_s - 60))
+        turn_timeout_s = max(120, min(1500, rem_s - 60))
 
         res = run([
             AGY_BIN, "-p", AUDIT_PROMPT,
@@ -227,9 +227,15 @@ def main() -> None:
             continue
 
         if res.returncode != 0:
-            safe_revert(pre_untracked, AUDIT_LOG_DIR / f"{run_id}_iter{i:02d}_error.patch")
-            err_tail = (res.stderr or res.stdout)[-300:].strip()
-            print(f"[Iter {i}] agy exited {res.returncode} (timeout/quota/permission). Reverted & stopping.\n  {err_tail}")
+            err_patch = AUDIT_LOG_DIR / f"{run_id}_iter{i:02d}_error.patch"
+            safe_revert(pre_untracked, err_patch)
+            err_tail = (res.stderr or res.stdout)[-400:].strip()
+            msg = f"ABORTED (agy exit={res.returncode}, saved={err_patch.name if err_patch.exists() else 'none'})"
+            with LOG_PATH.open("a", encoding="utf-8") as f:
+                f.write(f"\n#### Iter {i} ? {msg}\n```\n{err_tail}\n```\n")
+            run(["git", "add", str(LOG_PATH)])
+            run(["git", "commit", "-m", f"audit-{run_id} iter-{i}: log agy error exit"])
+            print(f"[Iter {i}] {msg}\n  {err_tail}")
             break
 
         verdict = parse_agent_verdict(res.stdout)
