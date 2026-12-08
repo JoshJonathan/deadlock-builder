@@ -838,6 +838,13 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Debuff Reducer":
             if it.non_innate("StatusResistancePercent") > 0:
                 stats["status_resist_sources"].append(it.non_innate("StatusResistancePercent") / 100.0)
+        elif nm == "Unstoppable":
+            # Active 5.5s preemptive CC/silence/root/disarm/debuff suppression on 60s CD
+            dur = it.prop("AbilityDuration")
+            cd = max(20.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, 50.0 / cd)
+            stats["status_resist_sources"].append(min(0.55, avail * (dur / 12.0)))
+            stats["control_proc_util"] += 0.25 * (dur / 5.5)
         elif nm == "Dispel Magic":
             # Active purge clears 1 major silence/root/debuff per fight + .vdata 250 heal & 2m/s
             stats["flat_active_heal"] += 0.42 * it.prop("HealOnActivate")

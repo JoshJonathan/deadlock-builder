@@ -250,9 +250,13 @@ class BillyCombatModel(HeroCombatModel):
         # Smooth -30% Light Melee penalty on ALL Spirit Snatch effects before Bashdown T3
         snatch_scale = 0.70 + 0.30 * bash_t3_f
 
-        # True diminishing stacking for slow resist, status resist, and lifesteal
-        slow_resist_pct = dim_stack(stats["slow_resist_sources"])
+        # True diminishing stacking for status resist, slow resist, and lifesteal
+        # In Deadlock, Debuff Resist (StatusResistancePercent) shortens ALL negative debuffs
+        # (hard CC, movement slows, anti-heal, and enemy resist shreds).
         status_resist_pct = dim_stack(stats["status_resist_sources"])
+        eff_slow_res_srcs = list(stats["slow_resist_sources"]) + ([0.55 * status_resist_pct] if status_resist_pct > 0 else [])
+        slow_resist_pct = dim_stack(eff_slow_res_srcs)
+        debuff_linger_mult = 1.0 - 0.50 * status_resist_pct
         base_bullet_ls = dim_stack(stats["bullet_lifesteal_sources"])
         spirit_lifesteal = dim_stack(stats["spirit_lifesteal_sources"])
 
@@ -335,8 +339,8 @@ class BillyCombatModel(HeroCombatModel):
         )
         b_pos_sust = dim_stack(stats["perm_b_res_sources"] + stats["temp_b_res_sust"])
         s_pos_sust = dim_stack(perm_s_with_snatch + stats["temp_s_res_sust"])
-        b_shred_in = cp.enemy_bullet_shred + stats["bullet_resist_penalty"]
-        s_shred_in = cp.enemy_spirit_shred
+        b_shred_in = cp.enemy_bullet_shred * debuff_linger_mult + stats["bullet_resist_penalty"]
+        s_shred_in = cp.enemy_spirit_shred * debuff_linger_mult
 
         deflect_mult = 1.0 - stats["bullet_deflection_pct"]
         # Move speed + bonus stamina both grant real skillshot/tracking evasion
@@ -516,9 +520,9 @@ class BillyCombatModel(HeroCombatModel):
                 marg_ah_primary * 0.55 + marg_ah_aoe * max(0.0, enc.aoe_cleave_targets - 1.0) * 0.40
             )
 
-            # Encounter-scaled enemy anti-heal on Billy (less uptime in 1v1 than 6v6; Plated Armor cuts Toxic Bullets)
+            # Encounter-scaled enemy anti-heal on Billy (less uptime in 1v1 than 6v6; Plated Armor cuts Toxic Bullets; Debuff Resist shortens debuff duration)
             raw_ah_pen = (1.0 - cp.enemy_antiheal_mult) * enc.antiheal_exposure
-            raw_ah_pen *= (1.0 - 0.14 * stats["proc_deflection_pct"])
+            raw_ah_pen *= (1.0 - 0.14 * stats["proc_deflection_pct"]) * debuff_linger_mult
             eff_antiheal_mult = max(0.45, min(0.95, 1.0 - raw_ah_pen))
 
             # Siphon Bullets
