@@ -41,3 +41,6 @@
 - **Rejected (`01_kept` unconditional control weights & `04_kept` `Indomitable` inflation):**
   - Assigning large unconditional neutral utility (`move_silence_lock`, `enemy_disarm_sources`, `enemy_silence_sources`, inflated `control_proc_util`) to reactive binary counters (`Slowing Hex`, `Focus Lens`, `Knockdown`, `Silencer`) severely overfit Train (`+0.0063` Train vs `-0.0076` Vault) and pushed 0%-pick `Focus Lens` into core. Do NOT re-add unconditional utility multipliers for draft-dependent binary counters.
 - **Validation (`v7_4-clean`):** Train 5-split mean `pcorr=+0.0446` (`Q4-Q1=+5.13%`), Vault 5-split mean `pcorr=+0.0371` (`Q4-Q1=+4.13%`, up on 5/5 Vault Q4-Q1 splits vs `00_initial`).
+
+### Run `20261208_1803` (branch `auto-audit/20261208_1803`, initial tag `ckpt/20261208_1803_00_initial`, focus=`high`)
+- Baseline: `mean_pcorr=+0.0458 | 15m=+0.0411 22m=+0.0428 30m=+0.0575 cross_14.4k=+0.0467 cross_25.6k=+0.0411 | 8.8s`
