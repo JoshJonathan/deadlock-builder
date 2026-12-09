@@ -29,6 +29,7 @@ DOSSIER_PATH = DATA_DIR / "billy_decision_dossier.md"
 _CULTIST_ITEM_CACHE: ShopItem | None = None
 _TRANSITIVE_COMPS_BY_CLS: dict[str, frozenset[str]] = {}
 _SHOP_BY_CLS: dict[str, ShopItem] = {}
+_SHOP_BY_NAME: dict[str, ShopItem] = {}
 _COMPONENT_CHAIN_BY_CLS: dict[str, tuple[ShopItem, ...]] = {}
 _PROF: dict[str, float | int] = {"evals": 0, "cache_hits": 0, "restarts_s": 0.0, "polish_s": 0.0, "curve_s": 0.0}
 
@@ -89,11 +90,12 @@ def component_chain(it: ShopItem) -> tuple[ShopItem, ...]:
 
 
 def load_shop_and_hero(hero_id: int):
-    global _CULTIST_ITEM_CACHE, _TRANSITIVE_COMPS_BY_CLS, _SHOP_BY_CLS, _COMPONENT_CHAIN_BY_CLS
+    global _CULTIST_ITEM_CACHE, _TRANSITIVE_COMPS_BY_CLS, _SHOP_BY_CLS, _SHOP_BY_NAME, _COMPONENT_CHAIN_BY_CLS
     res = _load_v4(ASSETS_DIR, AUDIT_PATH, hero_id)
     _CULTIST_ITEM_CACHE = res[1].get("Cultist Sacrifice")
     _TRANSITIVE_COMPS_BY_CLS = _build_transitive_component_map(res[0])
     _SHOP_BY_CLS = {it.class_name: it for it in res[0].values()}
+    _SHOP_BY_NAME = dict(res[1])
     _COMPONENT_CHAIN_BY_CLS = _build_component_chains(_SHOP_BY_CLS)
     return res
 
@@ -1571,10 +1573,40 @@ TIER_CUM_AP = (0, 1, 3, 8)
 TIER_STEP_AP = (0, 1, 2, 5)
 
 
+def _reconstruct_build_at_souls(
+    path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    curves: list[dict[str, Any]],
+    target_s: float,
+) -> tuple[list[ShopItem], int, float]:
+    """Reconstruct exact intermediate component-stepped build, slot cap, and total souls at `target_s`."""
+    for idx, (cp, _, _, _, cdiv, _) in enumerate(path):
+        s_start = path[idx - 1][0].budget if idx > 0 else 0
+        s_end = cp.budget
+        if target_s <= s_end or idx == len(path) - 1:
+            cur = list(path[idx - 1][1]) if idx > 0 else []
+            for step in curves[idx]["buy_steps"]:
+                if step["at_souls"] <= target_s:
+                    it = _SHOP_BY_NAME.get(step["item"])
+                    if it is None:
+                        continue
+                    cs = all_component_classes(it)
+                    sold_set = set(step["sold"])
+                    cur = [x for x in cur if x.class_name not in cs and x.id != it.id and x.name not in sold_set] + [it]
+                else:
+                    break
+            prev_div = path[idx - 1][4] if idx > 0 else 0
+            frac = max(0.0, min(1.0, (target_s - s_start) / max(1, s_end - s_start)))
+            d_s = prev_div + frac * (cdiv - prev_div)
+            return cur, cp.max_slots, target_s + d_s
+    return list(path[-1][1]), path[-1][0].max_slots, target_s + path[-1][4]
+
+
 def optimize_ability_order(
     model: BillyCombatModel,
     path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
     archetype: str,
+    checkpoints: list[Checkpoint] | None = None,
+    ability_steps_hint: list[tuple[str, int, int, int]] | None = None,
 ) -> tuple[
     list[tuple[str, int, int, int]],
     dict[str, tuple[int, int, int, int]],
@@ -1582,41 +1614,34 @@ def optimize_ability_order(
 ]:
     """Globally optimal 12-step AP-by-AP ability upgrade order via exact 256-state DAG DP.
 
-    Models Deadlock's exact 1/2/5 AP saving mechanic: transitioning from state `s` to `s'`
-    costing `d_ap` holds state `s` across AP levels `[ap(s), ap(s') - 1]` before unlocking `s'`.
+    Evaluates every reachable ability state directly on the trajectory's continuous component-stepped
+    buy-order build & interpolated checkpoint at each AP's exact heroes.json soul threshold (AP 1..32),
+    modeling Deadlock's exact 1/2/5 AP saving mechanic and level-8 Ultimate unlock rule.
     """
     from items_v4 import boons_and_ap_at_souls
 
+    cps_eff = checkpoints if checkpoints is not None else [cp for cp, *_ in path]
+    curves = evaluate_path_continuous_curves(model, path, cps_eff, archetype, ability_steps=ability_steps_hint)
+
     cp_weight = TRAJECTORY_CP_WEIGHTS
     all_states = [(b, bl, r, cg) for b in range(4) for bl in range(4) for r in range(4) for cg in range(4)]
+    state_cost = {s: sum(TIER_CUM_AP[x] for x in s) for s in all_states}
 
     cp_aps: list[int] = []
     cp_souls: list[float] = []
-    norm_scores_by_cp: list[dict[tuple[int, int, int, int], float]] = []
-    for cp, items, _, _, cdiv, _ in path:
+    for cp, _, _, _, cdiv, _ in path:
         souls = float(cp.budget + cdiv)
         cp_souls.append(souls)
         _, ap_i = boons_and_ap_at_souls(model.level_curve, souls)
         cp_aps.append(min(32, max(1, int(ap_i))))
-        st_vec, _, _ = aggregate_build_stats(items)
-        names = {x.name for x in items}
-        raw_sc: dict[tuple[int, int, int, int], float] = {}
-        best_sc = 1e-9
-        for s in all_states:
-            sc = model.evaluate_build(st_vec, names, cp, archetype, total_souls=souls, ability_levels=s).objective_score
-            raw_sc[s] = sc
-            if sc > best_sc:
-                best_sc = sc
-        norm_scores_by_cp.append({s: sc / best_sc for s, sc in raw_sc.items()})
 
-    # Exact heroes.json level_curve soul threshold for each AP 1..32 -> linear soul-space interpolation
-    # between bounding checkpoints (eliminates right-endpoint phase shift & late-AP overweighting).
+    # Exact heroes.json level_curve soul threshold for each AP 1..32
     ap_soul_thr: dict[int, float] = {}
     for req_g, _, cum_ap in model.level_curve:
         if cum_ap > 0 and cum_ap not in ap_soul_thr:
             ap_soul_thr[cum_ap] = float(req_g)
 
-    ap_interp: dict[int, list[tuple[int, float]]] = {}
+    norm_at_ap: dict[int, dict[tuple[int, int, int, int], float]] = {}
     ap_w: dict[int, float] = {0: 0.0}
     for a in range(1, 33):
         s_a = ap_soul_thr.get(a, cp_souls[-1])
@@ -1631,17 +1656,47 @@ def optimize_ability_order(
                     frac = (s_a - cp_souls[idx]) / max(1.0, cp_souls[idx + 1] - cp_souls[idx])
                     w_vec = [(idx, 1.0 - frac), (idx + 1, frac)]
                     break
-        ap_interp[a] = w_vec
         s_next = ap_soul_thr.get(a + 1, s_a + 2600.0)
         d_souls = max(400.0, s_next - s_a)
         ap_w[a] = sum(wt * cp_weight[path[idx][0].name] for idx, wt in w_vec) * (d_souls / 1000.0)
+
+        b_a, max_sl, avail_s = _reconstruct_build_at_souls(path, curves, s_a)
+        cp_a = interpolate_checkpoint(cps_eff, int(round(s_a)), max_slots_override=max_sl)
+        st_vec, _, _ = aggregate_build_stats(b_a)
+        names = {x.name for x in b_a}
+
+        # Only states with (a - 4) <= cost(s) <= a can be held while saving up to 5 AP (plus (3,3,3,3) at a=32)
+        min_c = 0 if a < 5 else (a - 4)
+        reach = [
+            s for s in all_states
+            if min_c <= state_cost[s] <= a and not (s[3] >= 1 and state_cost[s] < 5)
+        ]
+        if a == 32 and (3, 3, 3, 3) not in reach:
+            reach.append((3, 3, 3, 3))
+
+        raw_sc: dict[tuple[int, int, int, int], float] = {}
+        best_sc = 1e-9
+        for s in reach:
+            m = model.evaluate_build(st_vec, names, cp_a, archetype, total_souls=avail_s, ability_levels=s)
+            sc = m.objective_score
+            # Consistent early-lane DPS floor rescaling for s_a < 4800 (matches optimize_transition_buy_order)
+            if s_a < 4800.0 and m.skirmish_dps < 100.0:
+                raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
+                scaled_floor = 100.0 * (0.48 + 0.52 * (s_a / 4800.0))
+                new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
+                sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
+            raw_sc[s] = sc
+            if sc > best_sc:
+                best_sc = sc
+        norm_at_ap[a] = {s: sc / best_sc for s, sc in raw_sc.items()}
+
     tot_ap_w = sum(ap_w[a] for a in range(1, 33))
     if tot_ap_w > 0.0:
         for a in range(1, 33):
             ap_w[a] /= tot_ap_w
 
     # Exact DAG longest-path DP ordered by cumulative AP cost 0..32
-    states_by_ap = sorted(all_states, key=lambda s: sum(TIER_CUM_AP[x] for x in s))
+    states_by_ap = sorted(all_states, key=lambda s: state_cost[s])
     dp: dict[tuple[int, int, int, int], float] = {(0, 0, 0, 0): 0.0}
     parent: dict[tuple[int, int, int, int], tuple[tuple[int, int, int, int], int, int]] = {}
 
@@ -1649,7 +1704,7 @@ def optimize_ability_order(
         if s not in dp:
             continue
         cur_val = dp[s]
-        c0 = sum(TIER_CUM_AP[x] for x in s)
+        c0 = state_cost[s]
         for ab_idx in range(4):
             lvl = s[ab_idx]
             if lvl >= 3:
@@ -1663,11 +1718,9 @@ def optimize_ability_order(
             # Holding state `s` while saving AP across [c0, c1 - 1]
             edge_r = 0.0
             for a in range(max(1, c0), min(32, c1)):
-                sc_a = sum(wt * norm_scores_by_cp[idx][s] for idx, wt in ap_interp[a])
-                edge_r += ap_w[a] * sc_a
+                edge_r += ap_w[a] * norm_at_ap[a][s]
             if c1 == 32:
-                sc_32 = sum(wt * norm_scores_by_cp[idx][ns] for idx, wt in ap_interp[32])
-                edge_r += ap_w[32] * sc_32
+                edge_r += ap_w[32] * norm_at_ap[32][ns]
             cand_val = cur_val + edge_r
             if ns not in dp or cand_val > dp[ns] + 1e-12:
                 dp[ns] = cand_val
@@ -1678,7 +1731,7 @@ def optimize_ability_order(
     cur = (3, 3, 3, 3)
     while cur != (0, 0, 0, 0):
         prev_s, ab_idx, nxt_lvl = parent[cur]
-        cum_ap = sum(TIER_CUM_AP[x] for x in cur)
+        cum_ap = state_cost[cur]
         rev_steps.append((ABILITY_NAMES[ab_idx], nxt_lvl, TIER_STEP_AP[nxt_lvl], cum_ap, cur))
         cur = prev_s
     rev_steps.reverse()
@@ -1722,23 +1775,27 @@ def solve_joint_trajectory(
     dict[str, int],
 ]:
     """Coupled joint (ability_order, item_trajectory) coordinate ascent."""
-    # Pass 1: warm-up item trajectory -> globally optimal 12-step ability order
+    # Pass 1: warm-up item trajectory -> globally optimal 12-step ability order on continuous buy curve
     p1_best, _ = beam_search_trajectory(model, pool, checkpoints, archetype, beam_width=beam_width, restarts_scale=0.60)
-    ab_steps, levels_by_cp, ap_by_cp = optimize_ability_order(model, p1_best, archetype)
+    ab_steps, levels_by_cp, ap_by_cp = optimize_ability_order(model, p1_best, archetype, checkpoints=checkpoints)
 
     # Pass 2: full continuous-curve item trajectory conditioned on optimal ability order -> confirm fixed point
     best_path, alt_path = beam_search_trajectory(
         model, pool, checkpoints, archetype, beam_width=beam_width,
         ability_levels_by_cp=levels_by_cp, ability_steps=ab_steps, restarts_scale=1.0,
     )
-    ab_steps2, levels_by_cp2, ap_by_cp2 = optimize_ability_order(model, best_path, archetype)
-    if levels_by_cp2 != levels_by_cp:
+    ab_steps2, levels_by_cp2, ap_by_cp2 = optimize_ability_order(
+        model, best_path, archetype, checkpoints=checkpoints, ability_steps_hint=ab_steps
+    )
+    if ab_steps2 != ab_steps or levels_by_cp2 != levels_by_cp:
         # One additional fixed-point pass when ability order shifted after Pass 2
         best_path, alt_path = beam_search_trajectory(
             model, pool, checkpoints, archetype, beam_width=beam_width,
             ability_levels_by_cp=levels_by_cp2, ability_steps=ab_steps2, restarts_scale=0.80,
         )
-        ab_steps2, levels_by_cp3, ap_by_cp2 = optimize_ability_order(model, best_path, archetype)
+        ab_steps2, levels_by_cp3, ap_by_cp2 = optimize_ability_order(
+            model, best_path, archetype, checkpoints=checkpoints, ability_steps_hint=ab_steps2
+        )
         if levels_by_cp3 != levels_by_cp2:
             levels_by_cp2 = levels_by_cp3
             refreshed: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] = []

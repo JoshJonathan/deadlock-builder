@@ -311,9 +311,11 @@ class BillyCombatModel(HeroCombatModel):
             ult_range_pct = stats["global_range_pct"]
             bash_range_pct = stats["global_range_pct"] + stats["imbue_range_pct"] + stats["bash_imbue_range_pct"]
 
-        # Baseline Blasted T1 (+2.25 m/s) makes additional move speed proportionally realistic
-        blasted_base_ms = self.blasted_ms_t1 * 0.85 if blasted_t1 else 0.0
-        ms_denom = max(1.0, (self.base_move_speed + blasted_base_ms) / self.base_move_speed)
+        # Blasted T1 (+2.25 m/s while Blasted) defines Billy's baseline combat speed reference;
+        # when Blasted T1 is not yet unlocked, Billy loses that speed in both evasion and stickiness.
+        blasted_ms_ref = self.blasted_ms_t1 * 0.85
+        ms_denom = max(1.0, (self.base_move_speed + blasted_ms_ref) / self.base_move_speed)
+        blasted_ms_delta = 0.0 if blasted_t1 else (-blasted_ms_ref)
 
         item_cdr_boost = 1.0 + 0.50 * stats["item_cdr_pct"]
 
@@ -364,9 +366,12 @@ class BillyCombatModel(HeroCombatModel):
         s_pos_sust = dim_stack(perm_s_with_snatch + stats["temp_s_res_sust"])
 
         deflect_mult = 1.0 - stats["bullet_deflection_pct"]
-        # Move speed + bonus stamina both grant real skillshot/tracking evasion
+        # Move speed (including Blasted T1 speed delta) + bonus stamina both grant real skillshot/tracking evasion
         stamina_evasion = min(0.030, 0.008 * stats["bonus_stamina"] + 0.010 * stats["stamina_cdr"])
-        evasion_mult = 1.0 - min(0.10, (0.018 / ms_denom) * stats["perm_combat_move_speed"] + stamina_evasion)
+        evasion_mult = 1.0 - max(
+            -0.04,
+            min(0.10, (0.018 / ms_denom) * (stats["perm_combat_move_speed"] + blasted_ms_delta) + stamina_evasion),
+        )
         hitbox_b_sust = (1.0 + stats["hitbox_bullet_vuln_sust"]) * evasion_mult
         hitbox_b_focus = (1.0 + stats["hitbox_bullet_vuln_focus"]) * evasion_mult
         sb_focus_red = 0.29 * stats["spellbreaker_proc_red"] if stats["spellbreaker_proc_red"] > 0 else 0.0
@@ -538,7 +543,8 @@ class BillyCombatModel(HeroCombatModel):
             s_shred_in_focus = cp.enemy_spirit_shred * debuff_linger_focus
 
             combat_ms_enc = (
-                stats["bonus_move_speed"]
+                blasted_ms_delta
+                + stats["bonus_move_speed"]
                 + ht_ms
                 + low_hp_up_12 * stats["low_hp_ms"]
                 + bt_up_12 * stats["blood_tribute_ms"]
