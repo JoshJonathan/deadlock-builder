@@ -886,8 +886,8 @@ PHASE_SOUL_GRIDS: dict[str, tuple[int, ...]] = {
     "early_4.8k":  (800, 1600, 2400, 3200, 4000, 4800),
     "mid_14.4k":   (5600, 6400, 7200, 8000, 8800, 9600, 10400, 11200, 12000, 12800, 13600, 14400),
     "late_25.6k":  (16000, 17600, 19200, 20800, 22400, 24000, 25600),
-    "end_38.4k":   (28800, 32000, 35200, 38400),
-    "ultra_51.2k": (41600, 44800, 48000, 51200),
+    "end_38.4k":   (27200, 28800, 30400, 32000, 33600, 35200, 36800, 38400),
+    "ultra_51.2k": (40000, 41600, 43200, 44800, 46400, 48000, 49600, 51200),
 }
 
 _INTERP_CP_CACHE: dict[tuple[int, int, int], Checkpoint] = {}
@@ -1158,45 +1158,44 @@ def optimize_transition_buy_order(
                 ch_len = len(chains[ci])
                 if cur_p >= ch_len:
                     continue
-                nxt_p = cur_p + 1
-                nprog = prog[:ci] + (nxt_p,) + prog[ci + 1:]
-                b1, c1, l1, sold1, ok1 = state_at_prog(nprog)
-                if not ok1 and nxt_p < ch_len:
-                    nxt_p = ch_len
+                # Evaluate both zero-loss intermediate component stepping (cur_p + 1) and direct final purchase (ch_len)
+                # so the DP never forces selling a stronger item just to hold a weak intermediate component.
+                cand_next_ps = (cur_p + 1, ch_len) if (cur_p + 1 < ch_len) else (ch_len,)
+                for nxt_p in cand_next_ps:
                     nprog = prog[:ci] + (nxt_p,) + prog[ci + 1:]
                     b1, c1, l1, sold1, ok1 = state_at_prog(nprog)
-                if not ok1:
-                    continue
+                    if not ok1:
+                        continue
 
-                raw_r1 = req_base_souls(c1 + l1)
-                r1 = r0 if raw_r1 < r0 else raw_r1
-                if nprog == goal and r1 > float(s_end):
-                    r1 = float(s_end)
+                    raw_r1 = req_base_souls(c1 + l1)
+                    r1 = r0 if raw_r1 < r0 else raw_r1
+                    if nprog == goal and r1 > float(s_end):
+                        r1 = float(s_end)
 
-                gain = 0.0
-                for s in grid:
-                    if r0 <= s < r1:
-                        gain += eval_at_s(b0, s) / (s / 1000.0)
-                if nprog == goal:
+                    gain = 0.0
                     for s in grid:
-                        if s >= r1:
-                            gain += eval_at_s(b1, s) / (s / 1000.0)
+                        if r0 <= s < r1:
+                            gain += eval_at_s(b0, s) / (s / 1000.0)
+                    if nprog == goal:
+                        for s in grid:
+                            if s >= r1:
+                                gain += eval_at_s(b1, s) / (s / 1000.0)
 
-                nk = sum(nprog)
-                nlayer = layers.setdefault(nk, {})
-                cand_v = val + gain
-                prev_best = nlayer.get(nprog)
-                if prev_best is None or cand_v > prev_best[0] + 1e-12:
-                    bought_it = chains[ci][nxt_p - 1]
-                    cs_b = all_component_classes(bought_it)
-                    upg_from = [x.name for x in b0 if x.class_name in cs_b]
-                    newly_sold = [nm for nm in sold1 if nm not in sold0]
-                    step_jump = max(0, (c1 + l1) - (c0 + l0))
-                    nlayer[nprog] = (
-                        cand_v,
-                        r1,
-                        (prog, ci, bought_it, r0, r1, step_jump, nxt_p < ch_len, upg_from, newly_sold, b0, b1, c0 + l0, c1 + l1),
-                    )
+                    nk = sum(nprog)
+                    nlayer = layers.setdefault(nk, {})
+                    cand_v = val + gain
+                    prev_best = nlayer.get(nprog)
+                    if prev_best is None or cand_v > prev_best[0] + 1e-12:
+                        bought_it = chains[ci][nxt_p - 1]
+                        cs_b = all_component_classes(bought_it)
+                        upg_from = [x.name for x in b0 if x.class_name in cs_b]
+                        newly_sold = [nm for nm in sold1 if nm not in sold0]
+                        step_jump = max(0, (c1 + l1) - (c0 + l0))
+                        nlayer[nprog] = (
+                            cand_v,
+                            r1,
+                            (prog, ci, bought_it, r0, r1, step_jump, nxt_p < ch_len, upg_from, newly_sold, b0, b1, c0 + l0, c1 + l1),
+                        )
 
     goal_entry = layers.get(tot_layers, {}).get(goal)
     if goal_entry is None:
@@ -2238,14 +2237,35 @@ def analyze_utility_swaps(
         if u.cost >= 1600:
             cand_drop_sets.extend(itertools.combinations(base_build, 2))
 
+        prev_by_cls = {x.class_name: x for x in (prev_build or [])}
         for drops in cand_drop_sets:
+            n_drops = len(drops)
+            dropped_prev_comp_ids: set[int] = set()
+            for d in drops:
+                for anc_cls in all_component_classes(d):
+                    anc_it = prev_by_cls.get(anc_cls)
+                    if anc_it is not None:
+                        dropped_prev_comp_ids.add(anc_it.id)
+
+            # Prevent filler-smuggling / core overhauls masquerading as cheap utility swaps:
+            # - 2-item drops are valid only when BOTH items are cheaper than `u` (genuine 2-for-1 funding),
+            #   OR when un-upgrading a prev_build component of an equal-or-cheaper dropped item (zero-sell-loss retention).
+            if n_drops == 2:
+                both_cheaper = all(d.cost < u.cost for d in drops)
+                can_unupgrade = bool(dropped_prev_comp_ids) and max(d.cost for d in drops) <= u.cost
+                if not both_cheaper and not can_unupgrade:
+                    continue
+
             drop_ids = {d.id for d in drops}
             base_trial = [x for x in base_build if x.id not in drop_ids and x.class_name not in comp_set] + [u]
             if len(base_trial) > cp.max_slots:
                 continue
 
-            trial_variants: list[tuple[list[ShopItem], ShopItem | None]] = [(base_trial, None)]
-            if len(base_trial) < cp.max_slots:
+            trial_variants: list[tuple[list[ShopItem], ShopItem | None]] = []
+            if n_drops < 2 or all(d.cost < u.cost for d in drops):
+                trial_variants.append((base_trial, None))
+
+            if len(base_trial) < cp.max_slots and n_drops >= 1:
                 bt_ids = {x.id for x in base_trial}
                 bt_cls = {x.class_name for x in base_trial}
                 bt_comps: set[str] = set()
@@ -2253,7 +2273,14 @@ def analyze_utility_swaps(
                     bt_comps.update(all_component_classes(x))
                 bt_cost = sum(x.cost for x in base_trial)
                 max_rem = (cp.budget + 1200 - bank_reserve) - bt_cost
+                single_change_cap = (drops[0].cost - u.cost) if (n_drops == 1 and drops[0].cost > u.cost) else 0
                 for fl in fillers:
+                    # Only allow (a) retaining a prev_build ancestor component of a dropped upgrade, OR
+                    # (b) a strictly cheaper change filler (< u.cost) when downgrading a single higher-tier item.
+                    is_prev_comp = fl.id in dropped_prev_comp_ids
+                    is_small_change = n_drops == 1 and single_change_cap > 0 and fl.cost < u.cost and fl.cost <= single_change_cap
+                    if not (is_prev_comp or is_small_change):
+                        continue
                     # Never re-add a dropped item or add a redundant component/upgrade of base_trial
                     if (
                         fl.cost <= max_rem
