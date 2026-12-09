@@ -100,6 +100,56 @@ ARCHETYPE_ENCOUNTER_MIX: dict[str, dict[str, float]] = {
     "close_range_duelist":  {"duel_1v1": 0.55, "skirmish_3v3": 0.35, "teamfight_6v6": 0.10},
 }
 
+# Phase-evolving encounter mix anchors: (budget, duel_1v1, skirmish_3v3, teamfight_6v6).
+# Grounded in Patch 5044's 3-lane map (100% 2v2 lanes at <=4.8k) and monotonic 6v6 teamfight
+# escalation across Walkers/Urn (14.4k-25.6k) into Midboss/Base Patron fights (38.4k+).
+PHASE_ENCOUNTER_CURVES: dict[str, tuple[tuple[float, float, float, float], ...]] = {
+    "bashdown_tempo": (
+        (4800.0,  0.25, 0.65, 0.10),
+        (14400.0, 0.18, 0.47, 0.35),
+        (25600.0, 0.15, 0.45, 0.40),
+        (38400.0, 0.08, 0.34, 0.58),
+    ),
+    "chain_gang_initiator": (
+        (4800.0,  0.20, 0.60, 0.20),
+        (14400.0, 0.10, 0.40, 0.50),
+        (25600.0, 0.05, 0.25, 0.70),
+    ),
+}
+
+_ENC_MIX_CACHE: dict[tuple[str, float], tuple[tuple[str, float], ...]] = {}
+
+
+def _encounter_mix_for_budget(archetype: str, budget: float) -> tuple[tuple[str, float], ...]:
+    ck = (archetype, budget)
+    cached = _ENC_MIX_CACHE.get(ck)
+    if cached is not None:
+        return cached
+    anchors = PHASE_ENCOUNTER_CURVES.get(archetype)
+    if not anchors:
+        static = ARCHETYPE_ENCOUNTER_MIX[archetype]
+        res = (("duel_1v1", static["duel_1v1"]), ("skirmish_3v3", static["skirmish_3v3"]), ("teamfight_6v6", static["teamfight_6v6"]))
+        _ENC_MIX_CACHE[ck] = res
+        return res
+    if budget <= anchors[0][0]:
+        _, w1, w3, w6 = anchors[0]
+    elif budget >= anchors[-1][0]:
+        _, w1, w3, w6 = anchors[-1]
+    else:
+        w1, w3, w6 = anchors[-1][1], anchors[-1][2], anchors[-1][3]
+        for i in range(len(anchors) - 1):
+            b0, a1, a3, _ = anchors[i]
+            b1, c1, c3, _ = anchors[i + 1]
+            if b0 <= budget <= b1:
+                t = (budget - b0) / max(1.0, b1 - b0)
+                w1 = a1 + t * (c1 - a1)
+                w3 = a3 + t * (c3 - a3)
+                w6 = 1.0 - w1 - w3
+                break
+    res = (("duel_1v1", w1), ("skirmish_3v3", w3), ("teamfight_6v6", w6))
+    _ENC_MIX_CACHE[ck] = res
+    return res
+
 
 class BillyCombatModel(HeroCombatModel):
     hero_id = 72
@@ -535,7 +585,7 @@ class BillyCombatModel(HeroCombatModel):
             lobbies = [r for r in PHANTOM_LOBBY_ENSEMBLE if r.name == lobby_override]
         else:
             lobbies = PHANTOM_LOBBY_ENSEMBLE
-        enc_mix = ARCHETYPE_ENCOUNTER_MIX[archetype]
+        enc_mix_items = _encounter_mix_for_budget(archetype, float(cp.budget))
         lobby_scores = {reg.name: 0.0 for reg in lobbies}
         lobby_fehps = {reg.name: 0.0 for reg in lobbies}
         exp_dps = exp_burst = exp_fehp = exp_sehp = exp_util = exp_team_shred = exp_b_shred = exp_stickiness = 0.0
@@ -642,7 +692,7 @@ class BillyCombatModel(HeroCombatModel):
         econ_active_factor = (econ_n ** econ_w) * active_tax
         min_ehp_arch_mult = 3.85 if is_cg_arch else 3.5
 
-        for enc_name, enc_w in enc_mix.items():
+        for enc_name, enc_w in enc_mix_items:
             enc = ENCOUNTER_REGIMES[enc_name]
 
             # Encounter-bounded safe toggle uptime for self-drain Blood Tribute, below-50%-HP Frenzy, & Indomitable auto-cleanse
@@ -722,7 +772,7 @@ class BillyCombatModel(HeroCombatModel):
             if eff_fr_slow > 0.50:
                 eff_fr_slow = 0.50
 
-            kevlar_up = enc.ult_cast_prob * ult_phase_w
+            kevlar_up = enc.ult_cast_prob * base_ult_avail_const * ult_phase_w
             spirit_power = base_sp_core + up65_12 * stats["life_thresh_sp"] + kevlar_up * stats["kevlar_sp"]
             bash_sp = spirit_power + stats["charged_ability_sp"]
             ram_sp = spirit_power + stats["imbued_ram_sp"]
