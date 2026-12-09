@@ -430,11 +430,16 @@ class BillyCombatModel(HeroCombatModel):
         # Pro/Eternus headshot gun-weaving calibration (~22% headshot share)
         acc_crit = 0.68 * (1.0 + 0.22 * 0.65)
 
-        melee_mult = 1.0 + stats["melee_dmg_pct"] + stats["colossus_active_melee_pct"]
+        melee_mult_base = 1.0 + stats["melee_dmg_pct"] + stats["colossus_active_melee_pct"]
         heavy_mult = 1.0 + stats["heavy_melee_pct"]
-        light_raw = (self.base_light_melee + boons * self.melee_per_boon) * melee_mult
-        heavy_raw = (self.base_heavy_melee + boons * self.melee_per_boon * 1.5) * melee_mult * heavy_mult
-        bash_melee_raw = (self.bash_heavy_mult * heavy_raw) if bash_t3 else (self.bash_light_mult * light_raw)
+        # Deadlock engine: Heavy Melee scales with MODIFIER_VALUE_BASE_MELEE_DAMAGE_FROM_LEVEL
+        # at the hero's heavy/light base ratio (116 / 50 = 2.32 for Billy), and all Melee
+        # attacks (including Bashdown's ELightMeleeDamage/EHeavyMeleeDamage scaling) dual-scale
+        # at 100% Melee Damage + 50% Weapon Damage.
+        heavy_boon_ratio = self.base_heavy_melee / max(1.0, self.base_light_melee)
+        light_lvl_base = self.base_light_melee + boons * self.melee_per_boon
+        heavy_lvl_base = (self.base_heavy_melee + boons * self.melee_per_boon * heavy_boon_ratio) * heavy_mult
+        bash_lvl_base = (self.bash_heavy_mult * heavy_lvl_base) if bash_t3 else (self.bash_light_mult * light_lvl_base)
 
         eff_enemy_hps = hps_override if hps_override is not None else cp.enemy_target_hps
 
@@ -1050,10 +1055,10 @@ class BillyCombatModel(HeroCombatModel):
                         merc_spirit_raw = merc_bullets * 0.68 * bullet_base * merc_pct
 
                     proc_spirit_all_raw = proc_spirit_sum_raw + merc_spirit_raw
-                    bash_melee_cleave_raw = bash_melee_raw * eff_cleave_dps_mult
-                    heavy_cleave_raw = heavy_raw * eff_cleave_dps_mult
-                    melee_b_12_raw = eff_bash_12s * bash_melee_cleave_raw + manual_light_12s * light_raw + manual_heavy_12s * heavy_cleave_raw
-                    melee_b_5_raw = eff_bash_5s * bash_melee_cleave_raw + 0.6 * light_raw
+                    bash_melee_cleave_base = bash_lvl_base * eff_cleave_dps_mult
+                    heavy_cleave_base = heavy_lvl_base * eff_cleave_dps_mult
+                    melee_b_12_base = eff_bash_12s * bash_melee_cleave_base + manual_light_12s * light_lvl_base + manual_heavy_12s * heavy_cleave_base
+                    melee_b_5_base = eff_bash_5s * bash_melee_cleave_base + 0.6 * light_lvl_base
                     melee_s_12_raw = eff_bash_12s * bash_spirit_raw + ram_casts_12s * ram_dmg_raw + (eff_ult_cast_prob * ult_phase_w * 0.85) * ult_full_raw + proc_spirit_all_raw
                     melee_s_5_raw = eff_bash_5s * bash_spirit_raw + ram_dmg_raw + 0.4 * proc_spirit_all_raw
 
@@ -1069,11 +1074,11 @@ class BillyCombatModel(HeroCombatModel):
                     b_pos_sust_eff = (1.0 - b_pos_sust_k * _k1(er_sust)) if er_sust > 0.0 else b_pos_sust
                     b_pos_focus_eff = (1.0 - b_pos_focus_k * _k1(er_focus)) if er_focus > 0.0 else b_pos_focus
 
-                    ls_flat_3_5 = ls_flat_12 = ls_b5_raw = ls_b12_raw = 0.0
+                    ls_flat_3_5 = ls_flat_12 = ls_b5_base = ls_b12_base = 0.0
                     if lifestrike_flat_heal > 0.0:
                         ls_p_burst = min(1.0, eff_bash_5s)
                         ls_flat_3_5 = ls_p_burst * ls_flat
-                        ls_b5_raw = ls_p_burst * ls_pct * bash_melee_cleave_raw
+                        ls_b5_base = ls_p_burst * ls_pct * bash_melee_cleave_base
                         rem_p = ls_rem_p_base
                         p_heavy = manual_heavy_12s if manual_heavy_12s < rem_p else rem_p
                         rem_p -= p_heavy
@@ -1081,7 +1086,7 @@ class BillyCombatModel(HeroCombatModel):
                         rem_p -= p_bash
                         p_light = manual_light_12s if manual_light_12s < rem_p else rem_p
                         ls_flat_12 = (p_heavy + p_bash + p_light) * ls_flat
-                        ls_b12_raw = ls_pct * (p_heavy * heavy_cleave_raw + p_bash * bash_melee_cleave_raw + p_light * light_raw)
+                        ls_b12_base = ls_pct * (p_heavy * heavy_cleave_base + p_bash * bash_melee_cleave_base + p_light * light_lvl_base)
 
                     eff_bullet_ls = (1.0 - base_bullet_ls_k * _k1(ar_uptime * active_reload_ls)) if ar_uptime > 0.0 else base_bullet_ls
                     raw_heal_fixed_3_5 = base_raw_heal_3_5s + ls_flat_3_5
@@ -1123,8 +1128,12 @@ class BillyCombatModel(HeroCombatModel):
                     berserker_wp_5s = avg_5 * stats["berserker_wp_per_stack"]
                     berserker_wp_12s = 0.85 * avg_12 * stats["berserker_wp_per_stack"]
 
-                gun_dmg_12s = gun_pre_12 * (1.0 + wd_12s_no_berk + berserker_wp_12s) * b_res_mult
-                gun_dmg_5s = gun_pre_5 * (1.0 + wd_5s_base + berserker_wp_5s) * b_res_mult_5
+                wd_12s_tot = wd_12s_no_berk + berserker_wp_12s
+                wd_5s_tot = wd_5s_base + berserker_wp_5s
+                gun_dmg_12s = gun_pre_12 * (1.0 + wd_12s_tot) * b_res_mult
+                gun_dmg_5s = gun_pre_5 * (1.0 + wd_5s_tot) * b_res_mult_5
+                melee_mult_12 = melee_mult_base + 0.50 * wd_12s_tot
+                melee_mult_5 = melee_mult_base + 0.50 * wd_5s_tot
 
                 rf_dmg_12s = 0.0
                 if has_rf:
@@ -1132,8 +1141,8 @@ class BillyCombatModel(HeroCombatModel):
                     inc_post_12 = enc_focus_dps_30 * reg.focus_dps_mult * mit_rf * 12.0
                     rf_dmg_12s = 0.03 * inc_post_12 * (b_share * stats["return_fire_b_ref"] * b_res_mult + s_share * stats["return_fire_s_ref"] * s_res_mult)
 
-                melee_ab_12s = melee_b_12_raw * b_res_mult + melee_s_12_raw * s_res_mult + siphon_dmg_12s + rf_dmg_12s
-                melee_ab_5s = melee_b_5_raw * b_res_mult_5 + melee_s_5_raw * s_res_mult + 0.35 * siphon_dmg_12s
+                melee_ab_12s = melee_b_12_base * melee_mult_12 * b_res_mult + melee_s_12_raw * s_res_mult + siphon_dmg_12s + rf_dmg_12s
+                melee_ab_5s = melee_b_5_base * melee_mult_5 * b_res_mult_5 + melee_s_5_raw * s_res_mult + 0.35 * siphon_dmg_12s
 
                 team_shred_dps = (
                     allied_base_dps * b_share * (team_b_shred / max(0.55, 1.0 - (enemy_b_res - ally_b_shred)))
@@ -1155,8 +1164,8 @@ class BillyCombatModel(HeroCombatModel):
                     b_pos_focus_eff, s_pos_focus, b_share, s_share, b_ex_f, s_ex_f, b_shred_in_focus, s_shred_in_focus
                 )
 
-                raw_heal_12s = raw_heal_fixed_12 + ls_b12_raw * b_res_mult + eff_bullet_ls * gun_dmg_12s + spirit_lifesteal * (melee_ab_12s * 0.55)
-                raw_heal_3_5s = raw_heal_fixed_3_5 + ls_b5_raw * b_res_mult_5 + 0.28 * (eff_bullet_ls * gun_dmg_5s + spirit_lifesteal * (melee_ab_5s * 0.50))
+                raw_heal_12s = raw_heal_fixed_12 + ls_b12_base * melee_mult_12 * b_res_mult + eff_bullet_ls * gun_dmg_12s + spirit_lifesteal * (melee_ab_12s * 0.55)
+                raw_heal_3_5s = raw_heal_fixed_3_5 + ls_b5_base * melee_mult_5 * b_res_mult_5 + 0.28 * (eff_bullet_ls * gun_dmg_5s + spirit_lifesteal * (melee_ab_5s * 0.50))
                 eff_heal_3_5s = raw_heal_3_5s * heal_mult_3_5 + drain_3_5
                 eff_heal_12s = raw_heal_12s * heal_mult_12 + drain_12
 
