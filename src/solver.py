@@ -412,6 +412,32 @@ def optimize_checkpoint(
         if it.id not in comp_sets:
             comp_sets[it.id] = all_component_classes(it)
 
+    # Precompute integer bitmasks for O(1) allocation-free component-conflict & sell-loss checks in is_valid
+    _cls_to_bit: dict[str, int] = {}
+    def _bit_for(cls_name: str) -> int:
+        b_val = _cls_to_bit.get(cls_name)
+        if b_val is None:
+            b_val = 1 << len(_cls_to_bit)
+            _cls_to_bit[cls_name] = b_val
+        return b_val
+
+    item_cls_bit: dict[int, int] = {}
+    item_comp_mask: dict[int, int] = {}
+    for it in eligible:
+        item_cls_bit[it.id] = _bit_for(it.class_name)
+        cm = 0
+        for c in comp_sets[it.id]:
+            cm |= _bit_for(c)
+        item_comp_mask[it.id] = cm
+    for it in (prev_build or []):
+        if it.id not in item_cls_bit:
+            item_cls_bit[it.id] = _bit_for(it.class_name)
+            cm = 0
+            for c in comp_sets[it.id]:
+                cm |= _bit_for(c)
+            item_comp_mask[it.id] = cm
+    prev_bit_pairs = [(pid, _bit_for(pcls), ploss) for pid, pcls, ploss in prev_pairs]
+
     t34_eligible = [it for it in eligible if it.cost >= 3200]
     cultist_id = _CULTIST_ITEM_CACHE.id if _CULTIST_ITEM_CACHE is not None else -1
     div_yes, stage_yes = cultist_budget_dividend(cp.name, True, prev_cultist_stage)
@@ -437,49 +463,41 @@ def optimize_checkpoint(
 
     seen_builds: dict[frozenset[int], tuple[list[ShopItem], BuildMetrics, int, int, int, float]] = {}
 
+    _empty_key: frozenset[int] = frozenset()
+
     def is_valid(b: list[ShopItem]) -> tuple[bool, int, int, int, frozenset[int]]:
         n = len(b)
         if n == 0 or n > max_slots:
-            return False, 0, 0, prev_cultist_stage, frozenset()
+            return False, 0, 0, prev_cultist_stage, _empty_key
         cost = 0
         actives = 0
         owns_cultist = False
+        cls_mask = 0
+        comp_union = 0
         for x in b:
             cost += x.cost
             if x.is_active:
                 actives += 1
-            if x.id == cultist_id:
+            xid = x.id
+            if xid == cultist_id:
                 owns_cultist = True
-        if cost > max_eff_budget or actives > 4:
-            return False, 0, 0, prev_cultist_stage, frozenset()
-
-        key = frozenset(x.id for x in b)
-        if len(key) != n:
-            return False, 0, 0, prev_cultist_stage, key
-
-        classes = {x.class_name for x in b}
-        for x in b:
-            cs = comp_sets[x.id]
-            if cs and not cs.isdisjoint(classes):
-                return False, 0, 0, prev_cultist_stage, key
+            cb = item_cls_bit[xid]
+            if cls_mask & cb:
+                return False, 0, 0, prev_cultist_stage, _empty_key
+            cls_mask |= cb
+            comp_union |= item_comp_mask[xid]
+        if cost > max_eff_budget or actives > 4 or (cls_mask & comp_union):
+            return False, 0, 0, prev_cultist_stage, _empty_key
 
         div, next_stage = (div_yes, stage_yes) if owns_cultist else (div_no, stage_no)
         if cost + prior_cum_loss > cp_budget + div:
-            return False, prior_cum_loss, div, next_stage, key
+            return False, prior_cum_loss, div, next_stage, _empty_key
 
+        key = frozenset(x.id for x in b)
         step_loss = 0
         if has_prev:
-            consumed: set[str] | None = None
-            for pid, pcls, ploss in prev_pairs:
-                if pid in key:
-                    continue
-                if consumed is None:
-                    consumed = set()
-                    for x in b:
-                        cs = comp_sets[x.id]
-                        if cs:
-                            consumed.update(cs)
-                if pcls not in consumed:
+            for pid, pbit, ploss in prev_bit_pairs:
+                if pid not in key and not (comp_union & pbit):
                     step_loss += ploss
         cum_loss = prior_cum_loss + step_loss
         if cost + cum_loss > cp_budget + div:
@@ -1298,15 +1316,22 @@ def beam_search_trajectory(
     ability_levels_by_cp: dict[str, tuple[int, int, int, int]] | None = None,
     ability_steps: list[tuple[str, int, int, int]] | None = None,
     restarts_scale: float = 1.0,
+    shared_cp_caches: dict[tuple[str, tuple[int, int, int, int] | None], dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] | None = None,
 ) -> tuple[
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
 ]:
     """5-checkpoint backward-seeded continuous-curve beam search with component stepping & sell-loss stratification."""
     cp_weight = TRAJECTORY_CP_WEIGHTS
-    cp_eval_caches: dict[str, dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] = {
-        cp.name: {} for cp in checkpoints
-    }
+    if shared_cp_caches is not None:
+        cp_eval_caches: dict[str, dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] = {
+            cp.name: shared_cp_caches.setdefault(
+                (cp.name, ability_levels_by_cp.get(cp.name) if ability_levels_by_cp else None), {}
+            )
+            for cp in checkpoints
+        }
+    else:
+        cp_eval_caches = {cp.name: {} for cp in checkpoints}
     curve_eval_cache: dict[tuple[frozenset[int], int, int], float] = {}
 
     # Backward lookahead: discover unconstrained mid/late/end targets to identify zero-dead-end upgrade prefixes
@@ -1775,14 +1800,17 @@ def solve_joint_trajectory(
     dict[str, int],
 ]:
     """Coupled joint (ability_order, item_trajectory) coordinate ascent."""
+    shared_cp_caches: dict[tuple[str, tuple[int, int, int, int] | None], dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] = {}
     # Pass 1: warm-up item trajectory -> globally optimal 12-step ability order on continuous buy curve
-    p1_best, _ = beam_search_trajectory(model, pool, checkpoints, archetype, beam_width=beam_width, restarts_scale=0.60)
+    p1_best, _ = beam_search_trajectory(
+        model, pool, checkpoints, archetype, beam_width=beam_width, restarts_scale=0.60, shared_cp_caches=shared_cp_caches
+    )
     ab_steps, levels_by_cp, ap_by_cp = optimize_ability_order(model, p1_best, archetype, checkpoints=checkpoints)
 
     # Pass 2: full continuous-curve item trajectory conditioned on optimal ability order -> confirm fixed point
     best_path, alt_path = beam_search_trajectory(
         model, pool, checkpoints, archetype, beam_width=beam_width,
-        ability_levels_by_cp=levels_by_cp, ability_steps=ab_steps, restarts_scale=1.0,
+        ability_levels_by_cp=levels_by_cp, ability_steps=ab_steps, restarts_scale=1.0, shared_cp_caches=shared_cp_caches,
     )
     ab_steps2, levels_by_cp2, ap_by_cp2 = optimize_ability_order(
         model, best_path, archetype, checkpoints=checkpoints, ability_steps_hint=ab_steps
@@ -1791,7 +1819,7 @@ def solve_joint_trajectory(
         # One additional fixed-point pass when ability order shifted after Pass 2
         best_path, alt_path = beam_search_trajectory(
             model, pool, checkpoints, archetype, beam_width=beam_width,
-            ability_levels_by_cp=levels_by_cp2, ability_steps=ab_steps2, restarts_scale=0.80,
+            ability_levels_by_cp=levels_by_cp2, ability_steps=ab_steps2, restarts_scale=0.80, shared_cp_caches=shared_cp_caches,
         )
         ab_steps2, levels_by_cp3, ap_by_cp2 = optimize_ability_order(
             model, best_path, archetype, checkpoints=checkpoints, ability_steps_hint=ab_steps2

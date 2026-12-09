@@ -8,6 +8,18 @@ from items_v4 import boons_and_ap_at_souls, dim_stack, parse_level_curve
 from .base import BuildMetrics, Checkpoint, EncounterRegime, HeroCombatModel, LobbyRegime
 
 
+def _ds_keep(values: list[float]) -> float:
+    acc = 1.0
+    for v in values:
+        if v > 0.0:
+            acc *= 0.10 if v >= 0.90 else (1.0 - v)
+    return acc
+
+
+def _k1(v: float) -> float:
+    return 1.0 if v <= 0.0 else (0.10 if v >= 0.90 else 1.0 - v)
+
+
 def _pnum(raw: Any, default: float = 0.0) -> float:
     if raw is None or isinstance(raw, bool):
         return default
@@ -281,20 +293,29 @@ class BillyCombatModel(HeroCombatModel):
         # True diminishing stacking for base status resist and lifesteal
         # In Deadlock, Debuff Resist (StatusResistancePercent) shortens ALL negative debuffs
         # (hard CC, movement slows, anti-heal, and enemy resist shreds).
-        status_resist_base = dim_stack(stats["status_resist_sources"])
-        base_bullet_ls = dim_stack(stats["bullet_lifesteal_sources"])
-        spirit_lifesteal = dim_stack(stats["spirit_lifesteal_sources"])
-        low_hp_up_5 = 0.10 if (stats["low_hp_fr"] > 0 or stats["low_hp_ms"] > 0 or stats["low_hp_status_res"] > 0) else 0.0
-        low_hp_up_12 = 0.25 if (stats["low_hp_fr"] > 0 or stats["low_hp_ms"] > 0 or stats["low_hp_status_res"] > 0) else 0.0
+        sr_base_keep = _ds_keep(stats["status_resist_sources"])
+        status_resist_base = 1.0 - sr_base_keep
+        base_bullet_ls = 1.0 - _ds_keep(stats["bullet_lifesteal_sources"])
+        spirit_lifesteal = 1.0 - _ds_keep(stats["spirit_lifesteal_sources"])
+        low_hp_fr = stats["low_hp_fr"]
+        low_hp_ms = stats["low_hp_ms"]
+        low_hp_sr = stats["low_hp_status_res"]
+        has_low_hp = low_hp_fr > 0.0 or low_hp_ms > 0.0 or low_hp_sr > 0.0
+        low_hp_up_5 = 0.10 if has_low_hp else 0.0
+        low_hp_up_12 = 0.25 if has_low_hp else 0.0
 
         # Healing Tempo activates reliably only if Billy has a non-innate healing source
+        lifestrike_flat_heal = stats["lifestrike_flat_heal"]
+        melee_lifesteal_flat = stats["melee_lifesteal_flat"]
+        flat_active_heal = stats["flat_active_heal"]
+        purge_active_heal = stats["purge_active_heal"]
         has_active_heal = (
-            stats["lifestrike_flat_heal"] > 0
-            or stats["melee_lifesteal_flat"] > 0
-            or base_bullet_ls > 0
-            or spirit_lifesteal > 0
-            or stats["flat_active_heal"] > 0
-            or stats["purge_active_heal"] > 0
+            lifestrike_flat_heal > 0.0
+            or melee_lifesteal_flat > 0.0
+            or base_bullet_ls > 0.0
+            or spirit_lifesteal > 0.0
+            or flat_active_heal > 0.0
+            or purge_active_heal > 0.0
             or "Dispel Magic" in item_names
         )
         ht_uptime = 0.75 if has_active_heal else 0.15
@@ -302,9 +323,12 @@ class BillyCombatModel(HeroCombatModel):
         ht_ms = ht_uptime * stats["healing_tempo_ms"]
 
         # Shared range & duration invariants
-        ram_dur_mult = 1.0 + stats["global_duration_pct"] + (stats["imbue_duration_pct"] if archetype != "chain_gang_initiator" else 0.0)
-        ult_dur_mult = 1.0 + stats["global_duration_pct"] + (stats["imbue_duration_pct"] if archetype == "chain_gang_initiator" else 0.0)
-        if archetype == "chain_gang_initiator" or ap >= 18:
+        is_cg_arch = archetype == "chain_gang_initiator"
+        is_bd_arch = archetype == "bashdown_tempo"
+        global_dur_pct = stats["global_duration_pct"]
+        ram_dur_mult = 1.0 + global_dur_pct + (0.0 if is_cg_arch else stats["imbue_duration_pct"])
+        ult_dur_mult = 1.0 + global_dur_pct + (stats["imbue_duration_pct"] if is_cg_arch else 0.0)
+        if is_cg_arch or ap >= 18:
             ult_range_pct = stats["global_range_pct"] + stats["imbue_range_pct"]
             bash_range_pct = stats["global_range_pct"] + stats["bash_imbue_range_pct"]
         else:
@@ -318,9 +342,10 @@ class BillyCombatModel(HeroCombatModel):
         blasted_ms_delta = 0.0 if blasted_t1 else (-blasted_ms_ref)
 
         item_cdr_boost = 1.0 + 0.50 * stats["item_cdr_pct"]
+        item_cdr_cap125 = 1.25 if item_cdr_boost > 1.25 else item_cdr_boost
 
-        enemy_slow = dim_stack(stats["enemy_slow_sources"])
-        enemy_dash_red = dim_stack(stats["enemy_dash_red_sources"])
+        enemy_slow = 1.0 - _ds_keep(stats["enemy_slow_sources"])
+        enemy_dash_red = 1.0 - _ds_keep(stats["enemy_dash_red_sources"])
         stickiness_base_terms = (
             0.042 * stats["bonus_stamina"]
             + 0.08 * stats["stamina_cdr"]
@@ -347,7 +372,11 @@ class BillyCombatModel(HeroCombatModel):
         bullet_base = self.base_bullet_dmg + boons * self.bullet_per_boon
         wd_base_core = stats["weapon_dmg_pct"] + stats["invest_weapon_dmg_pct"] + stats["cultist_wd_per_boon"] * boons
         clip = self.base_clip * max(0.5, 1.0 + stats["clip_size_pct"]) + stats["clip_size_flat"]
+        inv_clip = 1.0 / (1.0 if clip < 1.0 else clip)
         reload_t = self.base_reload / max(0.5, 1.0 + stats["reload_speed_pct"])
+        active_reload_fr = stats["active_reload_fr"]
+        active_reload_ls = stats["active_reload_ls"]
+        eff_reload_t = reload_t * (0.55 if active_reload_fr > 0.0 else 1.0)
         # Pro/Eternus headshot gun-weaving calibration (~22% headshot share)
         acc_crit = 0.68 * (1.0 + 0.22 * 0.65)
 
@@ -359,11 +388,28 @@ class BillyCombatModel(HeroCombatModel):
 
         eff_enemy_hps = hps_override if hps_override is not None else cp.enemy_target_hps
 
-        perm_s_with_snatch = list(stats["perm_s_res_sources"]) + (
-            [snatch_scale * stats["spirit_snatch_sres"]] if stats["spirit_snatch_sres"] > 0 else []
-        )
-        b_pos_sust = dim_stack(stats["perm_b_res_sources"] + stats["temp_b_res_sust"])
-        s_pos_sust = dim_stack(perm_s_with_snatch + stats["temp_s_res_sust"])
+        perm_b_keep = _ds_keep(stats["perm_b_res_sources"])
+        perm_s_keep = _ds_keep(stats["perm_s_res_sources"])
+        if stats["spirit_snatch_sres"] > 0.0:
+            perm_s_keep *= _k1(snatch_scale * stats["spirit_snatch_sres"])
+        b_pos_sust = 1.0 - perm_b_keep * _ds_keep(stats["temp_b_res_sust"])
+        s_pos_sust = 1.0 - perm_s_keep * _ds_keep(stats["temp_s_res_sust"])
+        b_pos_sust_k = _k1(b_pos_sust)
+
+        temp_b_f_keep = 1.0
+        for x in stats["temp_b_res_focus"]:
+            vx = x * item_cdr_boost
+            if vx > 0.85:
+                vx = 0.85
+            if vx > 0.0:
+                temp_b_f_keep *= 1.0 - vx
+        temp_s_f_keep = 1.0
+        for x in stats["temp_s_res_focus"]:
+            vx = x * item_cdr_boost
+            if vx > 0.85:
+                vx = 0.85
+            if vx > 0.0:
+                temp_s_f_keep *= 1.0 - vx
 
         deflect_mult = 1.0 - stats["bullet_deflection_pct"]
         # Move speed (including Blasted T1 speed delta) + bonus stamina both grant real skillshot/tracking evasion
@@ -372,11 +418,12 @@ class BillyCombatModel(HeroCombatModel):
             -0.04,
             min(0.10, (0.018 / ms_denom) * (stats["perm_combat_move_speed"] + blasted_ms_delta) + stamina_evasion),
         )
+        evasion_s_term = 0.5 + 0.5 * evasion_mult
         hitbox_b_sust = (1.0 + stats["hitbox_bullet_vuln_sust"]) * evasion_mult
         hitbox_b_focus = (1.0 + stats["hitbox_bullet_vuln_focus"]) * evasion_mult
-        sb_focus_red = 0.29 * stats["spellbreaker_proc_red"] if stats["spellbreaker_proc_red"] > 0 else 0.0
-        sb_sust_red = 0.22 * stats["spellbreaker_proc_red"] if stats["spellbreaker_proc_red"] > 0 else 0.0
-        melee_res = dim_stack(stats["melee_resist_sources"])
+        sb_focus_red = 0.29 * stats["spellbreaker_proc_red"] if stats["spellbreaker_proc_red"] > 0.0 else 0.0
+        sb_sust_red = 0.22 * stats["spellbreaker_proc_red"] if stats["spellbreaker_proc_red"] > 0.0 else 0.0
+        melee_res = 1.0 - _ds_keep(stats["melee_resist_sources"])
 
         base_ult_r = self.ult_range_base + cg_t3_f * self.ult_range_t3
         eff_ult_r = base_ult_r * (1.0 + ult_range_pct)
@@ -400,8 +447,8 @@ class BillyCombatModel(HeroCombatModel):
 
         b_low_bonus = stats["b_res_low_bonus"]
         s_low_bonus = stats["s_res_low_bonus"]
-        b_th = stats["b_res_low_thresh"] if b_low_bonus > 0 else 0.0
-        s_th = stats["s_res_low_thresh"] if s_low_bonus > 0 else 0.0
+        b_th = stats["b_res_low_thresh"] if b_low_bonus > 0.0 else 0.0
+        s_th = stats["s_res_low_thresh"] if s_low_bonus > 0.0 else 0.0
         has_b_th = 0.0 < b_th < 1.0
         has_s_th = 0.0 < s_th < 1.0
         b_low_keep = 0.10 if b_low_bonus >= 0.90 else (1.0 - b_low_bonus)
@@ -492,49 +539,148 @@ class BillyCombatModel(HeroCombatModel):
         lobby_scores = {reg.name: 0.0 for reg in lobbies}
         lobby_fehps = {reg.name: 0.0 for reg in lobbies}
         exp_dps = exp_burst = exp_fehp = exp_sehp = exp_util = exp_team_shred = exp_b_shred = exp_stickiness = 0.0
-        best_cdr_seen = dim_stack(stats["global_cdr_sources"])
+
+        # Hoist lobby- and encounter-invariant scalars & dim_stack bases
+        cdr_base_keep = _ds_keep(stats["global_cdr_sources"])
+        best_cdr_seen = 1.0 - cdr_base_keep
+        slow_res_base_keep = _ds_keep(stats["slow_resist_sources"])
+        frs_base_keep = _ds_keep(stats["enemy_fire_rate_slow_sources"])
+        b_shred_base_keep = _ds_keep(stats["bullet_shred_sources"])
+        team_b_base_keep = _ds_keep(stats["team_single_b_shred_sources"])
+        s_shred_base_keep = _ds_keep(stats["spirit_shred_sources"])
+        team_s_base_keep = _ds_keep(stats["team_spirit_shred_sources"])
+
+        single_ah = 1.0 - _ds_keep(stats["antiheal_sources"])
+        aoe_ah = 1.0 - _ds_keep(stats["aoe_antiheal_sources"])
+        eff_ah_primary_k = _k1(1.0 - _k1(single_ah) * _k1(aoe_ah))
+        aoe_ah_k = _k1(aoe_ah)
+
+        imbue_cdr_k = _k1(stats["imbue_cdr_pct"])
+        ult_cdr_k = _k1(stats["ult_cdr_pct"])
+        charged_cdr_k = _k1(stats["charged_ability_cdr"])
+        life_thresh_cdr = stats["life_thresh_cdr"]
+        indom_cdr_proc = stats["indom_cdr_proc"]
+        wm_cd_per_hit = stats["witchmail_cd_per_hit"]
+        has_wm = wm_cd_per_hit > 0.0
+        has_bt = stats["blood_tribute_drain_dps"] > 0.0
+        has_indom = stats["indom_cc_cleanse"] > 0.0 or stats["indom_barrier"] > 0.0
+        has_fury_trance = "Fury Trance" in item_names
+        has_crushing_fists = "Crushing Fists" in item_names
+        has_berserker = stats["berserker_dmg_per_stack"] > 0.0
+        has_rf = stats["return_fire_b_ref"] > 0.0
+        has_merc = stats["mercurial_magic_base"] > 0.0
+        has_tp = stats["torment_pulse_flat"] > 0.0
+        has_er = stats["esc_res_per_shot"] > 0.0
+        has_siphon = stats["siphon_hp_pct"] > 0.0
+
+        common_b_sh = stats["common_b_shred_sources"]
+        common_tb_sh = stats["common_team_b_shred_sources"]
+        common_s_sh = stats["common_s_shred_sources"]
+        common_ts_sh = stats["common_team_s_shred_sources"]
+        cf_shred_ps = stats["crushing_fists_shred_per_stack"]
+        cf_cap = stats["crushing_fists_max_stacks"]
+        ha_shred_base = stats["hunter_aura_shred"]
+        ha_frs_base = stats["hunter_aura_frs"]
+        ha_solo_mult = stats["hunter_aura_solo_mult"]
+        jug_frs_base = stats["juggernaut_frs"]
+        snatch_s_shred = snatch_scale * stats["spirit_snatch_shred"] if stats["spirit_snatch_shred"] > 0.0 else 0.0
+        snatch_ts_shred = snatch_scale * stats["spirit_snatch_team_shred"] if stats["spirit_snatch_team_shred"] > 0.0 else 0.0
+        snatch_s_k = _k1(snatch_s_shred)
+        snatch_ts_k = _k1(snatch_ts_shred)
+
+        base_ult_cd = self.ult_cd_base + (self.ult_cd_t2 if cg_t2 else 0.0)
+        base_ult_avail_const = min(1.0, 125.0 / max(60.0, base_ult_cd))
+        base_ram_cd = (self.ram_cd_base + self.ram_cd_t3 * ram_t3_f) * self.ram_hit_cd_mult
+        base_charges = self.bash_charges_base + (self.bash_charges_t2 if bash_t2 else 0.0)
+        start_charges = 0.88 * base_charges + 0.55 * stats["bonus_charges"] + (self.blasted_slam_t2 if blasted_t2 else 0.0)
+        base_between_cd = (self.bash_between_base + (self.bash_between_t3 if bash_t3 else 0.0)) * (1.0 - stats["between_charge_cdr"])
+        base_bash_cd = self.bash_cd_base + (self.bash_cd_t1 if bash_t1 else 0.0)
+        silence_mult = 0.65 if has_fury_trance else 1.0
+        blasted_dur_base = self.blasted_dur * (1.0 + global_dur_pct)
+        bash_ext_dur = 4.5 if bash_t3 else 2.8
+        blasted_amp = self.blasted_amp_base + (self.blasted_amp_t2 if blasted_t2 else 0.0)
+        blasted_reload_bash = self.blasted_reload_heavy if bash_t3 else self.blasted_reload_light
+        extra_reloads_const = stats["extra_reloads_avoided"] + (0.25 if has_crushing_fists else 0.0)
+        cf_manual_heavy_base = (0.35 if has_crushing_fists else 0.18) * 0.72
+        bash_hit_prefix = 0.82 + 0.08 * min(0.5, bash_range_pct)
+        fl_cd_mult = (1.0 + stats["focus_lens_amp"]) * (1.0 - 0.60 * stats["cheat_death_stall"]) * max(0.50, 1.0 - stats["self_dmg_pen_pct"])
+        sp_theft_eff = stats["enemy_sp_theft"] + snatch_scale * stats["spirit_snatch_enemy_sp_theft"]
+
+        hb_heal = stats["healbane_kill_heal"] + stats["healbane_kill_heal_boon"] * boons
+        heal_amp_mult = stats["heal_amp_mult"]
+        purge_heal = purge_active_heal * item_cdr_cap125 * heal_amp_mult
+        self_drain_3_5 = stats["self_hp_drain_dps"] * 3.5
+        self_drain_12 = stats["self_hp_drain_dps"] * 12.0
+        combat_regen_3_5 = stats["combat_regen"] * 3.5 + flat_active_heal
+        combat_regen_12 = stats["combat_regen"] * 12.0 + flat_active_heal + stats["flat_heal_12s_extra"]
+        ls_flat = lifestrike_flat_heal + stats["lifestrike_flat_boon"] * boons if lifestrike_flat_heal > 0.0 else 0.0
+        ls_pct = stats["lifestrike_pct_heal"] + stats["lifestrike_pct_boon"] * boons if lifestrike_flat_heal > 0.0 else 0.0
+        ls_rem_p_base = (2.4 if bash_t3 else 1.7) * item_cdr_boost
+        base_bullet_ls_k = _k1(base_bullet_ls)
+        bar_b_amt = stats["barrier_hp_bullet"] + stats["barrier_hp_bullet_boon"] * boons
+        bar_s_amt = stats["barrier_hp_spirit"] + stats["barrier_hp_spirit_boon"] * boons
+        bar_all_base = stats["barrier_hp_all"] + stats["barrier_hp_all_boon"] * boons
+        cd_mult = 1.0 + stats["cheat_death_stall"]
+        cd_mult_s = 1.0 + 0.5 * stats["cheat_death_stall"]
+        ram_t2_util = 0.08 * (self.ram_dur_t2 / 0.4) if ram_t2 else 0.0
+        bash_t2_util = 0.05 * (self.bash_range_t2 / 2.0) if bash_t2 else 0.0
+        static_util_offset = ram_t2_util + bash_t2_util + stats["control_proc_util"] - stats["utility_penalty"]
+
+        phase_ov = 0.20 if cp.budget <= 4800 else (0.60 if cp.budget <= 14400 else 1.00)
+        cc_phase = 0.50 if cp.budget <= 4800 else (0.78 if cp.budget <= 14400 else 1.00)
+        is_early_budget = cp.budget <= 4800
+
+        if is_bd_arch:
+            if cp.budget <= 15000:
+                dps_w, burst_w, ehp_w, util_w, econ_w = 0.36, 0.0, 0.64, 0.50, 0.55
+            else:
+                dps_w, burst_w, ehp_w, util_w, econ_w = 0.44, 0.0, 0.56, 0.48, 0.45
+        elif is_cg_arch:
+            dps_w, burst_w, ehp_w, util_w, econ_w = 0.28, 0.0, 0.72, 0.85, 0.40
+        else:
+            dps_w, burst_w, ehp_w, util_w, econ_w = 0.40, 0.16, 0.44, 0.35, 0.40
+        econ_active_factor = (econ_n ** econ_w) * active_tax
+        min_ehp_arch_mult = 3.85 if is_cg_arch else 3.5
 
         for enc_name, enc_w in enc_mix.items():
             enc = ENCOUNTER_REGIMES[enc_name]
 
             # Encounter-bounded safe toggle uptime for self-drain Blood Tribute, below-50%-HP Frenzy, & Indomitable auto-cleanse
-            has_bt = stats["blood_tribute_drain_dps"] > 0
             bt_up_12 = (0.40 if enc.is_duel else (0.30 if enc.name == "skirmish_3v3" else 0.22)) if has_bt else 0.0
             bt_up_focus = 0.20 if has_bt else 0.0
-            has_indom = stats["indom_cc_cleanse"] > 0 or stats["indom_barrier"] > 0
-            ind_trig = ((0.25 if enc.is_duel else (0.48 if enc.name == "skirmish_3v3" else 0.65)) * min(1.25, item_cdr_boost)) if has_indom else 0.0
+            ind_trig = ((0.25 if enc.is_duel else (0.48 if enc.name == "skirmish_3v3" else 0.65)) * item_cdr_cap125) if has_indom else 0.0
 
             # Chain Gang T3 grants UnstoppablePerHero (1.3s/hero) during Chain Gang teamfights
+            ult_t = min(2.8, enc.ult_pull_targets * (1.0 + 0.22 * raw_radius_gain))
             cg_t3_unstop = 0.0
             if cg_t3_f > 0.0 and self.ult_unstop_t3 > 0.0:
-                est_pulls = min(2.8, enc.ult_pull_targets * (1.0 + 0.22 * raw_radius_gain))
-                base_ult_avail = min(1.0, 125.0 / max(60.0, self.ult_cd_base + (self.ult_cd_t2 if cg_t2 else 0.0)))
-                cg_t3_unstop = min(0.45, cg_t3_f * ult_phase_w * base_ult_avail * enc.ult_cast_prob * min(1.0, (self.ult_unstop_t3 * est_pulls) / 10.0))
+                cg_t3_unstop = min(0.45, cg_t3_f * ult_phase_w * base_ult_avail_const * enc.ult_cast_prob * min(1.0, (self.ult_unstop_t3 * ult_t) / 10.0))
 
-            if stats["low_hp_status_res"] > 0 or has_bt or has_indom or cg_t3_unstop > 0.0:
-                sr_sust_srcs = list(stats["status_resist_sources"])
-                sr_focus_srcs = list(stats["status_resist_sources"])
+            if low_hp_sr > 0.0 or has_bt or has_indom or cg_t3_unstop > 0.0:
+                sr_s_k = sr_base_keep
+                sr_f_k = sr_base_keep
                 if cg_t3_unstop > 0.0:
-                    sr_sust_srcs.append(0.75 * cg_t3_unstop)
-                    sr_focus_srcs.append(cg_t3_unstop)
-                if stats["low_hp_status_res"] > 0:
-                    sr_sust_srcs.append(low_hp_up_12 * stats["low_hp_status_res"])
-                    sr_focus_srcs.append(low_hp_up_5 * stats["low_hp_status_res"])
-                if has_bt and stats["blood_tribute_status_res"] > 0:
-                    sr_sust_srcs.append(bt_up_12 * stats["blood_tribute_status_res"])
+                    sr_s_k *= _k1(0.75 * cg_t3_unstop)
+                    sr_f_k *= _k1(cg_t3_unstop)
+                if low_hp_sr > 0.0:
+                    sr_s_k *= _k1(low_hp_up_12 * low_hp_sr)
+                    sr_f_k *= _k1(low_hp_up_5 * low_hp_sr)
+                if has_bt and stats["blood_tribute_status_res"] > 0.0:
+                    bt_sr = stats["blood_tribute_status_res"]
+                    sr_s_k *= _k1(bt_up_12 * bt_sr)
                     # Cannot toggle on while CC'd on engage; unsafe to hold under focus burst
-                    sr_focus_srcs.append(0.50 * bt_up_focus * stats["blood_tribute_status_res"])
-                if has_indom and stats["indom_cc_cleanse"] > 0:
-                    sr_sust_srcs.append(ind_trig * stats["indom_cc_cleanse"])
-                    sr_focus_srcs.append(ind_trig * stats["indom_cc_cleanse"])
-                status_resist_sust = dim_stack(sr_sust_srcs)
-                status_resist_focus = dim_stack(sr_focus_srcs)
+                    sr_f_k *= _k1(0.50 * bt_up_focus * bt_sr)
+                if has_indom and stats["indom_cc_cleanse"] > 0.0:
+                    ik = _k1(ind_trig * stats["indom_cc_cleanse"])
+                    sr_s_k *= ik
+                    sr_f_k *= ik
+                status_resist_sust = 1.0 - sr_s_k
+                status_resist_focus = 1.0 - sr_f_k
             else:
                 status_resist_sust = status_resist_base
                 status_resist_focus = status_resist_base
 
-            eff_slow_res_srcs = list(stats["slow_resist_sources"]) + ([0.55 * status_resist_sust] if status_resist_sust > 0 else [])
-            slow_resist_pct = dim_stack(eff_slow_res_srcs)
+            slow_resist_pct = 1.0 - (slow_res_base_keep * _k1(0.55 * status_resist_sust) if status_resist_sust > 0.0 else slow_res_base_keep)
             debuff_linger_sust = 1.0 - 0.50 * status_resist_sust
             debuff_linger_focus = 1.0 - 0.50 * status_resist_focus
             b_shred_in_sust = cp.enemy_bullet_shred * debuff_linger_sust + stats["bullet_resist_penalty"]
@@ -546,7 +692,7 @@ class BillyCombatModel(HeroCombatModel):
                 blasted_ms_delta
                 + stats["bonus_move_speed"]
                 + ht_ms
-                + low_hp_up_12 * stats["low_hp_ms"]
+                + low_hp_up_12 * low_hp_ms
                 + bt_up_12 * stats["blood_tribute_ms"]
             )
             stickiness_raw = (0.044 / ms_denom) * combat_ms_enc + 0.12 * slow_resist_pct + stickiness_base_terms
@@ -554,7 +700,7 @@ class BillyCombatModel(HeroCombatModel):
                 stickiness_mult = 1.00 + 0.26 * (1.0 - math.exp(-stickiness_raw / 0.25))
             else:
                 stickiness_mult = max(0.84, 1.00 + 0.35 * stickiness_raw)
-            los_hold_util = 2.5 * max(0.0, stickiness_mult - 1.0)
+            los_hold_util = 2.5 * (stickiness_mult - 1.0) if stickiness_mult > 1.0 else 0.0
             cc_resist_util = 0.25 * status_resist_sust
 
             # Encounter-exact LifeThreshold >= 65% HP uptime (14% in 6v6, 25% in 3v3, 38% in 1v1; self-drain drops HP below 65% faster)
@@ -562,17 +708,19 @@ class BillyCombatModel(HeroCombatModel):
             up65_5 = min(0.55, enc.above_65_uptime * 1.45) * (0.70 if has_bt else 1.0)
 
             # Encounter-exact Hunter's Aura & Juggernaut with verified -50% fire-rate-slow cap
-            ha_mult = stats["hunter_aura_solo_mult"] if enc.is_duel else 1.0
-            ha_shred_p = stats["hunter_aura_shred"] * ha_mult * enc.hunter_aura_coverage
-            ha_frs = stats["hunter_aura_frs"] * ha_mult * enc.hunter_aura_coverage
-            jug_frs = stats["juggernaut_frs"] * enc.juggernaut_uptime
+            ha_mult = ha_solo_mult if enc.is_duel else 1.0
+            ha_shred_p = ha_shred_base * ha_mult * enc.hunter_aura_coverage
+            ha_frs = ha_frs_base * ha_mult * enc.hunter_aura_coverage
+            jug_frs = jug_frs_base * enc.juggernaut_uptime
 
-            frs_list = list(stats["enemy_fire_rate_slow_sources"])
-            if ha_frs > 0:
-                frs_list.append(ha_frs)
-            if jug_frs > 0:
-                frs_list.append(jug_frs)
-            eff_fr_slow = min(0.50, dim_stack(frs_list))
+            frs_k = frs_base_keep
+            if ha_frs > 0.0:
+                frs_k *= _k1(ha_frs)
+            if jug_frs > 0.0:
+                frs_k *= _k1(jug_frs)
+            eff_fr_slow = 1.0 - frs_k
+            if eff_fr_slow > 0.50:
+                eff_fr_slow = 0.50
 
             kevlar_up = enc.ult_cast_prob * ult_phase_w
             spirit_power = base_sp_core + up65_12 * stats["life_thresh_sp"] + kevlar_up * stats["kevlar_sp"]
@@ -581,20 +729,16 @@ class BillyCombatModel(HeroCombatModel):
 
             # Chain Gang T1 (+40% resists during 2.8s tether dive)
             cg_t1_focus = (enc.ult_cast_prob * self.ult_res_t1 * min(1.0, ult_phase_w / 0.35)) if cg_t1 else 0.0
-            temp_b_f = [min(0.85, x * item_cdr_boost) for x in stats["temp_b_res_focus"]]
-            temp_s_f = [min(0.85, x * item_cdr_boost) for x in stats["temp_s_res_focus"]]
-            if cg_t1_focus > 0:
-                temp_b_f.append(cg_t1_focus)
-                temp_s_f.append(cg_t1_focus)
-            b_pos_focus = dim_stack(stats["perm_b_res_sources"] + temp_b_f)
-            s_pos_focus = dim_stack(perm_s_with_snatch + temp_s_f)
+            cg_k = _k1(cg_t1_focus) if cg_t1_focus > 0.0 else 1.0
+            b_pos_focus = 1.0 - perm_b_keep * temp_b_f_keep * cg_k
+            s_pos_focus = 1.0 - perm_s_keep * temp_s_f_keep * cg_k
+            b_pos_focus_k = _k1(b_pos_focus)
 
             inhib_dmg_red = enc.primary_target_threat_share * 0.85 * stats["enemy_outgoing_dmg_red"]
             melee_res_bonus = 1.0 + (0.065 if enc.is_duel else 0.032) * melee_res
             ballistic_wd = stats["ballistic_wd_per_hero"] * min(1.6, enc.aoe_cleave_targets) * 0.55
 
             # 6v6 Teammate debuff, resist-shred & anti-heal redundancy (0% in 1v1, scales with fight size & match phase)
-            phase_ov = 0.20 if cp.budget <= 4800 else (0.60 if cp.budget <= 14400 else 1.00)
             ally_debuff_ov = 0.0 if enc.is_duel else ((0.28 if enc.name == "skirmish_3v3" else 0.48) * phase_ov)
             ally_ah_base = 0.0 if enc.is_duel else ((0.22 if enc.name == "skirmish_3v3" else 0.40) * phase_ov)
             if hps_override is not None:
@@ -603,32 +747,31 @@ class BillyCombatModel(HeroCombatModel):
             ally_shred_w = 0.0 if enc.is_duel else (0.50 if enc.name == "skirmish_3v3" else 0.85)
             ally_b_shred = cp.enemy_bullet_shred * ally_shred_w
             ally_s_shred = cp.enemy_spirit_shred * ally_shred_w
+            ally_b_k = _k1(ally_b_shred)
+            ally_s_k = _k1(ally_s_shred)
 
             # Marginal anti-heal gain above baseline ally anti-heal (diminishing stacking across 6v6 team)
-            single_ah = dim_stack(stats["antiheal_sources"])
-            aoe_ah = dim_stack(stats["aoe_antiheal_sources"])
-            eff_ah_primary = dim_stack([single_ah, aoe_ah])
-            marg_ah_primary = dim_stack([ally_ah_base, eff_ah_primary]) - ally_ah_base
-            marg_ah_aoe = dim_stack([ally_ah_base * 0.70, aoe_ah]) - (ally_ah_base * 0.70)
+            marg_ah_primary = (1.0 - _k1(ally_ah_base) * eff_ah_primary_k) - ally_ah_base
+            ally_ah_70 = ally_ah_base * 0.70
+            marg_ah_aoe = (1.0 - _k1(ally_ah_70) * aoe_ah_k) - ally_ah_70
             virtual_antiheal_dps = eff_enemy_hps * (
                 marg_ah_primary * 0.55 + marg_ah_aoe * max(0.0, enc.aoe_cleave_targets - 1.0) * 0.40
             )
 
-            # Encounter-scaled enemy anti-heal on Billy (less uptime in 1v1 than 6v6; Plated Armor cuts Toxic Bullets; Debuff Resist shortens debuff duration)
+            # Encounter-scaled enemy anti-heal on Billy
             raw_ah_pen_base = (1.0 - cp.enemy_antiheal_mult) * enc.antiheal_exposure * (1.0 - 0.14 * stats["proc_deflection_pct"])
             eff_antiheal_sust = max(0.45, min(0.95, 1.0 - raw_ah_pen_base * debuff_linger_sust))
             eff_antiheal_focus = max(0.45, min(0.95, 1.0 - raw_ah_pen_base * debuff_linger_focus))
 
             # Siphon Bullets
             siphon_dmg_12s = siphon_hp_focus = siphon_hp_sust = 0.0
-            if stats["siphon_hp_pct"] > 0:
+            if has_siphon:
                 st_12 = min(4.2, 3.0 * stickiness_mult)
                 siphon_dmg_12s = st_12 * stats["siphon_hp_pct"] * cp.enemy_hp
                 siphon_hp_focus = 0.85 * stats["siphon_hp_pct"] * cp.enemy_hp
                 siphon_hp_sust = 0.50 * st_12 * stats["siphon_hp_pct"] * cp.enemy_hp
 
-            # Real 6v6 CC exposure mitigated by Status Resistance (Debuff Reducer / Dispel / Scourge / Spellbreaker)
-            cc_phase = 0.50 if cp.budget <= 4800 else (0.78 if cp.budget <= 14400 else 1.00)
+            # Real 6v6 CC exposure mitigated by Status Resistance
             cc_base = (0.04 if enc.is_duel else (0.11 if enc.name == "skirmish_3v3" else 0.18)) * cc_phase
             eff_cc_lock = cc_base * (1.0 - status_resist_sust)
             eff_cc_lock_focus = cc_base * (1.0 - status_resist_focus)
@@ -638,147 +781,290 @@ class BillyCombatModel(HeroCombatModel):
 
             # AoE multi-target multipliers (single-counted sub-linear ult pull scaling)
             cleave_t = enc.aoe_cleave_targets
-            ult_t = min(2.8, enc.ult_pull_targets * (1.0 + 0.22 * raw_radius_gain))
+            eff_cleave_dps_mult = 1.0 + 0.65 * (cleave_t - 1.0)
+            eff_ult_dps_mult = 1.0 + 0.65 * (ult_t - 1.0)
+            eff_aoe9_mult = 1.0 + 0.65 * (enc.aoe_targets_9m - 1.0)
+            cleave_hp_mult = 1.0 + 0.55 * (cleave_t - 1.0)
 
-            for reg in lobbies:
+            # Encounter-level invariants reused across lobbies
+            bash_hit_rate = min(0.95, bash_hit_prefix * (0.55 + 0.45 * stickiness_mult))
+            manual_light_12s = 0.95 * stickiness_mult * cc_act_mult
+            manual_heavy_12s = cf_manual_heavy_base * (0.7 + 0.3 * stickiness_mult) * cc_act_mult
+            shoot_mult_12 = min(0.96, 0.86 * stickiness_mult) * cc_act_mult
+            shoot_mult_5 = min(0.96, 0.90 * (0.55 + 0.45 * stickiness_mult)) * cc_act_mult
+
+            hp_per_heavy = (
+                (self.blasted_hp_base + self.blasted_hp_t3_flat) + (self.blasted_hp_sp + self.blasted_hp_t3_sp) * spirit_power
+                if blasted_t3
+                else self.blasted_hp_base + self.blasted_hp_sp * spirit_power
+            )
+            hp_per_light = hp_per_heavy * self.blasted_light_scale
+
+            non_ov = 1.0 - ally_debuff_ov
+            c_b_k = 1.0
+            if common_b_sh:
+                for x in common_b_sh:
+                    c_b_k *= _k1(x * non_ov)
+            c_tb_k = 1.0
+            if common_tb_sh:
+                for x in common_tb_sh:
+                    c_tb_k *= _k1(x * non_ov)
+            c_s_k = 1.0
+            if common_s_sh:
+                for x in common_s_sh:
+                    c_s_k *= _k1(x * non_ov)
+            c_ts_k = 1.0
+            if common_ts_sh:
+                for x in common_ts_sh:
+                    c_ts_k *= _k1(x * non_ov)
+
+            billy_s = 1.0 - s_shred_base_keep * c_s_k * snatch_s_k
+            billy_ts = 1.0 - team_s_base_keep * c_ts_k * snatch_ts_k
+            total_s_shred = (1.0 - ally_s_k * _k1(billy_s)) if ally_s_shred > 0.0 else billy_s
+            team_s_shred = ((1.0 - ally_s_k * _k1(billy_ts)) - ally_s_shred) if ally_s_shred > 0.0 else billy_ts
+            ha_shred_p_k = _k1(ha_shred_p) if ha_shred_p > 0.0 else 1.0
+            ha_team_k = _k1(ha_shred_base * enc.aoe_shred_mult) if ha_shred_base > 0.0 else 1.0
+            focus_ret = 1.0 if enc.is_duel else (0.78 if enc.name == "skirmish_3v3" else 0.65)
+
+            base_fr_12 = (
+                stats["fire_rate_pct"]
+                + up65_12 * stats["life_thresh_fr"]
+                + ht_fr
+                + low_hp_up_12 * low_hp_fr
+                + bt_up_12 * stats["blood_tribute_fr"]
+            )
+            base_fr_5 = (
+                stats["fire_rate_pct"]
+                + up65_5 * stats["life_thresh_fr"]
+                + ht_fr
+                + stats["fire_rate_pct_5s_extra"]
+                + low_hp_up_5 * low_hp_fr
+                + bt_up_focus * stats["blood_tribute_fr"]
+            )
+            base_rps_12 = self.base_rps * max(0.5, 1.0 + base_fr_12)
+            wd_5s_base = wd_base_core + up65_5 * stats["life_thresh_wd"] + ballistic_wd + stats["weapon_dmg_pct_5s_extra"] + (self.ram_wd_t1 if ram_t1 else 0.0)
+            wd_12s_base = wd_base_core + up65_12 * stats["life_thresh_wd"] + ballistic_wd
+
+            bash_spirit_raw = (self.bash_dmg_base + self.bash_dmg_sp * bash_sp) * eff_cleave_dps_mult
+            ram_dmg_raw = (self.ram_dmg_base + self.ram_dmg_sp * ram_sp) * (1.0 + 0.45 * (cleave_t - 1.0))
+            ult_full_raw = ((self.ult_dmg_base + self.ult_dmg_sp * spirit_power) + self.ult_dur * ult_dur_mult * (self.ult_dps_base + self.ult_dps_sp * spirit_power)) * eff_ult_dps_mult
+            snatch_proc_raw = snatch_scale * (stats["spirit_snatch_proc_flat"] + stats["spirit_snatch_proc_sp"] * spirit_power)
+            proc_spirit_raw = stats["proc_spirit_flat_12s"] + stats["proc_spirit_sp_coeff_12s"] * spirit_power + snatch_proc_raw
+            aoe_proc_spirit_raw = (stats["aoe_proc_spirit_flat_12s"] + stats["aoe_proc_spirit_sp_coeff_12s"] * spirit_power) * eff_cleave_dps_mult
+            proc_hp_pct_raw = (stats["proc_enemy_hp_pct_12s"] + stats["proc_enemy_hp_sp_coeff_12s"] * spirit_power) * cp.enemy_hp
+            aoe_proc_hp_pct_raw = (stats["aoe_proc_enemy_hp_pct_12s"] + stats["aoe_proc_enemy_hp_sp_coeff_12s"] * spirit_power) * cp.enemy_hp * eff_aoe9_mult
+            tp_raw = ((12.0 / stats["torment_pulse_cd"]) * 0.50 * eff_aoe9_mult * (stats["torment_pulse_flat"] + stats["torment_pulse_sp"] * spirit_power)) if has_tp else 0.0
+            proc_spirit_sum_raw = proc_spirit_raw + aoe_proc_spirit_raw + proc_hp_pct_raw + aoe_proc_hp_pct_raw + tp_raw
+
+            allied_base_dps = cp.focus_fire_dps * 0.52 * enc.allied_followup_mult
+            heroic_team_dps = allied_base_dps * stats["heroic_aura_team_mult"]
+
+            b_ex_sust = (1.0 - eff_fr_slow) * (1.0 - inhib_dmg_red) * hitbox_b_sust * deflect_mult * cc_vuln_sust
+            b_ex_f = (1.0 - eff_fr_slow) * (1.0 - 0.70 * inhib_dmg_red) * hitbox_b_focus * deflect_mult * cc_vuln_focus
+            s_ex_sust_pre = (1.0 - inhib_dmg_red) * (1.0 - sb_sust_red) * evasion_s_term * cc_vuln_sust
+            s_ex_f_pre = (1.0 - 0.70 * inhib_dmg_red) * (1.0 - sb_focus_red) * evasion_s_term * cc_vuln_focus
+
+            kill_heal_12s = enc.kill_events_12s * hb_heal
+            kill_heal_3_5s = min(0.35, 0.30 * enc.kill_events_12s) * hb_heal
+            base_raw_heal_3_5s = combat_regen_3_5 + kill_heal_3_5s + (0.8 * melee_lifesteal_flat if (lifestrike_flat_heal <= 0.0 and melee_lifesteal_flat > 0.0) else 0.0)
+            base_raw_heal_12s = combat_regen_12 + kill_heal_12s + (1.4 * melee_lifesteal_flat if (lifestrike_flat_heal <= 0.0 and melee_lifesteal_flat > 0.0) else 0.0)
+            heal_mult_3_5 = cc_act_mult * heal_amp_mult * eff_antiheal_focus
+            heal_mult_12 = cc_act_mult * heal_amp_mult * eff_antiheal_sust
+            drain_3_5 = purge_heal - self_drain_3_5 - bt_up_focus * stats["blood_tribute_drain_dps"] * 3.5
+            drain_12 = purge_heal - self_drain_12 - bt_up_12 * stats["blood_tribute_drain_dps"] * 12.0
+            eff_barrier_base = (
+                (bar_all_base + stats["barrier_hp_sp_coeff"] * spirit_power) * item_cdr_cap125
+                + kevlar_up * stats["kevlar_barrier"]
+                + ind_trig * (stats["indom_barrier"] + stats["indom_barrier_sp"] * spirit_power)
+            )
+            eff_radius_util = item_range_gain + (0.55 * enc.ult_cast_prob) * cg_t3_range_gain
+            cdr_enc_base_k = cdr_base_keep
+            if life_thresh_cdr > 0.0:
+                cdr_enc_base_k *= _k1(up65_12 * life_thresh_cdr)
+            if has_indom and indom_cdr_proc > 0.0:
+                cdr_enc_base_k *= _k1(ind_trig * indom_cdr_proc)
+
+            f_sh = enc.focus_ehp_share
+            ehp_f_exp = ehp_w * f_sh
+            ehp_s_exp = ehp_w * (1.0 - f_sh)
+            enc_focus_dps_30 = cp.focus_fire_dps * enc.focus_dps_mult * 0.30
+            enc_min_ehp_base = cp.focus_fire_dps * enc.focus_dps_mult * min_ehp_arch_mult
+            mit_b_term = max(0.14, 1.0 - (b_pos_sust - b_shred_in_sust)) * (1.0 - eff_fr_slow) * deflect_mult
+            mit_s_term = max(0.14, 1.0 - (s_pos_sust - s_shred_in_sust))
+
+            for reg_idx, reg in enumerate(lobbies):
                 reg_w_norm = 1.0 if lobby_override else reg.weight
                 cell_w = enc_w * reg_w_norm
                 b_share = reg.bullet_dmg_share
                 s_share = 1.0 - b_share
 
-                # Dynamic CDR (base + LifeThreshold Enchanter's + Witchmail)
-                wm_cdr = min(0.24, (stats["witchmail_cd_per_hit"] / 4.0) * 0.26 * s_share) if stats["witchmail_cd_per_hit"] > 0 else 0.0
-                cdr_srcs = list(stats["global_cdr_sources"])
-                if stats["life_thresh_cdr"] > 0:
-                    cdr_srcs.append(up65_12 * stats["life_thresh_cdr"])
-                if wm_cdr > 0:
-                    cdr_srcs.append(wm_cdr)
-                if has_indom and stats["indom_cdr_proc"] > 0:
-                    cdr_srcs.append(ind_trig * stats["indom_cdr_proc"])
-                global_cdr = dim_stack(cdr_srcs)
-                ram_cdr = dim_stack([global_cdr, stats["imbue_cdr_pct"]]) if archetype != "chain_gang_initiator" else global_cdr
-                ult_cdr = dim_stack([global_cdr, stats["ult_cdr_pct"], stats["imbue_cdr_pct"] if archetype == "chain_gang_initiator" else 0.0])
-                bash_cdr = dim_stack([global_cdr, stats["charged_ability_cdr"]])
-                best_cdr_seen = max(best_cdr_seen, global_cdr, ram_cdr, ult_cdr)
+                # Hoisted across lobbies whenever Witchmail is absent (97%+ of evaluations)
+                if reg_idx == 0 or has_wm:
+                    wm_cdr = min(0.24, (wm_cd_per_hit / 4.0) * 0.26 * s_share) if has_wm else 0.0
+                    global_cdr = 1.0 - (cdr_enc_base_k * _k1(wm_cdr) if wm_cdr > 0.0 else cdr_enc_base_k)
+                    g_cdr_k = _k1(global_cdr)
+                    ram_cdr = global_cdr if is_cg_arch else (1.0 - g_cdr_k * imbue_cdr_k)
+                    ult_cdr = 1.0 - g_cdr_k * ult_cdr_k * (imbue_cdr_k if is_cg_arch else 1.0)
+                    bash_cdr = 1.0 - g_cdr_k * charged_cdr_k
+                    if global_cdr > best_cdr_seen:
+                        best_cdr_seen = global_cdr
+                    if ram_cdr > best_cdr_seen:
+                        best_cdr_seen = ram_cdr
+                    if ult_cdr > best_cdr_seen:
+                        best_cdr_seen = ult_cdr
 
-                ram_cdr_mult = max(0.50, 1.0 - ram_cdr)
-                ult_cdr_mult = max(0.50, 1.0 - ult_cdr)
-                bash_cdr_mult = max(0.50, 1.0 - bash_cdr)
+                    ram_cdr_mult = max(0.50, 1.0 - ram_cdr)
+                    ult_cdr_mult = max(0.50, 1.0 - ult_cdr)
+                    bash_cdr_mult = max(0.50, 1.0 - bash_cdr)
 
-                ram_cd = (self.ram_cd_base + self.ram_cd_t3 * ram_t3_f) * self.ram_hit_cd_mult * ram_cdr_mult
-                ram_casts_12s = min(2.0, 1.0 + max(0.0, (12.0 - ram_cd) / max(ram_cd, 4.0)))
-                max_hp = base_max_hp * (1.0 + ram_t3_f * self.ram_hp_t3 * min(1.0, (0.65 * ram_dur_mult) / max(ram_cdr_mult, 0.55)))
+                    ram_cd = base_ram_cd * ram_cdr_mult
+                    ram_casts_12s = min(2.0, 1.0 + max(0.0, (12.0 - ram_cd) / max(ram_cd, 4.0)))
+                    max_hp = base_max_hp * (1.0 + ram_t3_f * self.ram_hp_t3 * min(1.0, (0.65 * ram_dur_mult) / max(ram_cdr_mult, 0.55)))
 
-                # Exact .vdata Chain Gang cooldown (175s base, -40s at T2 = 135s)
-                ult_cd_eff = (self.ult_cd_base + (self.ult_cd_t2 if cg_t2 else 0.0)) * ult_cdr_mult
-                ult_avail = min(1.0, 125.0 / max(60.0, ult_cd_eff))
-                eff_ult_cast_prob = enc.ult_cast_prob * ult_avail
+                    ult_cd_eff = base_ult_cd * ult_cdr_mult
+                    ult_avail = min(1.0, 125.0 / max(60.0, ult_cd_eff))
+                    eff_ult_cast_prob = enc.ult_cast_prob * ult_avail
 
-                # Realistic Bashdown Charge Queue (Billy enters ~88% loaded on base charges; 3.7 practical 12s cap)
-                base_charges = self.bash_charges_base + (self.bash_charges_t2 if bash_t2 else 0.0)
-                start_charges = 0.88 * base_charges + 0.55 * stats["bonus_charges"] + (self.blasted_slam_t2 if blasted_t2 else 0.0)
-                between_cd = (self.bash_between_base + (self.bash_between_t3 if bash_t3 else 0.0)) * (1.0 - stats["between_charge_cdr"]) * max(0.65, 1.0 - global_cdr)
-                recharge_cd = (self.bash_cd_base + (self.bash_cd_t1 if bash_t1 else 0.0)) * bash_cdr_mult
-                silence_mult = 0.65 if "Fury Trance" in item_names else 1.0
+                    between_cd = base_between_cd * max(0.65, 1.0 - global_cdr)
+                    recharge_cd = base_bash_cd * bash_cdr_mult
+                    bashdowns_12s = min(start_charges + (12.0 / max(recharge_cd, 8.0)), 1.0 + (11.0 / max(between_cd, 2.0)), 3.7) * silence_mult * cc_act_mult
+                    bashdowns_5s = min(start_charges + (4.5 / max(recharge_cd, 8.0)), 1.0 + (4.5 / max(between_cd, 2.0)), 2.6) * silence_mult * cc_act_mult
+                    eff_bash_12s = bashdowns_12s * bash_hit_rate
+                    eff_bash_5s = bashdowns_5s * bash_hit_rate
 
-                bashdowns_12s = min(start_charges + (12.0 / max(recharge_cd, 8.0)), 1.0 + (11.0 / max(between_cd, 2.0)), 3.7) * silence_mult * cc_act_mult
-                bashdowns_5s = min(start_charges + (4.5 / max(recharge_cd, 8.0)), 1.0 + (4.5 / max(between_cd, 2.0)), 2.6) * silence_mult * cc_act_mult
+                    blasted_dur_eff = blasted_dur_base + eff_bash_12s * bash_ext_dur
+                    blasted_uptime = min(0.96, max(0.75, blasted_dur_eff / max(12.0, self.blasted_cd * max(0.55, 1.0 - global_cdr) * 0.65)))
+                    gun_amp_mult = 1.0 + blasted_uptime * blasted_amp
 
-                bash_hit_rate = min(0.95, (0.82 + 0.08 * min(0.5, bash_range_pct)) * (0.55 + 0.45 * stickiness_mult))
-                eff_bash_12s = bashdowns_12s * bash_hit_rate
-                eff_bash_5s = bashdowns_5s * bash_hit_rate
-                # Pro/Eternus parry discipline: tighter raw manual melees; parry-safe Bashdown T3 carries melee load
-                manual_light_12s = 0.95 * stickiness_mult * cc_act_mult
-                manual_heavy_12s = (0.35 if "Crushing Fists" in item_names else 0.18) * (0.7 + 0.3 * stickiness_mult) * 0.72 * cc_act_mult
+                    anim_12s = (
+                        bashdowns_12s * self.bash_anim_lock
+                        + ram_casts_12s * self.ram_anim_lock
+                        + self.blasted_cast_lock
+                        + eff_ult_cast_prob * ult_phase_w * self.ult_anim_lock
+                        + manual_light_12s * 0.55
+                        + manual_heavy_12s * 0.95
+                    )
+                    anim_5s = bashdowns_5s * self.bash_anim_lock + self.ram_anim_lock + self.blasted_cast_lock + 0.6 * 0.55
+                    shoot_window_12s = max(3.0, (12.0 - min(5.6, anim_12s)) * shoot_mult_12)
+                    shoot_window_5s = max(1.8, (5.0 - min(2.2, anim_5s)) * shoot_mult_5)
 
-                # Realistic Blasted uptime (8s base + melee extensions vs 25s CD)
-                blasted_dur_eff = self.blasted_dur * (1.0 + stats["global_duration_pct"]) + eff_bash_12s * (4.5 if bash_t3 else 2.8)
-                blasted_uptime = min(0.96, max(0.75, blasted_dur_eff / max(12.0, self.blasted_cd * max(0.55, 1.0 - global_cdr) * 0.65)))
-                gun_amp_mult = 1.0 + blasted_uptime * (self.blasted_amp_base + (self.blasted_amp_t2 if blasted_t2 else 0.0))
+                    if bash_t3:
+                        blasted_hp_3_5s = min(1150.0, blasted_uptime * (hp_per_heavy * min(eff_bash_5s * cleave_hp_mult, 2.8) + hp_per_light * 0.6))
+                        blasted_hp_12s = min(1700.0, blasted_uptime * (hp_per_heavy * min((eff_bash_12s + manual_heavy_12s) * cleave_hp_mult, 4.2) + hp_per_light * manual_light_12s))
+                    else:
+                        blasted_hp_3_5s = min(1150.0, blasted_uptime * (hp_per_light * min((eff_bash_5s * cleave_hp_mult) + 0.8, 3.0) + hp_per_heavy * 0.20))
+                        blasted_hp_12s = min(1700.0, blasted_uptime * (hp_per_light * (eff_bash_12s * cleave_hp_mult + manual_light_12s) + hp_per_heavy * manual_heavy_12s))
 
-                # Conservation of Time (Exact 12.0s & 5.0s animation-lock + CC-lock accounting)
-                anim_12s = (
-                    bashdowns_12s * self.bash_anim_lock
-                    + ram_casts_12s * self.ram_anim_lock
-                    + self.blasted_cast_lock
-                    + eff_ult_cast_prob * ult_phase_w * self.ult_anim_lock
-                    + manual_light_12s * 0.55
-                    + manual_heavy_12s * 0.95
-                )
-                anim_5s = (
-                    bashdowns_5s * self.bash_anim_lock
-                    + self.ram_anim_lock
-                    + self.blasted_cast_lock
-                    + 0.6 * 0.55
-                )
-                shoot_window_12s = max(3.0, (12.0 - min(5.6, anim_12s)) * min(0.96, 0.86 * stickiness_mult) * cc_act_mult)
-                shoot_window_5s = max(1.8, (5.0 - min(2.2, anim_5s)) * min(0.96, 0.90 * (0.55 + 0.45 * stickiness_mult)) * cc_act_mult)
+                    cf_shred_12 = cf_shred_5 = 0.0
+                    if cf_shred_ps > 0.0:
+                        st_gen_5 = ((2.0 if bash_t3 else 1.0) * eff_bash_5s + 0.6) * focus_ret
+                        st_gen_12 = ((2.0 if bash_t3 else 1.0) * eff_bash_12s + 2.0 * manual_heavy_12s + manual_light_12s) * focus_ret
+                        avg_st_5 = (0.5 * st_gen_5) if st_gen_5 <= cf_cap else cf_cap * (1.0 - 0.5 * cf_cap / st_gen_5)
+                        avg_st_12 = (0.5 * st_gen_12) if st_gen_12 <= cf_cap else cf_cap * (1.0 - 0.5 * cf_cap / st_gen_12)
+                        cf_shred_5 = cf_shred_ps * avg_st_5
+                        cf_shred_12 = cf_shred_ps * avg_st_12
 
-                # Blasted Bonus Max HP (cleave hits in 3v3/6v6 ramp Blasted faster!)
-                hp_per_heavy = (
-                    (self.blasted_hp_base + self.blasted_hp_t3_flat) + (self.blasted_hp_sp + self.blasted_hp_t3_sp) * spirit_power
-                    if blasted_t3
-                    else self.blasted_hp_base + self.blasted_hp_sp * spirit_power
-                )
-                hp_per_light = hp_per_heavy * self.blasted_light_scale
-                cleave_hp_mult = 1.0 + 0.55 * (cleave_t - 1.0)
-                if bash_t3:
-                    blasted_hp_3_5s = min(1150.0, blasted_uptime * (hp_per_heavy * min(eff_bash_5s * cleave_hp_mult, 2.8) + hp_per_light * 0.6))
-                    blasted_hp_12s = min(1700.0, blasted_uptime * (hp_per_heavy * min((eff_bash_12s + manual_heavy_12s) * cleave_hp_mult, 4.2) + hp_per_light * manual_light_12s))
-                else:
-                    blasted_hp_3_5s = min(1150.0, blasted_uptime * (hp_per_light * min((eff_bash_5s * cleave_hp_mult) + 0.8, 3.0) + hp_per_heavy * 0.20))
-                    blasted_hp_12s = min(1700.0, blasted_uptime * (hp_per_light * (eff_bash_12s * cleave_hp_mult + manual_light_12s) + hp_per_heavy * manual_heavy_12s))
+                    b_base_c_k = b_shred_base_keep * c_b_k * ha_shred_p_k
+                    billy_b_12 = 1.0 - (b_base_c_k * _k1(cf_shred_12) if cf_shred_12 > 0.0 else b_base_c_k)
+                    billy_b_5 = 1.0 - (b_base_c_k * _k1(cf_shred_5) if cf_shred_5 > 0.0 else b_base_c_k)
+                    tb_base_c_k = team_b_base_keep * c_tb_k * ha_team_k
+                    billy_tb = 1.0 - (tb_base_c_k * _k1(cf_shred_12 * 0.35) if cf_shred_12 > 0.0 else tb_base_c_k)
 
-                # Shreds (piecewise-linear Crushing Fists ramp from 0 stacks + 6v6 symmetric ally shred diminishing stacking!)
-                cf_shred_12 = cf_shred_5 = 0.0
-                if stats["crushing_fists_shred_per_stack"] > 0:
-                    cf_cap = stats["crushing_fists_max_stacks"]
-                    focus_ret = 1.0 if enc.is_duel else (0.78 if enc.name == "skirmish_3v3" else 0.65)
-                    st_gen_5 = ((2.0 if bash_t3 else 1.0) * eff_bash_5s + 0.6) * focus_ret
-                    st_gen_12 = ((2.0 if bash_t3 else 1.0) * eff_bash_12s + 2.0 * manual_heavy_12s + manual_light_12s) * focus_ret
-                    avg_st_5 = (0.5 * st_gen_5) if st_gen_5 <= cf_cap else cf_cap * (1.0 - 0.5 * cf_cap / st_gen_5)
-                    avg_st_12 = (0.5 * st_gen_12) if st_gen_12 <= cf_cap else cf_cap * (1.0 - 0.5 * cf_cap / st_gen_12)
-                    cf_shred_5 = stats["crushing_fists_shred_per_stack"] * avg_st_5
-                    cf_shred_12 = stats["crushing_fists_shred_per_stack"] * avg_st_12
-                non_ov = 1.0 - ally_debuff_ov
-                c_b_sh = [x * non_ov for x in stats["common_b_shred_sources"]] if stats["common_b_shred_sources"] else []
-                c_tb_sh = [x * non_ov for x in stats["common_team_b_shred_sources"]] if stats["common_team_b_shred_sources"] else []
-                c_s_sh = [x * non_ov for x in stats["common_s_shred_sources"]] if stats["common_s_shred_sources"] else []
-                c_ts_sh = [x * non_ov for x in stats["common_team_s_shred_sources"]] if stats["common_team_s_shred_sources"] else []
+                    total_b_shred = (1.0 - ally_b_k * _k1(billy_b_12)) if ally_b_shred > 0.0 else billy_b_12
+                    total_b_shred_5 = (1.0 - ally_b_k * _k1(billy_b_5)) if ally_b_shred > 0.0 else billy_b_5
+                    team_b_shred = ((1.0 - ally_b_k * _k1(billy_tb)) - ally_b_shred) if ally_b_shred > 0.0 else billy_tb
 
-                b_shreds_12 = list(stats["bullet_shred_sources"]) + c_b_sh + ([cf_shred_12] if cf_shred_12 > 0 else []) + ([ha_shred_p] if ha_shred_p > 0 else [])
-                b_shreds_5 = list(stats["bullet_shred_sources"]) + c_b_sh + ([cf_shred_5] if cf_shred_5 > 0 else []) + ([ha_shred_p] if ha_shred_p > 0 else [])
-                billy_b_12 = dim_stack(b_shreds_12)
-                billy_b_5 = dim_stack(b_shreds_5)
-                team_b_srcs = list(stats["team_single_b_shred_sources"]) + c_tb_sh + ([cf_shred_12 * 0.35] if cf_shred_12 > 0 else []) + ([stats["hunter_aura_shred"] * enc.aoe_shred_mult] if stats["hunter_aura_shred"] > 0 else [])
-                billy_tb = dim_stack(team_b_srcs)
+                    reloads_avoided = eff_bash_12s * blasted_reload_bash + manual_light_12s * self.blasted_reload_light + extra_reloads_const
+                    shortfall_12s = max(0.0, (base_rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
+                    manual_reloads_12s = shortfall_12s * inv_clip
+                    ar_uptime = min(0.45, 0.04 + 0.38 * manual_reloads_12s) if active_reload_fr > 0.0 else 0.0
 
-                s_shreds_enc = list(stats["spirit_shred_sources"]) + c_s_sh + ([snatch_scale * stats["spirit_snatch_shred"]] if stats["spirit_snatch_shred"] > 0 else [])
-                team_s_srcs = list(stats["team_spirit_shred_sources"]) + c_ts_sh + ([snatch_scale * stats["spirit_snatch_team_shred"]] if stats["spirit_snatch_team_shred"] > 0 else [])
-                billy_s = dim_stack(s_shreds_enc)
-                billy_ts = dim_stack(team_s_srcs)
+                    rps_12 = self.base_rps * max(0.5, 1.0 + base_fr_12 + ar_uptime * active_reload_fr)
+                    rps_5 = self.base_rps * max(0.5, 1.0 + base_fr_5 + 0.5 * ar_uptime * active_reload_fr)
 
-                total_b_shred = dim_stack([ally_b_shred, billy_b_12]) if ally_b_shred > 0 else billy_b_12
-                total_b_shred_5 = dim_stack([ally_b_shred, billy_b_5]) if ally_b_shred > 0 else billy_b_5
-                total_s_shred = dim_stack([ally_s_shred, billy_s]) if ally_s_shred > 0 else billy_s
-                team_b_shred = (dim_stack([ally_b_shred, billy_tb]) - ally_b_shred) if ally_b_shred > 0 else billy_tb
-                team_s_shred = (dim_stack([ally_s_shred, billy_ts]) - ally_s_shred) if ally_s_shred > 0 else billy_ts
+                    sf_12_adj = max(0.0, (rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
+                    firing_12s = max(1.8, shoot_window_12s * (shoot_window_12s / (shoot_window_12s + (sf_12_adj * inv_clip) * eff_reload_t)))
+                    sf_5_adj = max(0.0, (rps_5 * shoot_window_5s) - clip * (1.0 + eff_bash_5s * blasted_reload_bash))
+                    firing_5s = max(1.0, shoot_window_5s * (shoot_window_5s / (shoot_window_5s + (sf_5_adj * inv_clip) * eff_reload_t)))
 
+                    ram_wd_up = min(1.0, (self.ram_wd_dur_t1 * ram_dur_mult * ram_casts_12s) / 12.0) if ram_t1 else 0.0
+                    wd_12s_no_berk = wd_12s_base + (self.ram_wd_t1 * ram_wd_up)
+                    gun_pre_12 = rps_12 * firing_12s * bullet_base * gun_amp_mult * acc_crit
+                    gun_pre_5 = rps_5 * firing_5s * bullet_base * gun_amp_mult * acc_crit
+
+                    merc_spirit_raw = 0.0
+                    if has_merc:
+                        merc_duty = min(1.0, 12.0 / max(12.0, stats["mercurial_charge_cd"]))
+                        merc_bullets = min(rps_12 * firing_12s, clip * merc_duty)
+                        merc_pct = stats["mercurial_magic_base"] + stats["mercurial_magic_sp"] * spirit_power
+                        merc_spirit_raw = merc_bullets * 0.68 * bullet_base * merc_pct
+
+                    proc_spirit_all_raw = proc_spirit_sum_raw + merc_spirit_raw
+                    bash_melee_cleave_raw = bash_melee_raw * eff_cleave_dps_mult
+                    heavy_cleave_raw = heavy_raw * eff_cleave_dps_mult
+                    melee_b_12_raw = eff_bash_12s * bash_melee_cleave_raw + manual_light_12s * light_raw + manual_heavy_12s * heavy_cleave_raw
+                    melee_b_5_raw = eff_bash_5s * bash_melee_cleave_raw + 0.6 * light_raw
+                    melee_s_12_raw = eff_bash_12s * bash_spirit_raw + ram_casts_12s * ram_dmg_raw + (eff_ult_cast_prob * ult_phase_w * 0.85) * ult_full_raw + proc_spirit_all_raw
+                    melee_s_5_raw = eff_bash_5s * bash_spirit_raw + ram_dmg_raw + 0.4 * proc_spirit_all_raw
+
+                    er_focus = er_sust = 0.0
+                    if has_er:
+                        shots_f = max(0.0, rps_5 * firing_5s * 0.65 * 0.68)
+                        shots_s = max(0.0, rps_12 * firing_12s * 0.68)
+                        er_ps = stats["esc_res_per_shot"]
+                        n_cap = stats["esc_res_max"] / max(er_ps, 1e-6)
+                        er_focus = er_ps * (0.5 * shots_f if shots_f <= n_cap else n_cap * (1.0 - 0.5 * n_cap / shots_f))
+                        er_sust = er_ps * (0.5 * shots_s if shots_s <= n_cap else n_cap * (1.0 - 0.5 * n_cap / shots_s))
+
+                    b_pos_sust_eff = (1.0 - b_pos_sust_k * _k1(er_sust)) if er_sust > 0.0 else b_pos_sust
+                    b_pos_focus_eff = (1.0 - b_pos_focus_k * _k1(er_focus)) if er_focus > 0.0 else b_pos_focus
+
+                    ls_flat_3_5 = ls_flat_12 = ls_b5_raw = ls_b12_raw = 0.0
+                    if lifestrike_flat_heal > 0.0:
+                        ls_p_burst = min(1.0, eff_bash_5s)
+                        ls_flat_3_5 = ls_p_burst * ls_flat
+                        ls_b5_raw = ls_p_burst * ls_pct * bash_melee_cleave_raw
+                        rem_p = ls_rem_p_base
+                        p_heavy = manual_heavy_12s if manual_heavy_12s < rem_p else rem_p
+                        rem_p -= p_heavy
+                        p_bash = eff_bash_12s if eff_bash_12s < rem_p else rem_p
+                        rem_p -= p_bash
+                        p_light = manual_light_12s if manual_light_12s < rem_p else rem_p
+                        ls_flat_12 = (p_heavy + p_bash + p_light) * ls_flat
+                        ls_b12_raw = ls_pct * (p_heavy * heavy_cleave_raw + p_bash * bash_melee_cleave_raw + p_light * light_raw)
+
+                    eff_bullet_ls = (1.0 - base_bullet_ls_k * _k1(ar_uptime * active_reload_ls)) if ar_uptime > 0.0 else base_bullet_ls
+                    raw_heal_fixed_3_5 = base_raw_heal_3_5s + ls_flat_3_5
+                    raw_heal_fixed_12 = base_raw_heal_12s + ls_flat_12
+                    hp_base_f = max_hp + blasted_hp_3_5s + siphon_hp_focus
+                    hp_base_s = max_hp + blasted_hp_12s + siphon_hp_sust
+
+                    attach_area_gain = ult_phase_w * ult_avail * enc.ult_value_mult * eff_radius_util
+                    ult_cdr_util = ult_phase_w * enc.ult_value_mult * 0.75 * ((1.0 / ult_cdr_mult) - 1.0)
+                    bash_cc_util = 0.24 * eff_bash_12s * (1.0 + 0.45 * (cleave_t - 1.0))
+                    engage_utility = max(
+                        0.0,
+                        1.30 * attach_area_gain
+                        + ult_cdr_util
+                        + los_hold_util
+                        + bash_cc_util
+                        + cc_resist_util
+                        + static_util_offset,
+                    )
+                    util_n = 1.0 + 0.45 * (engage_utility ** 0.78)
+                    util_econ_active = (util_n ** util_w) * econ_active_factor
+
+                # --- Lobby-specific resistance, Berserker/Return Fire, EHP & scoring ---
                 enemy_b_res = max(0.0, cp.enemy_bullet_resist + reg.enemy_bullet_resist_adj)
                 enemy_s_res = max(0.0, cp.enemy_spirit_resist + reg.enemy_spirit_resist_adj)
                 b_res_mult = 1.0 - (enemy_b_res - total_b_shred)
                 b_res_mult_5 = 1.0 - (enemy_b_res - total_b_shred_5)
                 s_res_mult = 1.0 - (enemy_s_res - total_s_shred)
 
-                # Post-mitigation Berserker ramp
                 berserker_wp_12s = berserker_wp_5s = 0.0
-                if stats["berserker_dmg_per_stack"] > 0:
-                    mit_mult = max(
-                        0.22,
-                        b_share * max(0.14, 1.0 - (b_pos_sust - b_shred_in_sust)) * (1.0 - eff_fr_slow) * deflect_mult
-                        + s_share * max(0.14, 1.0 - (s_pos_sust - s_shred_in_sust)),
-                    )
-                    hp_dps_in = cp.focus_fire_dps * reg.focus_dps_mult * enc.focus_dps_mult * 0.30 * mit_mult
+                if has_berserker:
+                    mit_mult = max(0.22, b_share * mit_b_term + s_share * mit_s_term)
+                    hp_dps_in = enc_focus_dps_30 * reg.focus_dps_mult * mit_mult
                     max_st = stats["berserker_max_stacks"]
                     dmg_per_st = stats["berserker_dmg_per_stack"]
                     t_sat = (max_st * dmg_per_st) / max(hp_dps_in, 1.0)
@@ -787,264 +1073,83 @@ class BillyCombatModel(HeroCombatModel):
                     berserker_wp_5s = avg_5 * stats["berserker_wp_per_stack"]
                     berserker_wp_12s = 0.85 * avg_12 * stats["berserker_wp_per_stack"]
 
-                # Gun DPS (strictly 1.0x single-target!)
-                base_fr_12 = (
-                    stats["fire_rate_pct"]
-                    + up65_12 * stats["life_thresh_fr"]
-                    + ht_fr
-                    + low_hp_up_12 * stats["low_hp_fr"]
-                    + bt_up_12 * stats["blood_tribute_fr"]
-                )
-                base_fr_5 = (
-                    stats["fire_rate_pct"]
-                    + up65_5 * stats["life_thresh_fr"]
-                    + ht_fr
-                    + stats["fire_rate_pct_5s_extra"]
-                    + low_hp_up_5 * stats["low_hp_fr"]
-                    + bt_up_focus * stats["blood_tribute_fr"]
-                )
-                base_rps_12 = self.base_rps * max(0.5, 1.0 + base_fr_12)
-                reloads_avoided = (
-                    eff_bash_12s * (self.blasted_reload_heavy if bash_t3 else self.blasted_reload_light)
-                    + manual_light_12s * self.blasted_reload_light
-                    + stats["extra_reloads_avoided"]
-                    + (0.25 if "Crushing Fists" in item_names else 0.0)
-                )
-                shortfall_12s = max(0.0, (base_rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
-                manual_reloads_12s = shortfall_12s / max(clip, 1.0)
-                ar_uptime = min(0.45, 0.04 + 0.38 * manual_reloads_12s) if stats["active_reload_fr"] > 0 else 0.0
-
-                rps_12 = self.base_rps * max(0.5, 1.0 + base_fr_12 + ar_uptime * stats["active_reload_fr"])
-                rps_5 = self.base_rps * max(0.5, 1.0 + base_fr_5 + 0.5 * ar_uptime * stats["active_reload_fr"])
-                eff_reload_t = reload_t * (0.55 if stats["active_reload_fr"] > 0 else 1.0)
-
-                sf_12_adj = max(0.0, (rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
-                firing_12s = max(1.8, shoot_window_12s * (shoot_window_12s / (shoot_window_12s + (sf_12_adj / max(clip, 1.0)) * eff_reload_t)))
-                sf_5_adj = max(0.0, (rps_5 * shoot_window_5s) - clip * (1.0 + eff_bash_5s * (self.blasted_reload_heavy if bash_t3 else self.blasted_reload_light)))
-                firing_5s = max(1.0, shoot_window_5s * (shoot_window_5s / (shoot_window_5s + (sf_5_adj / max(clip, 1.0)) * eff_reload_t)))
-
-                ram_wd_up = min(1.0, (self.ram_wd_dur_t1 * ram_dur_mult * ram_casts_12s) / 12.0) if ram_t1 else 0.0
-                wd_5s = wd_base_core + up65_5 * stats["life_thresh_wd"] + ballistic_wd + stats["weapon_dmg_pct_5s_extra"] + berserker_wp_5s + (self.ram_wd_t1 if ram_t1 else 0.0)
-                wd_12s = wd_base_core + up65_12 * stats["life_thresh_wd"] + ballistic_wd + berserker_wp_12s + (self.ram_wd_t1 * ram_wd_up)
-
-                raw_gun_12s = rps_12 * firing_12s * bullet_base * (1.0 + wd_12s) * gun_amp_mult * acc_crit
-                raw_gun_5s = rps_5 * firing_5s * bullet_base * (1.0 + wd_5s) * gun_amp_mult * acc_crit
-                gun_dmg_12s = raw_gun_12s * b_res_mult
-                gun_dmg_5s = raw_gun_5s * b_res_mult_5
-
-                merc_spirit_12s = 0.0
-                if stats["mercurial_magic_base"] > 0:
-                    # Exact .vdata: label="Base Bullet Damage", lasts "until your next reload" (<=1 clip per 14s/15s CD; spirit dmg cannot crit or scale with WD%)
-                    merc_duty = min(1.0, 12.0 / max(12.0, stats["mercurial_charge_cd"]))
-                    merc_bullets = min(rps_12 * firing_12s, clip * merc_duty)
-                    merc_pct = stats["mercurial_magic_base"] + stats["mercurial_magic_sp"] * spirit_power
-                    merc_spirit_12s = merc_bullets * 0.68 * bullet_base * merc_pct * s_res_mult
-
-                # AoE-Scaled Bruiser Abilities + Melee + Procs (secondary targets weighted 0.65x vs primary focus target!)
-                eff_cleave_dps_mult = 1.0 + 0.65 * (cleave_t - 1.0)
-                eff_ult_dps_mult = 1.0 + 0.65 * (ult_t - 1.0)
-                eff_aoe9_mult = 1.0 + 0.65 * (enc.aoe_targets_9m - 1.0)
-
-                light_dmg = light_raw * b_res_mult
-                light_dmg_5 = light_raw * b_res_mult_5
-                heavy_dmg = heavy_raw * b_res_mult * eff_cleave_dps_mult
-                bash_melee = bash_melee_raw * b_res_mult * eff_cleave_dps_mult
-                bash_melee_5 = bash_melee_raw * b_res_mult_5 * eff_cleave_dps_mult
-                bash_spirit = (self.bash_dmg_base + self.bash_dmg_sp * bash_sp) * s_res_mult * eff_cleave_dps_mult
-                ram_dmg = (self.ram_dmg_base + self.ram_dmg_sp * ram_sp) * s_res_mult * (1.0 + 0.45 * (cleave_t - 1.0))
-                ult_full = ((self.ult_dmg_base + self.ult_dmg_sp * spirit_power) + self.ult_dur * ult_dur_mult * (self.ult_dps_base + self.ult_dps_sp * spirit_power)) * s_res_mult * eff_ult_dps_mult
-
-                snatch_proc_raw = snatch_scale * (stats["spirit_snatch_proc_flat"] + stats["spirit_snatch_proc_sp"] * spirit_power)
-                proc_spirit_raw = stats["proc_spirit_flat_12s"] + stats["proc_spirit_sp_coeff_12s"] * spirit_power + snatch_proc_raw
-                aoe_proc_spirit_raw = (stats["aoe_proc_spirit_flat_12s"] + stats["aoe_proc_spirit_sp_coeff_12s"] * spirit_power) * eff_cleave_dps_mult
-                proc_hp_pct_raw = (stats["proc_enemy_hp_pct_12s"] + stats["proc_enemy_hp_sp_coeff_12s"] * spirit_power) * cp.enemy_hp
-                aoe_proc_hp_pct_raw = (stats["aoe_proc_enemy_hp_pct_12s"] + stats["aoe_proc_enemy_hp_sp_coeff_12s"] * spirit_power) * cp.enemy_hp * eff_aoe9_mult
-
-                tp_raw = 0.0
-                if stats["torment_pulse_flat"] > 0:
-                    pulses_12s = (12.0 / stats["torment_pulse_cd"]) * 0.50 * eff_aoe9_mult
-                    tp_raw = pulses_12s * (stats["torment_pulse_flat"] + stats["torment_pulse_sp"] * spirit_power)
+                gun_dmg_12s = gun_pre_12 * (1.0 + wd_12s_no_berk + berserker_wp_12s) * b_res_mult
+                gun_dmg_5s = gun_pre_5 * (1.0 + wd_5s_base + berserker_wp_5s) * b_res_mult_5
 
                 rf_dmg_12s = 0.0
-                if stats["return_fire_b_ref"] > 0:
-                    mit_rf = max(
-                        0.22,
-                        b_share * max(0.14, 1.0 - (b_pos_sust - b_shred_in_sust)) * (1.0 - eff_fr_slow) * deflect_mult
-                        + s_share * max(0.14, 1.0 - (s_pos_sust - s_shred_in_sust)),
-                    )
-                    inc_post_12 = cp.focus_fire_dps * reg.focus_dps_mult * enc.focus_dps_mult * 0.30 * mit_rf * 12.0
+                if has_rf:
+                    mit_rf = max(0.22, b_share * mit_b_term + s_share * mit_s_term)
+                    inc_post_12 = enc_focus_dps_30 * reg.focus_dps_mult * mit_rf * 12.0
                     rf_dmg_12s = 0.03 * inc_post_12 * (b_share * stats["return_fire_b_ref"] * b_res_mult + s_share * stats["return_fire_s_ref"] * s_res_mult)
 
-                proc_spirit_12s = (proc_spirit_raw + aoe_proc_spirit_raw + proc_hp_pct_raw + aoe_proc_hp_pct_raw + tp_raw) * s_res_mult + merc_spirit_12s
+                melee_ab_12s = melee_b_12_raw * b_res_mult + melee_s_12_raw * s_res_mult + siphon_dmg_12s + rf_dmg_12s
+                melee_ab_5s = melee_b_5_raw * b_res_mult_5 + melee_s_5_raw * s_res_mult + 0.35 * siphon_dmg_12s
 
-                melee_ab_12s = (
-                    eff_bash_12s * (bash_spirit + bash_melee)
-                    + manual_light_12s * light_dmg
-                    + manual_heavy_12s * heavy_dmg
-                    + ram_casts_12s * ram_dmg
-                    + (eff_ult_cast_prob * ult_phase_w * 0.85) * ult_full
-                    + proc_spirit_12s
-                    + siphon_dmg_12s
-                    + rf_dmg_12s
-                )
-                melee_ab_5s = (
-                    eff_bash_5s * (bash_spirit + bash_melee_5)
-                    + 0.6 * light_dmg_5
-                    + 1.0 * ram_dmg
-                    + 0.4 * proc_spirit_12s
-                    + 0.35 * siphon_dmg_12s
-                )
-
-                fl_mult = 1.0 + stats["focus_lens_amp"]
-                cd_dmg_pen = (1.0 - 0.60 * stats["cheat_death_stall"]) * max(0.50, 1.0 - stats["self_dmg_pen_pct"])
-                # Sustained allied follow-up DPS (lobby-consistent bullet/spirit split, marginal above baseline ally shred)
-                allied_base_dps = cp.focus_fire_dps * 0.52 * enc.allied_followup_mult
                 team_shred_dps = (
                     allied_base_dps * b_share * (team_b_shred / max(0.55, 1.0 - (enemy_b_res - ally_b_shred)))
                     + allied_base_dps * s_share * (team_s_shred / max(0.50, 1.0 - (enemy_s_res - ally_s_shred)))
-                    + allied_base_dps * stats["heroic_aura_team_mult"]
+                    + heroic_team_dps
                 )
-                skirmish_dps = ((gun_dmg_12s + melee_ab_12s) * fl_mult * cd_dmg_pen) / 12.0 + virtual_antiheal_dps + team_shred_dps
-                burst_5s = (gun_dmg_5s + melee_ab_5s) * fl_mult * cd_dmg_pen + (virtual_antiheal_dps + team_shred_dps) * 5.0
+                skirmish_dps = ((gun_dmg_12s + melee_ab_12s) * fl_cd_mult) / 12.0 + virtual_antiheal_dps + team_shred_dps
+                burst_5s = (gun_dmg_5s + melee_ab_5s) * fl_cd_mult + (virtual_antiheal_dps + team_shred_dps) * 5.0
 
-                # --- SURVIVABILITY: EXACT SHARED-HP-BAR PIECEWISE INTEGRATION ---
                 eff_enemy_sp = cp.enemy_sp * reg.enemy_sp_mult
-                sp_theft_eff = stats["enemy_sp_theft"] + snatch_scale * stats["spirit_snatch_enemy_sp_theft"]
                 enemy_sp_supp = min(0.28, enc.primary_target_threat_share * (sp_theft_eff / (80.0 + eff_enemy_sp)))
+                s_ex_sust = (1.0 - enemy_sp_supp) * s_ex_sust_pre
+                s_ex_f = (1.0 - enemy_sp_supp) * s_ex_f_pre
 
-                er_focus = er_sust = 0.0
-                if stats["esc_res_per_shot"] > 0:
-                    shots_f = max(0.0, rps_5 * firing_5s * 0.65 * 0.68)
-                    shots_s = max(0.0, rps_12 * firing_12s * 0.68)
-                    er_ps = stats["esc_res_per_shot"]
-                    n_cap = stats["esc_res_max"] / max(er_ps, 1e-6)
-                    er_focus = er_ps * (0.5 * shots_f if shots_f <= n_cap else n_cap * (1.0 - 0.5 * n_cap / shots_f))
-                    er_sust = er_ps * (0.5 * shots_s if shots_s <= n_cap else n_cap * (1.0 - 0.5 * n_cap / shots_s))
-
-                b_pos_sust_eff = dim_stack([b_pos_sust, er_sust]) if er_sust > 0 else b_pos_sust
-                b_pos_focus_eff = dim_stack([b_pos_focus, er_focus]) if er_focus > 0 else b_pos_focus
-
-                b_ex_sust = (1.0 - eff_fr_slow) * (1.0 - inhib_dmg_red) * hitbox_b_sust * deflect_mult * cc_vuln_sust
-                s_ex_sust = (1.0 - enemy_sp_supp) * (1.0 - inhib_dmg_red) * (1.0 - sb_sust_red) * (0.5 + 0.5 * evasion_mult) * cc_vuln_sust
                 ehp_mult_sust, bar_mult_sust = shared_bar_ehp_and_barrier(
                     b_pos_sust_eff, s_pos_sust, b_share, s_share, b_ex_sust, s_ex_sust, b_shred_in_sust, s_shred_in_sust
                 )
-
-                b_ex_f = (1.0 - eff_fr_slow) * (1.0 - 0.70 * inhib_dmg_red) * hitbox_b_focus * deflect_mult * cc_vuln_focus
-                s_ex_f = (1.0 - enemy_sp_supp) * (1.0 - 0.70 * inhib_dmg_red) * (1.0 - sb_focus_red) * (0.5 + 0.5 * evasion_mult) * cc_vuln_focus
                 ehp_mult_focus, bar_mult_focus = shared_bar_ehp_and_barrier(
                     b_pos_focus_eff, s_pos_focus, b_share, s_share, b_ex_f, s_ex_f, b_shred_in_focus, s_shred_in_focus
                 )
 
-                # Healing (exact .vdata boon-scaled & CD-bounded Lifestrike cleave + Healbane HealOnKill)
-                hb_heal = stats["healbane_kill_heal"] + stats["healbane_kill_heal_boon"] * boons
-                kill_heal_12s = enc.kill_events_12s * hb_heal
-                kill_heal_3_5s = min(0.35, 0.30 * enc.kill_events_12s) * hb_heal
-                raw_heal_3_5s = stats["combat_regen"] * 3.5 + stats["flat_active_heal"] + kill_heal_3_5s
-                raw_heal_12s = stats["combat_regen"] * 12.0 + stats["flat_active_heal"] + stats["flat_heal_12s_extra"] + kill_heal_12s
+                raw_heal_12s = raw_heal_fixed_12 + ls_b12_raw * b_res_mult + eff_bullet_ls * gun_dmg_12s + spirit_lifesteal * (melee_ab_12s * 0.55)
+                raw_heal_3_5s = raw_heal_fixed_3_5 + ls_b5_raw * b_res_mult_5 + 0.28 * (eff_bullet_ls * gun_dmg_5s + spirit_lifesteal * (melee_ab_5s * 0.50))
+                eff_heal_3_5s = raw_heal_3_5s * heal_mult_3_5 + drain_3_5
+                eff_heal_12s = raw_heal_12s * heal_mult_12 + drain_12
 
-                if stats["lifestrike_flat_heal"] > 0:
-                    ls_flat = stats["lifestrike_flat_heal"] + stats["lifestrike_flat_boon"] * boons
-                    ls_pct = stats["lifestrike_pct_heal"] + stats["lifestrike_pct_boon"] * boons
-                    # 4.0s CD on Heavy/T3 Bashdown (6.0s on Light): max 1 proc in 3.5s burst window
-                    ls_p_burst = min(1.0, eff_bash_5s)
-                    raw_heal_3_5s += ls_p_burst * (ls_flat + ls_pct * bash_melee_5)
-                    # 12s sustained procs bounded by both cooldown (with item CDR) and landed melee hits
-                    rem_p = (2.4 if bash_t3 else 1.7) * item_cdr_boost
-                    p_heavy = min(manual_heavy_12s, rem_p)
-                    rem_p -= p_heavy
-                    p_bash = min(eff_bash_12s, rem_p)
-                    rem_p -= p_bash
-                    p_light = min(manual_light_12s, rem_p)
-                    raw_heal_12s += (p_heavy + p_bash + p_light) * ls_flat + ls_pct * (
-                        p_heavy * heavy_dmg + p_bash * bash_melee + p_light * light_dmg
-                    )
-                elif stats["melee_lifesteal_flat"] > 0:
-                    raw_heal_3_5s += 0.8 * stats["melee_lifesteal_flat"]
-                    raw_heal_12s += 1.4 * stats["melee_lifesteal_flat"]
+                eff_barrier = eff_barrier_base
+                if bar_b_amt > 0.0:
+                    eff_barrier += bar_b_amt * (1.0 if b_share >= 0.45 else b_share / 0.45)
+                if bar_s_amt > 0.0:
+                    eff_barrier += bar_s_amt * (1.0 if s_share >= 0.45 else s_share / 0.45)
 
-                eff_bullet_ls = dim_stack([base_bullet_ls, ar_uptime * stats["active_reload_ls"]]) if ar_uptime > 0 else base_bullet_ls
-                raw_heal_12s += eff_bullet_ls * gun_dmg_12s + spirit_lifesteal * (melee_ab_12s * 0.55)
-                raw_heal_3_5s += 0.28 * (eff_bullet_ls * gun_dmg_5s + spirit_lifesteal * (melee_ab_5s * 0.50))
-
-                bt_drain_3_5 = bt_up_focus * stats["blood_tribute_drain_dps"] * 3.5
-                bt_drain_12 = bt_up_12 * stats["blood_tribute_drain_dps"] * 12.0
-                # Post-purge heal (Dispel Magic) resolves after clearing active anti-heal debuffs
-                purge_heal = stats["purge_active_heal"] * min(1.25, item_cdr_boost) * stats["heal_amp_mult"]
-                eff_heal_3_5s = raw_heal_3_5s * cc_act_mult * stats["heal_amp_mult"] * eff_antiheal_focus + purge_heal - stats["self_hp_drain_dps"] * 3.5 - bt_drain_3_5
-                eff_heal_12s = raw_heal_12s * cc_act_mult * stats["heal_amp_mult"] * eff_antiheal_sust + purge_heal - stats["self_hp_drain_dps"] * 12.0 - bt_drain_12
-
-                eff_barrier = (
-                    (stats["barrier_hp_all"] + stats["barrier_hp_all_boon"] * boons + stats["barrier_hp_sp_coeff"] * spirit_power) * min(1.25, item_cdr_boost)
-                    + (stats["barrier_hp_bullet"] + stats["barrier_hp_bullet_boon"] * boons) * min(1.0, b_share / 0.45)
-                    + (stats["barrier_hp_spirit"] + stats["barrier_hp_spirit_boon"] * boons) * min(1.0, s_share / 0.45)
-                    + kevlar_up * stats["kevlar_barrier"]
-                    + ind_trig * (stats["indom_barrier"] + stats["indom_barrier_sp"] * spirit_power)
-                )
-
-                cd_mult = 1.0 + stats["cheat_death_stall"]
-                hp_pool_f = max(400.0, max_hp + blasted_hp_3_5s + siphon_hp_focus + eff_heal_3_5s)
-                hp_pool_s = max(400.0, max_hp + blasted_hp_12s + siphon_hp_sust + eff_heal_12s)
+                hp_pool_f = hp_base_f + eff_heal_3_5s
+                if hp_pool_f < 400.0:
+                    hp_pool_f = 400.0
+                hp_pool_s = hp_base_s + eff_heal_12s
+                if hp_pool_s < 400.0:
+                    hp_pool_s = 400.0
                 ehp_focus = (hp_pool_f * ehp_mult_focus + eff_barrier * bar_mult_focus) * melee_res_bonus * cd_mult
-                ehp_sustained = (hp_pool_s * ehp_mult_sust + eff_barrier * bar_mult_sust) * melee_res_bonus * (1.0 + 0.5 * stats["cheat_death_stall"])
+                ehp_sustained = (hp_pool_s * ehp_mult_sust + eff_barrier * bar_mult_sust) * melee_res_bonus * cd_mult_s
 
-                # Engage utility (LoS-realistic Chain Gang radius scaled by 175s ult availability)
-                eff_radius_util = item_range_gain + (0.55 * enc.ult_cast_prob) * cg_t3_range_gain
-                attach_area_gain = ult_phase_w * ult_avail * enc.ult_value_mult * eff_radius_util
-                ult_cdr_util = ult_phase_w * enc.ult_value_mult * 0.75 * ((1.0 / ult_cdr_mult) - 1.0)
-                bash_cc_util = 0.24 * eff_bash_12s * (1.0 + 0.45 * (cleave_t - 1.0))
-                ram_t2_util = 0.08 * (self.ram_dur_t2 / 0.4) if ram_t2 else 0.0
-                bash_t2_util = 0.05 * (self.bash_range_t2 / 2.0) if bash_t2 else 0.0
-                engage_utility = max(
-                    0.0,
-                    1.30 * attach_area_gain
-                    + ult_cdr_util
-                    + los_hold_util
-                    + bash_cc_util
-                    + ram_t2_util
-                    + bash_t2_util
-                    + cc_resist_util
-                    + stats["control_proc_util"]
-                    - stats["utility_penalty"],
-                )
-                util_n = 1.0 + 0.45 * (engage_utility ** 0.78)
-
-                # --- SATURATING SURVIVAL SCORING + LANE VIABILITY FLOOR ---
-                min_ehp_floor = cp.focus_fire_dps * reg.focus_dps_mult * enc.focus_dps_mult * 3.5
-                if archetype == "chain_gang_initiator":
-                    min_ehp_floor *= 1.10
+                min_ehp_floor = enc_min_ehp_base * reg.focus_dps_mult
                 surv_factor = (ehp_focus / min_ehp_floor) ** 1.8 if ehp_focus < min_ehp_floor else 1.0
-
-                # Gentle saturation once FocusEHP clears 2.15x the burst floor (stops 6-tank low-DPS walls)
                 comfort_ehp = min_ehp_floor * 2.15
                 eff_fehp_for_score = ehp_focus if ehp_focus <= comfort_ehp else comfort_ehp * ((ehp_focus / comfort_ehp) ** 0.62)
 
-                # Lane viability floor at early_4.8k (prevents unplayable 0-Weapon 55-DPS wave-stall starts)
-                lane_dps_factor = 1.0
-                if cp.budget <= 4800 and skirmish_dps < 100.0:
-                    lane_dps_factor = (max(40.0, skirmish_dps) / 100.0) ** 1.8
+                lane_dps_factor = ((40.0 if skirmish_dps < 40.0 else skirmish_dps) / 100.0) ** 1.8 if (is_early_budget and skirmish_dps < 100.0) else 1.0
 
-                dps_n = max(0.15, skirmish_dps / 250.0)
-                burst_n = max(0.15, burst_5s / 1350.0)
-                ehp_f_n = max(0.15, eff_fehp_for_score / 4500.0)
-                ehp_s_n = max(0.15, ehp_sustained / 5500.0)
+                dps_n = skirmish_dps / 250.0
+                if dps_n < 0.15:
+                    dps_n = 0.15
+                ehp_f_n = eff_fehp_for_score / 4500.0
+                if ehp_f_n < 0.15:
+                    ehp_f_n = 0.15
+                ehp_s_n = ehp_sustained / 5500.0
+                if ehp_s_n < 0.15:
+                    ehp_s_n = 0.15
 
-                f_sh = enc.focus_ehp_share
-                s_sh = 1.0 - f_sh
-                if archetype == "bashdown_tempo":
-                    if cp.budget <= 15000:
-                        dps_w, ehp_w, util_w, econ_w = 0.36, 0.64, 0.50, 0.55
-                    else:
-                        dps_w, ehp_w, util_w, econ_w = 0.44, 0.56, 0.48, 0.45
-                    sc = (dps_n ** dps_w) * (ehp_f_n ** (ehp_w * f_sh)) * (ehp_s_n ** (ehp_w * s_sh)) * (util_n ** util_w) * (econ_n ** econ_w)
-                elif archetype == "chain_gang_initiator":
-                    dps_w, ehp_w, util_w, econ_w = 0.28, 0.72, 0.85, 0.40
-                    sc = (dps_n ** dps_w) * (ehp_f_n ** (ehp_w * f_sh)) * (ehp_s_n ** (ehp_w * s_sh)) * (util_n ** util_w) * (econ_n ** econ_w)
+                if burst_w > 0.0:
+                    burst_n = burst_5s / 1350.0
+                    if burst_n < 0.15:
+                        burst_n = 0.15
+                    sc = (dps_n ** dps_w) * (burst_n ** burst_w) * (ehp_f_n ** ehp_f_exp) * (ehp_s_n ** ehp_s_exp) * util_econ_active * surv_factor * lane_dps_factor
                 else:
-                    dps_w, burst_w, ehp_w, util_w, econ_w = 0.40, 0.16, 0.44, 0.35, 0.40
-                    sc = (dps_n ** dps_w) * (burst_n ** burst_w) * (ehp_f_n ** (ehp_w * f_sh)) * (ehp_s_n ** (ehp_w * s_sh)) * (util_n ** util_w) * (econ_n ** econ_w)
+                    sc = (dps_n ** dps_w) * (ehp_f_n ** ehp_f_exp) * (ehp_s_n ** ehp_s_exp) * util_econ_active * surv_factor * lane_dps_factor
 
-                sc *= surv_factor * lane_dps_factor * active_tax
                 lobby_scores[reg.name] += enc_w * sc
                 lobby_fehps[reg.name] += enc_w * ehp_focus
 
