@@ -33,45 +33,45 @@
 ## 3. Beam-Search Optimal Full-Game Trajectories by Archetype
 
 ### Archetype: `bashdown_tempo`
-- **Optimal Ability Order (Exact 256-State AP DAG):** Rising Ram T1 (1 AP) -> Bashdown T1 (2 AP) -> Bashdown T2 (4 AP) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Blasted T1 (11 AP) -> Blasted T2 (13 AP) -> Rising Ram T2 (15 AP) -> Rising Ram T3 (20 AP) -> Blasted T3 (25 AP) -> Chain Gang T2 (27 AP) -> Chain Gang T3 (32 AP)
-- **`early_4.8k` Traj #1 (Skills[B2/Bl0/R1/CG1 @6AP]):** Score=0.474 (Spi=0.48/Gun=0.47) | Cost=4,800 | Sl=4 (Act=0) | W/V/S=1600/3200/0 | DPS=103 (TeamShred=-0) | 5s=562 | FEHP=2002 [S:1999/B:2002/G:2006] | SEHP=1950 | UltR=12.0m | ShredB=0%
-    Items: Extra Health (T1), Melee Lifesteal (T1), Enduring Speed (T2), Titanic Magazine (T2)
-- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG1 @17AP]):** Score=1.259 (Spi=1.26/Gun=1.26) | Cost=13,600 (+800 loss) | Sl=8 (Act=1) | W/V/S=800/8000/4800 | DPS=212 (TeamShred=4) | 5s=1248 | FEHP=5992 [S:5956/B:5995/G:6028] | SEHP=5222 | UltR=12.0m | ShredB=0%
-    Items: Extra Health (T1), Melee Lifesteal (T1), Close Quarters (T1), Cold Front (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Spirit Snatch (T3), Bullet Resilience (T3)
-- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG1 @24AP]):** Score=1.897 (Spi=1.89/Gun=1.91) | Cost=24,000 (+1,600 loss) | Sl=10 (Act=1) | W/V/S=8000/11200/4800 | DPS=327 (TeamShred=15) | 5s=1711 | FEHP=9766 [S:9745/B:9772/G:9782] | SEHP=8585 | UltR=12.0m | ShredB=15%
-    Items: Cold Front (T2), Battle Vest (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3)
-- **`late_25.6k` Traj #2:** Score=1.902 (Spi=1.91/Gun=1.90) | Cost=24,000 (+1,600 loss) | Sl=10 (Act=1) | W/V/S=6400/11200/6400 | DPS=320 (TeamShred=15) | 5s=1682 | FEHP=9913 [S:10004/B:9916/G:9798] | SEHP=8671 | UltR=12.0m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Cold Front (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3)
-- **`end_38.4k` Traj #1 (Skills[B3/Bl3/R3/CG2 @29AP]):** Score=2.819 (Spi=2.77/Gun=2.92) | Cost=36,800 (+1,600 loss) | Sl=12 (Act=2) | W/V/S=8000/17600/11200 | DPS=446 (TeamShred=21) | 5s=2272 | FEHP=16158 [S:15655/B:16163/G:16750] | SEHP=14419 | UltR=12.0m | ShredB=15%
-    Items: Cold Front (T2), Battle Vest (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Juggernaut (T4)
-- **`end_38.4k` Traj #2:** Score=2.812 (Spi=2.78/Gun=2.88) | Cost=36,800 (+1,600 loss) | Sl=12 (Act=2) | W/V/S=8000/16000/12800 | DPS=466 (TeamShred=21) | 5s=2340 | FEHP=15418 [S:15109/B:15426/G:15774] | SEHP=13754 | UltR=12.0m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Cold Front (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Swift Striker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Juggernaut (T4)
-- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=3.793 (Spi=3.81/Gun=3.80) | Cost=48,000 (+3,200 loss) | Sl=12 (Act=2) | W/V/S=6400/28800/12800 | DPS=439 (TeamShred=22) | 5s=2223 | FEHP=26323 [S:26865/B:26318/G:25681] | SEHP=22057 | UltR=22.1m | ShredB=9%
-    Items: Battle Vest (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Colossus (T4), Juggernaut (T4), Spellbreaker (T4)
+- **Optimal Ability Order (Exact 256-State AP DAG):** Rising Ram T1 (1 AP) -> Bashdown T1 (2 AP) -> Bashdown T2 (4 AP) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Blasted T1 (11 AP) -> Blasted T2 (13 AP) -> Rising Ram T2 (15 AP) -> Rising Ram T3 (20 AP) -> Chain Gang T2 (22 AP) -> Chain Gang T3 (27 AP) -> Blasted T3 (32 AP)
+- **`early_4.8k` Traj #1 (Skills[B2/Bl0/R1/CG1 @6AP]):** Score=0.474 (Spi=0.47/Gun=0.47) | Cost=4,800 | Sl=4 (Act=0) | W/V/S=2400/2400/0 | DPS=109 (TeamShred=1) | 5s=631 | FEHP=1915 [S:1912/B:1915/G:1918] | SEHP=1818 | UltR=12.0m | ShredB=6%
+    Items: Extra Health (T1), Extended Magazine (T1), Enduring Speed (T2), Stalker (T2)
+- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG1 @17AP]):** Score=1.260 (Spi=1.28/Gun=1.25) | Cost=14,400 | Sl=7 (Act=0) | W/V/S=2400/8800/3200 | DPS=197 (TeamShred=5) | 5s=1130 | FEHP=6412 [S:6521/B:6413/G:6281] | SEHP=5507 | UltR=12.0m | ShredB=6%
+    Items: Extra Health (T1), Extended Magazine (T1), Enduring Speed (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3)
+- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG2 @24AP]):** Score=1.985 (Spi=1.98/Gun=2.00) | Cost=25,600 | Sl=10 (Act=1) | W/V/S=5600/8800/11200 | DPS=369 (TeamShred=16) | 5s=1928 | FEHP=9976 [S:10112/B:9978/G:9810] | SEHP=8436 | UltR=12.0m | ShredB=20%
+    Items: Extra Health (T1), Extended Magazine (T1), Bullet Resist Shredder (T2), Enduring Speed (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Scourge (T4)
+- **`late_25.6k` Traj #2:** Score=1.982 (Spi=1.97/Gun=2.01) | Cost=25,600 | Sl=10 (Act=1) | W/V/S=5600/10400/9600 | DPS=354 (TeamShred=15) | 5s=1859 | FEHP=10368 [S:10391/B:10373/G:10331] | SEHP=8761 | UltR=12.0m | ShredB=15%
+    Items: Extra Health (T1), Extended Magazine (T1), Battle Vest (T2), Enduring Speed (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Scourge (T4)
+- **`end_38.4k` Traj #1 (Skills[B3/Bl2/R3/CG3 @29AP]):** Score=2.969 (Spi=2.92/Gun=3.07) | Cost=37,600 (+800 loss) | Sl=12 (Act=1) | W/V/S=8000/16800/12800 | DPS=416 (TeamShred=21) | 5s=2106 | FEHP=16267 [S:15943/B:16275/G:16639] | SEHP=14796 | UltR=22.1m | ShredB=15%
+    Items: Extra Health (T1), Debuff Reducer (T2), Enchanter's Emblem (T2), Stalker (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Scourge (T4), Juggernaut (T4)
+- **`end_38.4k` Traj #2:** Score=2.968 (Spi=2.95/Gun=3.01) | Cost=38,400 | Sl=12 (Act=2) | W/V/S=8000/17600/12800 | DPS=434 (TeamShred=21) | 5s=2192 | FEHP=16159 [S:16316/B:16163/G:15964] | SEHP=14169 | UltR=22.1m | ShredB=15%
+    Items: Battle Vest (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Stalker (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Scourge (T4), Colossus (T4)
+- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=3.862 (Spi=3.86/Gun=3.88) | Cost=49,600 (+1,600 loss) | Sl=12 (Act=2) | W/V/S=6400/30400/12800 | DPS=422 (TeamShred=22) | 5s=2154 | FEHP=26611 [S:27328/B:26599/G:25771] | SEHP=24359 | UltR=22.1m | ShredB=9%
+    Items: Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Lifestrike (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Scourge (T4), Colossus (T4), Juggernaut (T4), Spellbreaker (T4)
 
 ### Archetype: `chain_gang_initiator`
 - **Optimal Ability Order (Exact 256-State AP DAG):** Bashdown T1 (1 AP) -> Bashdown T2 (3 AP) -> Rising Ram T1 (4 AP) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Blasted T1 (11 AP) -> Blasted T2 (13 AP) -> Chain Gang T2 (15 AP) -> Chain Gang T3 (20 AP) -> Rising Ram T2 (22 AP) -> Rising Ram T3 (27 AP) -> Blasted T3 (32 AP)
 - **`early_4.8k` Traj #1 (Skills[B2/Bl0/R1/CG1 @6AP]):** Score=0.542 (Spi=0.55/Gun=0.54) | Cost=4,800 | Sl=4 (Act=1) | W/V/S=800/2400/1600 | DPS=108 (TeamShred=0) | 5s=651 | FEHP=1968 [S:1981/B:1967/G:1952] | SEHP=1818 | UltR=12.0m | ShredB=0%
     Items: Extra Health (T1), Extended Magazine (T1), Cold Front (T2), Enduring Speed (T2)
-- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R1/CG2 @17AP]):** Score=1.575 (Spi=1.61/Gun=1.56) | Cost=14,400 | Sl=8 (Act=1) | W/V/S=800/12000/1600 | DPS=159 (TeamShred=0) | 5s=878 | FEHP=7346 [S:7548/B:7340/G:7116] | SEHP=5744 | UltR=12.0m | ShredB=0%
-    Items: Extra Health (T1), Extended Magazine (T1), Cold Front (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Bullet Resilience (T3), Spirit Resilience (T3)
+- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R1/CG2 @17AP]):** Score=1.628 (Spi=1.66/Gun=1.61) | Cost=14,400 | Sl=7 (Act=1) | W/V/S=800/8800/4800 | DPS=217 (TeamShred=6) | 5s=1250 | FEHP=6929 [S:7079/B:6927/G:6752] | SEHP=5496 | UltR=12.0m | ShredB=0%
+    Items: Extra Health (T1), Extended Magazine (T1), Cold Front (T2), Enduring Speed (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3)
 - **`late_25.6k` Traj #1 (Skills[B3/Bl2/R2/CG3 @24AP]):** Score=2.873 (Spi=2.89/Gun=2.88) | Cost=25,600 | Sl=10 (Act=1) | W/V/S=800/16800/8000 | DPS=271 (TeamShred=8) | 5s=1457 | FEHP=11260 [S:11302/B:11263/G:11205] | SEHP=9204 | UltR=22.1m | ShredB=0%
     Items: Extra Health (T1), Extended Magazine (T1), Cold Front (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Juggernaut (T4)
-- **`end_38.4k` Traj #1 (Skills[B3/Bl2/R3/CG3 @29AP]):** Score=4.659 (Spi=4.58/Gun=4.85) | Cost=38,400 | Sl=12 (Act=2) | W/V/S=3200/24000/11200 | DPS=345 (TeamShred=12) | 5s=1729 | FEHP=18461 [S:17763/B:18461/G:19300] | SEHP=15321 | UltR=22.1m | ShredB=0%
-    Items: Cold Front (T2), Battle Vest (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Colossus (T4), Juggernaut (T4)
-- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=6.428 (Spi=6.50/Gun=6.42) | Cost=49,600 (+1,600 loss) | Sl=12 (Act=2) | W/V/S=6400/27200/16000 | DPS=488 (TeamShred=35) | 5s=2417 | FEHP=26106 [S:27034/B:26078/G:25043] | SEHP=21695 | UltR=22.1m | ShredB=6%
-    Items: Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Scourge (T4), Colossus (T4), Juggernaut (T4), Spellbreaker (T4)
+- **`end_38.4k` Traj #1 (Skills[B3/Bl2/R3/CG3 @29AP]):** Score=4.672 (Spi=4.73/Gun=4.65) | Cost=37,600 (+800 loss) | Sl=11 (Act=1) | W/V/S=800/28800/8000 | DPS=300 (TeamShred=12) | 5s=1493 | FEHP=20418 [S:20761/B:20416/G:20011] | SEHP=15721 | UltR=22.1m | ShredB=0%
+    Items: Extended Magazine (T1), Compress Cooldown (T2), Battle Vest (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Colossus (T4), Juggernaut (T4), Spellbreaker (T4)
+- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=6.448 (Spi=6.45/Gun=6.50) | Cost=49,600 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=6400/33600/9600 | DPS=398 (TeamShred=35) | 5s=2017 | FEHP=26566 [S:26449/B:26616/G:26617] | SEHP=22167 | UltR=22.1m | ShredB=6%
+    Items: Battle Vest (T2), Greater Expansion (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Colossus (T4), Juggernaut (T4), Spellbreaker (T4), Witchmail (T4)
 
 ### Archetype: `close_range_duelist`
 - **Optimal Ability Order (Exact 256-State AP DAG):** Bashdown T1 (1 AP) -> Bashdown T2 (3 AP) -> Bashdown T3 (8 AP) -> Chain Gang T1 (9 AP) -> Rising Ram T1 (10 AP) -> Blasted T1 (11 AP) -> Blasted T2 (13 AP) -> Rising Ram T2 (15 AP) -> Rising Ram T3 (20 AP) -> Blasted T3 (25 AP) -> Chain Gang T2 (27 AP) -> Chain Gang T3 (32 AP)
-- **`early_4.8k` Traj #1 (Skills[B2/Bl0/R0/CG0 @6AP]):** Score=0.437 (Spi=0.44/Gun=0.43) | Cost=4,800 | Sl=4 (Act=1) | W/V/S=1600/800/2400 | DPS=107 (TeamShred=1) | 5s=675 | FEHP=1737 [S:1754/B:1737/G:1718] | SEHP=1768 | UltR=12.0m | ShredB=6%
-    Items: Spirit Strike (T1), Extra Health (T1), Cold Front (T2), Stalker (T2)
-- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG1 @17AP]):** Score=1.141 (Spi=1.12/Gun=1.18) | Cost=14,400 | Sl=7 (Act=1) | W/V/S=4800/4800/4800 | DPS=245 (TeamShred=6) | 5s=1382 | FEHP=5509 [S:5193/B:5507/G:5892] | SEHP=5080 | UltR=12.0m | ShredB=18%
-    Items: Extra Health (T1), Extra Stamina (T1), Cold Front (T2), Stalker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Hunter's Aura (T3)
-- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG1 @24AP]):** Score=1.746 (Spi=1.75/Gun=1.75) | Cost=25,600 | Sl=10 (Act=2) | W/V/S=6400/8000/11200 | DPS=362 (TeamShred=9) | 5s=1922 | FEHP=9718 [S:9951/B:9718/G:9440] | SEHP=8720 | UltR=12.0m | ShredB=18%
-    Items: Extra Health (T1), Extra Stamina (T1), Cold Front (T2), Stalker (T2), Swift Striker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Scourge (T4)
-- **`end_38.4k` Traj #1 (Skills[B3/Bl3/R3/CG2 @29AP]):** Score=2.452 (Spi=2.42/Gun=2.52) | Cost=36,800 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=9600/16000/11200 | DPS=445 (TeamShred=14) | 5s=2268 | FEHP=15291 [S:14757/B:15299/G:15919] | SEHP=14345 | UltR=12.0m | ShredB=24%
-    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Stalker (T2), Swift Striker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Juggernaut (T4)
+- **`early_4.8k` Traj #1 (Skills[B2/Bl0/R0/CG0 @6AP]):** Score=0.433 (Spi=0.43/Gun=0.43) | Cost=4,800 | Sl=4 (Act=0) | W/V/S=2400/800/1600 | DPS=114 (TeamShred=1) | 5s=655 | FEHP=1615 [S:1596/B:1615/G:1637] | SEHP=1698 | UltR=12.0m | ShredB=14%
+    Items: Melee Lifesteal (T1), Extended Magazine (T1), Bullet Resist Shredder (T2), Stalker (T2)
+- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG1 @17AP]):** Score=1.150 (Spi=1.15/Gun=1.15) | Cost=14,400 | Sl=8 (Act=0) | W/V/S=4800/4800/4800 | DPS=281 (TeamShred=4) | 5s=1546 | FEHP=4396 [S:4364/B:4401/G:4427] | SEHP=4275 | UltR=12.0m | ShredB=13%
+    Items: Close Quarters (T1), Extended Magazine (T1), Bullet Resist Shredder (T2), Battle Vest (T2), Stalker (T2), Swift Striker (T2), Spirit Snatch (T3), Lifestrike (T3)
+- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG1 @24AP]):** Score=1.758 (Spi=1.75/Gun=1.77) | Cost=25,600 | Sl=10 (Act=0) | W/V/S=12800/8000/4800 | DPS=381 (TeamShred=10) | 5s=1954 | FEHP=8276 [S:8190/B:8283/G:8368] | SEHP=8376 | UltR=12.0m | ShredB=24%
+    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Stalker (T2), Swift Striker (T2), Spirit Snatch (T3), Lifestrike (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Point Blank (T3)
+- **`end_38.4k` Traj #1 (Skills[B3/Bl3/R3/CG2 @29AP]):** Score=2.466 (Spi=2.42/Gun=2.56) | Cost=38,400 | Sl=12 (Act=1) | W/V/S=12800/14400/11200 | DPS=482 (TeamShred=14) | 5s=2443 | FEHP=13196 [S:12668/B:13200/G:13822] | SEHP=13284 | UltR=12.0m | ShredB=24%
+    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Stalker (T2), Swift Striker (T2), Spirit Snatch (T3), Lifestrike (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Juggernaut (T4)
 - **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=3.060 (Spi=3.01/Gun=3.15) | Cost=48,000 (+3,200 loss) | Sl=12 (Act=1) | W/V/S=11200/25600/11200 | DPS=477 (TeamShred=15) | 5s=2381 | FEHP=22816 [S:22199/B:22830/G:23531] | SEHP=23044 | UltR=17.0m | ShredB=20%
     Items: Bullet Resist Shredder (T2), Swift Striker (T2), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Escalating Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Scourge (T4), Inhibitor (T4), Juggernaut (T4), Spellbreaker (T4)
 
@@ -80,123 +80,123 @@
 ### Swap Costs into `bashdown_tempo` @ `mid_14.4k` (14,400 base souls)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Debuff Reducer | T2 vit | Enchanter's Emblem | -2.2% | binary | +0.4% | -4.8% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
-| Healbane | T2 vit | Enchanter's Emblem | -4.2% | Sus:-2.6% | +1.8% | -8.5% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Slowing Hex | T2 spi | Cold Front | -4.5% | binary | -7.3% | -3.0% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Return Fire | T2 vit | Bullet Resilience (+Battle Vest) | -5.8% | Gun:-8.4% | +3.0% | -8.6% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Dispel Magic | T3 vit | Enchanter's Emblem + Cold Front | -7.1% | binary | -13.7% | -2.9% | BREAKS 4.8k S | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Greater Expansion | T3 spi | Enchanter's Emblem + Cold Front | -7.3% | binary | -6.1% | -9.3% | OK | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Decay | T3 spi | Enchanter's Emblem + Cold Front | -8.0% | Sus:-6.4% | +2.1% | -12.5% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Majestic Leap | T3 vit | Bullet Resilience + Cold Front (+Bullet Resist Shredder) | -8.3% | binary | +0.5% | -14.0% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Warp Stone | T3 vit | Bullet Resilience + Cold Front (+Bullet Resist Shredder) | -9.1% | Gun:-11.5% | +0.3% | -10.8% | OK | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Stamina Mastery | T3 vit | Bullet Resilience + Enchanter's Emblem (+Battle Vest) | -9.8% | binary | +1.8% | -19.3% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Superior Duration | T3 spi | Bullet Resilience + Cold Front (+Battle Vest) | -9.9% | binary | -2.2% | -13.8% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Metal Skin | T3 vit | Bullet Resilience + Cold Front (+Bullet Resist Shredder) | -10.6% | Gun:-10.6% | -6.8% | -1.8% | OK | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Knockdown | T3 spi | Enchanter's Emblem + Cold Front | -10.8% | binary | -6.9% | -12.4% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Counterspell | T3 vit | Bullet Resilience + Enchanter's Emblem (+Battle Vest) | -11.8% | Spi:-10.6% | +2.4% | -19.2% | OK | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
-| Toxic Bullets | T3 wea | Enchanter's Emblem + Cold Front | -12.4% | Sus:-11.6% | -5.7% | -15.2% | BREAKS 4.8k S | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Debuff Reducer | T2 vit | Spirit Resilience (+Enchanter's Emblem) | -0.8% | binary | +3.3% | -5.9% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
+| Healbane | T2 vit | Spirit Resilience (+Enchanter's Emblem) | -2.8% | Sus:-1.0% | +4.6% | -9.5% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Return Fire | T2 vit | Spirit Resilience (+Enchanter's Emblem) | -3.0% | Gun:+2.0% | +2.3% | -6.9% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Slowing Hex | T2 spi | Spirit Resilience (+Enchanter's Emblem) | -3.1% | binary | +8.5% | -12.1% | +4.8k S | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Dispel Magic | T3 vit | Spirit Resilience | -4.4% | binary | +1.6% | -10.0% | OK | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Greater Expansion | T3 spi | Spirit Resilience | -5.9% | binary | +9.9% | -17.9% | +4.8k S | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
+| Majestic Leap | T3 vit | Spirit Resilience | -6.2% | binary | +0.8% | -14.2% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Decay | T3 spi | Spirit Resilience | -6.9% | Sus:-5.3% | +18.7% | -20.7% | +4.8k S | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Warp Stone | T3 vit | Spirit Resilience | -8.5% | Gun:+0.2% | +0.7% | -13.3% | OK | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Stamina Mastery | T3 vit | Spirit Resilience | -8.6% | binary | +1.1% | -18.3% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Superior Duration | T3 spi | Spirit Resilience | -9.1% | binary | +10.4% | -20.1% | +4.8k S | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Toxic Bullets | T3 wea | Spirit Resilience | -9.2% | Sus:-8.5% | +17.2% | -23.2% | +4.8k W | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Knockdown | T3 spi | Spirit Resilience | -9.5% | binary | +9.0% | -20.6% | +4.8k S | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Counterspell | T3 vit | Spirit Resilience | -10.5% | Spi:-15.3% | +1.7% | -18.1% | OK | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
+| Metal Skin | T3 vit | Bullet Resilience | -11.0% | Gun:-12.7% | -5.9% | -3.0% | OK | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
 
 ### Swap Costs into `bashdown_tempo` @ `late_25.6k` (25,600 base souls)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Debuff Reducer | T2 vit | Battle Vest | +0.0% | binary | -0.2% | -1.3% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
-| Healbane | T2 vit | Battle Vest | -2.4% | Sus:-1.5% | +1.5% | -6.6% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Greater Expansion | T3 spi | Hunter's Aura | -3.3% | binary | -5.9% | -5.6% | OK | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Return Fire | T2 vit | Battle Vest | -3.7% | Gun:-4.7% | -1.3% | -3.4% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Decay | T3 spi | Hunter's Aura | -4.4% | Sus:-3.5% | +2.6% | -7.5% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Superior Duration | T3 spi | Hunter's Aura | -4.5% | binary | -5.1% | -4.1% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Toxic Bullets | T3 wea | Hunter's Aura + Stalker (+Bullet Resist Shredder) | -4.7% | Sus:-4.2% | -0.9% | -7.4% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Scourge | T4 spi | Hunter's Aura + Spirit Resilience | -4.7% | Spi:-2.6% | +15.8% | -12.2% | OK | 0 | +1.72% (10.1%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
-| Dispel Magic | T3 vit | Stalker + Spirit Resilience (+Swift Striker) | -5.0% | binary | +3.0% | -9.8% | OK | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Slowing Hex | T2 spi | Stalker | -5.0% | binary | -7.0% | -1.1% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Stamina Mastery | T3 vit | Hunter's Aura + Battle Vest (+Bullet Resist Shredder) | -6.7% | binary | -4.7% | -11.8% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Majestic Leap | T3 vit | Hunter's Aura + Battle Vest (+Bullet Resist Shredder) | -7.0% | binary | -4.9% | -8.0% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Warp Stone | T3 vit | Hunter's Aura + Battle Vest (+Bullet Resist Shredder) | -7.1% | Gun:-8.9% | -4.9% | -5.5% | OK | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Spellbreaker | T4 vit | Hunter's Aura + Spirit Resilience | -7.8% | Spi:-3.5% | -8.3% | -2.9% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
-| Knockdown | T3 spi | Hunter's Aura | -7.9% | binary | -6.6% | -7.5% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Counterspell | T3 vit | Hunter's Aura + Battle Vest (+Bullet Resist Shredder) | -8.2% | Spi:-5.1% | -3.9% | -11.9% | OK | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
-| Witchmail | T4 vit | Hunter's Aura + Spirit Resilience | -9.7% | Spi:-5.7% | -3.6% | -13.7% | OK | 0 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
-| Metal Skin | T3 vit | Hunter's Aura + Battle Vest (+Bullet Resist Shredder) | -10.6% | Gun:-10.6% | -10.0% | +2.3% | OK | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Unstoppable | T4 vit | Hunter's Aura + Spirit Resilience | -11.0% | binary | -6.4% | -15.8% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
-| Inhibitor | T4 vit | Hunter's Aura + Spirit Resilience | -12.0% | Gun:-7.4% | -6.4% | -14.7% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
-| Focus Lens | T4 spi | Hunter's Aura + Spirit Resilience | -12.8% | Spi:-12.0% | +11.5% | -24.2% | OK | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
-| Crippling Headshot | T4 wea | Hunter's Aura + Spirit Resilience | -13.2% | Sus:-10.5% | +7.3% | -24.4% | OK | 0 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
-| Plated Armor | T4 vit | Hunter's Aura + Spirit Resilience | -13.2% | Gun:-3.5% | -10.0% | -10.8% | OK | 0 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
-| Indomitable | T4 vit | Hunter's Aura + Spirit Resilience | -13.3% | binary | -8.8% | -14.6% | OK | 0 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
-| Transcendent Cooldown | T4 spi | Hunter's Aura + Spirit Resilience | -13.8% | binary | -0.6% | -23.7% | OK | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
-| Divine Barrier | T4 vit | Hunter's Aura + Spirit Resilience | -15.1% | binary | -8.7% | -17.2% | OK | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
-| Silencer | T4 wea | Hunter's Aura + Spirit Resilience | -16.2% | Spi:-14.7% | -4.6% | -22.4% | OK | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
-| Phantom Strike | T4 vit | Hunter's Aura + Spirit Resilience | -16.7% | binary | -0.6% | -24.9% | OK | 0 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
-| Ethereal Shift | T4 spi | Hunter's Aura + Spirit Resilience | -20.0% | binary | -5.1% | -26.4% | OK | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
-| Refresher | T4 spi | Hunter's Aura + Spirit Resilience | -20.0% | binary | -5.1% | -26.4% | OK | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
-| Cursed Relic | T4 spi | Hunter's Aura + Spirit Resilience | -21.9% | binary | -10.2% | -26.4% | OK | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
+| **Scourge** | T4 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +1.72% (10.1%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
+| Debuff Reducer | T2 vit | Bullet Resist Shredder | -0.2% | binary | -4.2% | +1.9% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
+| Healbane | T2 vit | Bullet Resist Shredder | -2.1% | Sus:-1.2% | -2.4% | -3.1% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Greater Expansion | T3 spi | Bullet Resist Shredder + Hunter's Aura (+Battle Vest) | -3.6% | binary | -12.3% | -2.1% | BREAKS 4.8k W | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
+| Return Fire | T2 vit | Bullet Resist Shredder | -3.6% | Gun:-3.5% | -5.0% | +0.3% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Toxic Bullets | T3 wea | Bullet Resist Shredder + Hunter's Aura (+Battle Vest) | -4.1% | Sus:-3.7% | -2.3% | -6.0% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Slowing Hex | T2 spi | Bullet Resist Shredder | -4.3% | binary | -3.6% | -3.8% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Dispel Magic | T3 vit | Extended Magazine + Scourge (+Swift Striker) | -4.7% | binary | -14.4% | -4.6% | OK | 400 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Spellbreaker | T4 vit | Scourge | -5.0% | Spi:-2.9% | -21.0% | +10.4% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
+| Decay | T3 spi | Extended Magazine + Scourge (+Enchanter's Emblem) | -5.4% | Sus:-6.8% | -12.2% | -6.3% | OK | 400 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Stamina Mastery | T3 vit | Hunter's Aura | -5.6% | binary | -9.9% | -6.3% | BREAKS 4.8k W | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Superior Duration | T3 spi | Bullet Resist Shredder + Hunter's Aura (+Battle Vest) | -5.6% | binary | -11.4% | -0.5% | BREAKS 4.8k W | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Unstoppable | T4 vit | Scourge | -5.9% | binary | -19.2% | -3.4% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
+| Majestic Leap | T3 vit | Hunter's Aura | -6.3% | binary | -10.2% | -2.6% | BREAKS 4.8k W | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Warp Stone | T3 vit | Hunter's Aura | -6.5% | Gun:-7.2% | -10.2% | +0.6% | BREAKS 4.8k W | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Witchmail | T4 vit | Scourge | -6.9% | Spi:-5.2% | -17.5% | -1.7% | OK | 0 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
+| Counterspell | T3 vit | Hunter's Aura | -7.6% | Spi:-5.6% | -9.4% | -6.5% | BREAKS 4.8k W | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
+| Focus Lens | T4 spi | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -8.2% | Spi:-6.8% | -9.9% | -8.9% | OK | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
+| Inhibitor | T4 vit | Scourge | -8.5% | Gun:-6.2% | -19.3% | -2.0% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
+| Knockdown | T3 spi | Extended Magazine + Scourge (+Enchanter's Emblem) | -8.8% | binary | -20.3% | -6.2% | OK | 400 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Plated Armor | T4 vit | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -9.7% | Gun:-5.9% | -29.6% | +12.0% | BREAKS 4.8k S | 0 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
+| Metal Skin | T3 vit | Bullet Resist Shredder + Hunter's Aura (+Enchanter's Emblem) | -9.7% | Gun:-11.2% | -18.5% | +14.1% | BREAKS 4.8k W | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Crippling Headshot | T4 wea | Scourge | -10.1% | Sus:-9.6% | -8.5% | -13.3% | OK | 0 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
+| Indomitable | T4 vit | Scourge | -10.2% | binary | -21.5% | -2.3% | OK | 0 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
+| Divine Barrier | T4 vit | Scourge | -10.2% | binary | -21.1% | -5.5% | OK | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
+| Transcendent Cooldown | T4 spi | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -10.2% | binary | -19.8% | -8.1% | OK | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
+| Phantom Strike | T4 vit | Scourge | -11.4% | binary | -13.7% | -13.7% | OK | 0 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
+| Silencer | T4 wea | Scourge | -12.8% | Spi:-13.3% | -17.4% | -11.1% | OK | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
+| Ethereal Shift | T4 spi | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -15.3% | binary | -22.9% | -11.3% | OK | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
+| Refresher | T4 spi | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -15.3% | binary | -22.9% | -11.3% | OK | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
+| Cursed Relic | T4 spi | Scourge + Bullet Resist Shredder (+Enchanter's Emblem) | -17.2% | binary | -26.9% | -11.3% | OK | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
 
 ### Swap Costs into `bashdown_tempo` @ `end_38.4k` (38,400 base souls)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **Debuff Reducer** | T2 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
+| **Greater Expansion** | T3 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
 | **Scourge** | T4 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +1.72% (10.1%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
-| Spellbreaker | T4 vit | Scourge + upg:Debuff Reducer (+Bullet Resist Shredder) | -1.9% | Spi:-1.0% | -16.2% | +10.0% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
-| Healbane | T2 vit | Debuff Reducer | -2.1% | Sus:-1.2% | +2.2% | -5.8% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Greater Expansion | T3 spi | Point Blank + Debuff Reducer | -3.5% | binary | -9.7% | -5.2% | OK | 1600 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Unstoppable | T4 vit | Juggernaut + upg:Debuff Reducer (+Enduring Speed) | -3.7% | binary | +1.3% | -11.1% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
-| Witchmail | T4 vit | Scourge | -4.1% | Spi:-2.6% | -17.4% | -0.3% | OK | 0 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
-| Return Fire | T2 vit | Debuff Reducer | -4.3% | Gun:-2.9% | -0.7% | -3.5% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Inhibitor | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -4.8% | Gun:-9.4% | +2.0% | -11.8% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
-| Plated Armor | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -5.1% | Gun:-4.7% | -1.4% | -5.4% | OK | 0 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
-| Slowing Hex | T2 spi | Debuff Reducer | -5.5% | binary | -1.2% | -6.6% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Toxic Bullets | T3 wea | Point Blank + Debuff Reducer | -5.5% | Sus:-5.1% | -0.7% | -9.0% | OK | 1600 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Dispel Magic | T3 vit | Point Blank + Debuff Reducer | -5.8% | binary | -9.8% | +0.5% | OK | 1600 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Indomitable | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -6.6% | binary | -0.4% | -12.2% | OK | 0 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
-| Decay | T3 spi | Point Blank + Debuff Reducer | -6.8% | Sus:-5.8% | -2.1% | -7.4% | OK | 1600 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Focus Lens | T4 spi | Scourge | -7.1% | Spi:-8.1% | -3.6% | -12.7% | OK | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
-| Superior Duration | T3 spi | Point Blank + Debuff Reducer | -7.1% | binary | -8.8% | -4.4% | OK | 1600 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Stamina Mastery | T3 vit | Juggernaut + Cold Front (+Bullet Resist Shredder) | -7.4% | binary | +0.7% | -17.9% | OK | 1600 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Crippling Headshot | T4 wea | Debuff Reducer + Juggernaut (+Enduring Speed) | -7.4% | Sus:-6.8% | +12.2% | -21.8% | OK | 0 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
-| Transcendent Cooldown | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -7.6% | binary | +2.4% | -19.3% | OK | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
-| Divine Barrier | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -7.9% | binary | -0.3% | -14.8% | OK | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
-| Majestic Leap | T3 vit | Point Blank + Debuff Reducer | -8.4% | binary | -10.4% | -4.1% | OK | 1600 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Warp Stone | T3 vit | Juggernaut + Cold Front (+Enduring Speed) | -8.7% | Gun:-11.8% | -4.7% | -11.9% | OK | 800 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Counterspell | T3 vit | Point Blank + Debuff Reducer | -8.8% | Spi:-9.1% | -9.5% | -7.8% | OK | 1600 | -4.51% (12.2%) | Skill-check parry cleanse |
-| Knockdown | T3 spi | Point Blank + Debuff Reducer | -9.8% | binary | -10.4% | -7.5% | OK | 1600 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Phantom Strike | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -10.0% | binary | +6.3% | -21.8% | OK | 0 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
-| Silencer | T4 wea | Debuff Reducer + Juggernaut (+Enduring Speed) | -11.2% | Spi:-7.0% | +0.5% | -20.7% | OK | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
-| Metal Skin | T3 vit | Point Blank + Debuff Reducer | -11.9% | Gun:-7.9% | -13.1% | +3.0% | OK | 1600 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Ethereal Shift | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -14.2% | binary | +0.1% | -23.6% | OK | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
-| Refresher | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -14.2% | binary | +0.1% | -23.6% | OK | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
-| Cursed Relic | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -16.2% | binary | -5.2% | -23.6% | OK | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
+| Healbane | T2 vit | Debuff Reducer | -1.5% | Sus:-0.6% | +2.6% | -5.3% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Spellbreaker | T4 vit | Juggernaut + upg:Debuff Reducer (+Enduring Speed) | -3.1% | Spi:+4.5% | -0.2% | -4.5% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
+| Witchmail | T4 vit | Enchanter's Emblem + Juggernaut (+Enduring Speed) | -3.3% | Spi:+1.8% | +4.4% | -13.9% | OK | 0 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
+| Return Fire | T2 vit | Debuff Reducer | -3.7% | Gun:-2.4% | -0.5% | -2.7% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Toxic Bullets | T3 wea | Greater Expansion | -3.8% | Sus:-3.3% | +7.1% | -4.5% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Dispel Magic | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -3.8% | binary | -2.3% | -0.1% | OK | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Superior Duration | T3 spi | Greater Expansion | -4.1% | binary | +0.9% | +0.8% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Decay | T3 spi | Greater Expansion | -4.2% | Sus:-3.2% | +7.9% | -2.9% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Inhibitor | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -4.6% | Gun:-9.2% | +2.2% | -12.2% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
+| Unstoppable | T4 vit | Juggernaut + upg:Debuff Reducer (+Enduring Speed) | -4.7% | binary | +1.1% | -12.6% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
+| Plated Armor | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -4.8% | Gun:-4.4% | -1.4% | -5.2% | OK | 0 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
+| Stamina Mastery | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -5.4% | binary | -2.7% | -7.6% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Slowing Hex | T2 spi | Debuff Reducer | -5.9% | binary | -1.0% | -8.0% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Majestic Leap | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -5.9% | binary | -2.9% | -4.0% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Warp Stone | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -6.3% | Gun:-5.9% | -2.9% | -2.0% | OK | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Indomitable | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -6.4% | binary | -0.4% | -12.7% | OK | 0 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
+| Counterspell | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -6.4% | Spi:-5.7% | -1.9% | -7.8% | OK | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
+| Knockdown | T3 spi | Greater Expansion | -7.0% | binary | -1.0% | -2.8% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Focus Lens | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -7.7% | Spi:-4.1% | +16.8% | -23.6% | OK | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
+| Crippling Headshot | T4 wea | Debuff Reducer + Juggernaut (+Enduring Speed) | -7.9% | Sus:-7.3% | +12.5% | -23.7% | OK | 0 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
+| Divine Barrier | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -8.0% | binary | -0.2% | -15.4% | OK | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
+| Transcendent Cooldown | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -8.4% | binary | +3.0% | -21.9% | OK | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
+| Metal Skin | T3 vit | Debuff Reducer + Escalating Resilience (+Bullet Resist Shredder) | -9.1% | Gun:-6.7% | -6.8% | +4.7% | OK | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Phantom Strike | T4 vit | Debuff Reducer + Juggernaut (+Enduring Speed) | -9.5% | binary | +7.0% | -22.2% | OK | 0 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
+| Silencer | T4 wea | Enchanter's Emblem + Juggernaut (+Enduring Speed) | -11.4% | Spi:-8.7% | +0.9% | -22.9% | OK | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
+| Ethereal Shift | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -14.8% | binary | +0.1% | -25.6% | OK | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
+| Refresher | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -14.8% | binary | +0.1% | -25.6% | OK | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
+| Cursed Relic | T4 spi | Debuff Reducer + Juggernaut (+Enduring Speed) | -16.8% | binary | -5.2% | -25.6% | OK | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
 
 ### Swap Costs into `chain_gang_initiator` @ `end_38.4k` (38,400 base souls)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Debuff Reducer** | T2 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
 | **Greater Expansion** | T3 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +1.89% (29.4%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Healbane | T2 vit | Battle Vest | -1.1% | Sus:-0.3% | +3.6% | -5.3% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Dispel Magic | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -1.8% | binary | +6.7% | +0.7% | +4.8k W | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Spellbreaker | T4 vit | Superior Cooldown + Battle Vest + upg:Debuff Reducer | -2.1% | Spi:+4.3% | -6.9% | +8.4% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
-| Superior Duration | T3 spi | Superior Cooldown + Battle Vest (+Stalker) | -2.3% | binary | +11.3% | -2.9% | +4.8k W | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Witchmail | T4 vit | Superior Cooldown + Colossus (+Stalker) | -2.4% | Spi:+0.8% | +10.1% | -10.4% | +4.8k W | 400 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
-| Scourge | T4 spi | Cold Front + Colossus | -2.4% | Spi:-1.5% | +19.9% | -11.1% | OK | 1200 | +1.72% (10.1%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
-| Return Fire | T2 vit | Battle Vest | -3.0% | Gun:-4.1% | -0.2% | -2.9% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Toxic Bullets | T3 wea | Superior Cooldown | -3.0% | Sus:-2.7% | +10.2% | -2.8% | +4.8k W | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Decay | T3 spi | Superior Cooldown + Battle Vest (+Stalker) | -3.8% | Sus:-3.2% | +18.6% | -6.5% | +4.8k W | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Stamina Mastery | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -4.1% | binary | +6.0% | -6.6% | +4.8k W | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Unstoppable | T4 vit | Superior Cooldown + Battle Vest + upg:Debuff Reducer | -4.4% | binary | -4.9% | -2.3% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
-| Slowing Hex | T2 spi | Battle Vest | -4.6% | binary | -1.0% | -6.2% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Majestic Leap | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -4.6% | binary | +5.8% | -3.5% | +4.8k W | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Warp Stone | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -4.7% | Gun:-5.1% | +5.8% | -1.3% | +4.8k W | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Knockdown | T3 spi | Superior Cooldown + Battle Vest (+Stalker) | -4.9% | binary | +8.0% | -6.4% | +4.8k W | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Counterspell | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -5.4% | Spi:-4.0% | +7.1% | -6.9% | +4.8k W | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
-| Transcendent Cooldown | T4 spi | Cold Front + Escalating Resilience + upg:Superior Cooldown | -6.4% | binary | -10.2% | -5.6% | OK | 1200 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
-| Metal Skin | T3 vit | Superior Cooldown + Battle Vest (+Stalker) | -6.6% | Gun:-4.5% | +3.2% | +5.0% | +4.8k W | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Plated Armor | T4 vit | Escalating Resilience + Colossus (+Stalker) | -7.4% | Gun:-3.2% | -1.6% | -9.4% | OK | 800 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
-| Indomitable | T4 vit | Superior Cooldown + Colossus (+Stalker) | -7.4% | binary | +4.0% | -10.4% | +4.8k W | 400 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
-| Divine Barrier | T4 vit | Escalating Resilience + Colossus (+Stalker) | -9.1% | binary | -0.2% | -16.8% | OK | 800 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
-| Inhibitor | T4 vit | Escalating Resilience + Colossus (+Stalker) | -9.4% | Gun:-11.2% | +2.2% | -16.6% | OK | 800 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
-| Crippling Headshot | T4 wea | Escalating Resilience + Colossus (+Stalker) | -10.3% | Sus:-9.8% | +22.6% | -24.0% | +4.8k W | 800 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
-| Silencer | T4 wea | Escalating Resilience + Colossus (+Stalker) | -12.0% | Spi:-10.4% | +7.6% | -22.3% | +4.8k W | 800 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
-| Focus Lens | T4 spi | Cold Front + Colossus | -12.5% | Spi:-14.1% | +8.7% | -22.7% | OK | 1200 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
-| Phantom Strike | T4 vit | Cold Front + Colossus | -13.0% | binary | -1.5% | -21.7% | OK | 1200 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
-| Ethereal Shift | T4 spi | Cold Front + Colossus | -17.2% | binary | -7.0% | -24.3% | OK | 1200 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
-| Refresher | T4 spi | Cold Front + Colossus | -17.2% | binary | -7.0% | -24.3% | OK | 1200 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
-| Cursed Relic | T4 spi | Cold Front + Colossus | -18.5% | binary | -12.0% | -24.3% | OK | 1200 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
+| **Spellbreaker** | T4 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +0.41% (11.7%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
+| Healbane | T2 vit | Compress Cooldown | -2.1% | Sus:-1.2% | +1.7% | +0.8% | OK | 0 | +0.58% (29.0%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Scourge | T4 spi | Colossus + Extended Magazine | -2.5% | Spi:-0.7% | +24.2% | -10.8% | OK | 800 | +1.72% (10.1%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
+| Unstoppable | T4 vit | Spellbreaker | -2.9% | binary | +2.2% | -10.8% | OK | 0 | -2.36% (7.9%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
+| Return Fire | T2 vit | Compress Cooldown | -3.6% | Gun:-2.5% | -2.5% | +3.7% | OK | 0 | -5.04% (2.8%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Witchmail | T4 vit | Colossus + Extended Magazine | -4.3% | Spi:+0.4% | -0.4% | -10.1% | OK | 800 | +0.44% (5.2%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
+| Slowing Hex | T2 spi | Compress Cooldown | -4.9% | binary | -1.1% | +0.0% | OK | 0 | -0.09% (39.3%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Dispel Magic | T3 vit | Battle Vest + Compress Cooldown | -5.9% | binary | -3.5% | -0.1% | OK | 0 | +1.57% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Plated Armor | T4 vit | Colossus + Extended Magazine | -5.9% | Gun:+0.4% | -8.5% | -2.2% | OK | 800 | +0.77% (16.5%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
+| Superior Duration | T3 spi | Battle Vest + Compress Cooldown | -6.0% | binary | +1.6% | -4.9% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Warp Stone | T3 vit | Battle Vest + Compress Cooldown | -6.5% | Gun:-6.9% | -4.4% | +0.6% | OK | 0 | -1.73% (8.8%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Stamina Mastery | T3 vit | Battle Vest + Compress Cooldown | -6.8% | binary | -4.1% | -6.3% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Debuff Reducer | T2 vit | Spellbreaker (+Stalker) | -7.0% | binary | +9.5% | -18.1% | OK | 0 | -0.73% (17.9%) | Cheap passive 25% status/CC resistance |
+| Divine Barrier | T4 vit | Colossus + Extended Magazine | -7.4% | binary | -7.0% | -12.1% | OK | 800 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
+| Indomitable | T4 vit | Colossus + Extended Magazine | -7.4% | binary | -7.2% | -8.5% | OK | 800 | -0.24% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
+| Majestic Leap | T3 vit | Battle Vest + Compress Cooldown | -7.6% | binary | -4.3% | -3.3% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Decay | T3 spi | Colossus (+Stalker) | -7.6% | Sus:-7.5% | +19.0% | -19.6% | OK | 400 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Toxic Bullets | T3 wea | Battle Vest + Compress Cooldown | -7.7% | Sus:-7.3% | +8.0% | -10.4% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Transcendent Cooldown | T4 spi | Colossus + Extended Magazine + upg:Compress Cooldown (+Stalker) | -8.0% | binary | +8.6% | -18.0% | OK | 800 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
+| Counterspell | T3 vit | Battle Vest + Compress Cooldown | -8.5% | Spi:-6.1% | -3.0% | -6.8% | OK | 0 | -4.51% (12.2%) | Skill-check parry cleanse |
+| Metal Skin | T3 vit | Battle Vest + Compress Cooldown | -8.6% | Gun:-7.0% | -8.6% | +9.0% | OK | 0 | -5.25% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Crippling Headshot | T4 wea | Colossus + Extended Magazine | -8.9% | Sus:-8.4% | +19.1% | -19.8% | +4.8k W | 800 | +0.02% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
+| Knockdown | T3 spi | Colossus (+Stalker) | -8.9% | binary | +6.9% | -19.6% | OK | 400 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Inhibitor | T4 vit | Colossus + Extended Magazine | -9.2% | Gun:-8.7% | -4.1% | -12.1% | OK | 800 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
+| Phantom Strike | T4 vit | Colossus + Extended Magazine | -10.9% | binary | +2.6% | -19.1% | OK | 800 | -0.78% (5.8%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
+| Focus Lens | T4 spi | Colossus + Extended Magazine | -11.6% | Spi:-11.6% | +9.5% | -20.8% | OK | 800 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
+| Silencer | T4 wea | Colossus + Extended Magazine | -11.9% | Spi:-10.8% | +2.8% | -18.6% | +4.8k W | 800 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
+| Ethereal Shift | T4 spi | Colossus + Extended Magazine | -15.9% | binary | -6.3% | -21.8% | OK | 800 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
+| Refresher | T4 spi | Colossus + Extended Magazine | -15.9% | binary | -6.3% | -21.8% | OK | 800 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
+| Cursed Relic | T4 spi | Colossus + Extended Magazine | -17.2% | binary | -11.2% | -21.8% | OK | 800 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
