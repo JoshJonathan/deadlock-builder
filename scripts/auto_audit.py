@@ -49,6 +49,10 @@ HARD RULES (enforced by automated checks):
    - `"game_truth_fix"`: objective game-data/rule bug with zero new heuristic weights (include exact verification in `verification_evidence`).
    - `"solver_integrity"`: search, optimization, or out-of-support exploit fix with no combat-model speculation (include before/after solver evidence).
    - `"modeling_assumption"`: any new or modified modeling assumption, constant, or structure (requires strong paired Train OOF improvement).
+
+REPO & RUNTIME NOTES (to avoid wasted time):
+- Core files: `src/items_v4.py`, `src/heroes/billy.py`, `src/solver.py`, `data/assets/items.json`, `data/assets/heroes.json`, `data/v7_train_calibration.json`, `data/billy_decision_dossier.md`.
+- `python src/eval_train_gate.py` takes ~9s. `python src/solver.py` takes ~3.5-4.5m: skip running full `src/solver.py` during your turn unless you need updated trajectory numbers for your evidence (if you do run it after your final code edit, the harness will detect the fresh dossier and skip running it a second time).
 """
 
 LOG_RULE_ON = (
@@ -444,11 +448,28 @@ def main() -> None:
             solver_note = ""
             cand_gimmicks = base_gimmicks
             if metric_ok:
-                print(f"[Iter {i}] {effective_tier} gate passed ({delta:+.4f}, {paired_tag}). Running solver.py (~3.5m)...")
-                sp = run([sys.executable, "src/solver.py"])
-                if sp.returncode != 0:
+                latest_code_mtime = max(
+                    (Path(f).stat().st_mtime for f in all_changed if Path(f).exists() and Path(f).resolve() != DOSSIER_PATH.resolve()),
+                    default=0.0,
+                )
+                dossier_fresh = (
+                    latest_code_mtime > 0.0
+                    and DOSSIER_PATH.exists()
+                    and DOSSIER_PATH.stat().st_mtime > latest_code_mtime + 1.0
+                    and "## 5." in DOSSIER_PATH.read_text(encoding="utf-8", errors="ignore")
+                )
+                if dossier_fresh:
+                    print(f"[Iter {i}] {effective_tier} gate passed ({delta:+.4f}, {paired_tag}). Reusing fresh dossier (skipped redundant solver.py run).")
+                    sp_rc = 0
+                    sp_err = ""
+                else:
+                    print(f"[Iter {i}] {effective_tier} gate passed ({delta:+.4f}, {paired_tag}). Running solver.py (~3.5m)...")
+                    sp = run([sys.executable, "src/solver.py"])
+                    sp_rc = sp.returncode
+                    sp_err = (sp.stderr or sp.stdout)[-200:]
+                if sp_rc != 0:
                     solver_ok = False
-                    solver_note = f" | solver.py FAILED: {(sp.stderr or sp.stdout)[-200:]}"
+                    solver_note = f" | solver.py FAILED: {sp_err}"
                 else:
                     cand_gimmicks = inspect_core_gimmicks(train_pick_rates)
                     new_g = sorted(set(cand_gimmicks) - set(base_gimmicks))
