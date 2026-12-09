@@ -1827,6 +1827,140 @@ def beam_search_trajectory(
                             improved_sweep = True
                         else:
                             break
+
+                # Phase B: Coupled multi-checkpoint lifespan swaps (breaks cross-checkpoint frozen-item lock-in)
+                for _span_step in range(2):
+                    span_screened: list[tuple[float, int, int, dict[int, list[ShopItem]], list[tuple[int, int, int]]]] = []
+                    seen_span_keys: set[tuple[int, int, int, int]] = set()
+                    for i_sp in range(k_cps - 1):
+                        cp_i = checkpoints[i_sp]
+                        prev_it_sp = cur_path[i_sp - 1][1] if i_sp > 0 else None
+                        prev_loss_sp = cur_path[i_sp - 1][3] if i_sp > 0 else 0
+                        prev_cstage_sp = cur_path[i_sp - 1][5] if i_sp > 0 else 0
+                        prev_ids_sp = {x.id for x in (prev_it_sp or ())}
+
+                        elig_sp: list[ShopItem] = []
+                        for it in pool:
+                            if it.cost > cp_i.budget + 1200:
+                                continue
+                            if cp_i.budget <= 4800 and it.tier > 2:
+                                continue
+                            if cp_i.budget <= 14400 and it.tier > 3:
+                                continue
+                            if cp_i.budget >= 25600 and it.tier == 1 and it.id not in prev_ids_sp:
+                                continue
+                            if cp_i.budget >= 25600 and it.name == "Trophy Collector" and it.id not in prev_ids_sp:
+                                continue
+                            if cp_i.budget >= 51200 and it.tier <= 2 and it.id not in prev_ids_sp:
+                                continue
+                            elig_sp.append(it)
+
+                        for old_it in cur_path[i_sp][1]:
+                            max_end = i_sp
+                            while max_end + 1 < k_cps and any(x.id == old_it.id for x in cur_path[max_end + 1][1]):
+                                max_end += 1
+                            if max_end == i_sp:
+                                continue
+                            for end_j in range(i_sp + 1, max_end + 1):
+                                for cand in elig_sp:
+                                    if cand.id == old_it.id or cand.cost > old_it.cost + 1600:
+                                        continue
+                                    sk = (i_sp, end_j, old_it.id, cand.id)
+                                    if sk in seen_span_keys:
+                                        continue
+                                    seen_span_keys.add(sk)
+                                    cs = all_component_classes(cand)
+                                    trial_map: dict[int, list[ShopItem]] = {}
+                                    ok_span = True
+                                    for k_j in range(i_sp, end_j + 1):
+                                        bk = cur_path[k_j][1]
+                                        if any(x.id == cand.id for x in bk):
+                                            ok_span = False
+                                            break
+                                        nbk = [x for x in bk if x.id != old_it.id and x.class_name not in cs] + [cand]
+                                        if (
+                                            not nbk
+                                            or len(nbk) > checkpoints[k_j].max_slots
+                                            or sum(1 for x in nbk if x.is_active) > 4
+                                            or len({x.id for x in nbk}) != len(nbk)
+                                            or has_redundant_component(nbk)
+                                        ):
+                                            ok_span = False
+                                            break
+                                        trial_map[k_j] = nbk
+                                    if not ok_span:
+                                        continue
+
+                                    cstates_sp: list[tuple[int, int, int]] = []
+                                    p_b = prev_it_sp
+                                    p_l = prev_loss_sp
+                                    p_st = prev_cstage_sp
+                                    for j in range(i_sp, k_cps):
+                                        b_j = trial_map.get(j, cur_path[j][1])
+                                        cp_j = checkpoints[j]
+                                        owns_c = any(x.id == cultist_id for x in b_j)
+                                        d_j, st_j = cultist_budget_dividend(cp_j.name, owns_c, p_st)
+                                        l_j = p_l + compute_sell_loss(p_b, b_j)
+                                        if sum(x.cost for x in b_j) + l_j > cp_j.budget + d_j:
+                                            ok_span = False
+                                            break
+                                        cstates_sp.append((l_j, d_j, st_j))
+                                        p_b, p_l, p_st = b_j, l_j, st_j
+                                    if not ok_span:
+                                        continue
+
+                                    w_num = 0.0
+                                    w_den = 0.0
+                                    for k_j in range(i_sp, end_j + 1):
+                                        wk = cp_weight[checkpoints[k_j].name]
+                                        d_k = cstates_sp[k_j - i_sp][1]
+                                        m_k = _eval_cp_metrics(k_j, trial_map[k_j], d_k)
+                                        w_num += wk * (m_k.objective_score / max(cur_path[k_j][2].objective_score, 1e-6))
+                                        w_den += wk
+                                    after_idx = min(k_cps - 1, end_j + 1)
+                                    loss_delta = cstates_sp[after_idx - i_sp][0] - cur_path[after_idx][3]
+                                    proxy = (w_num / max(w_den, 1e-6)) * (
+                                        1.0 - 0.55 * (loss_delta / max(checkpoints[end_j].budget, 1))
+                                    )
+                                    span_screened.append((proxy, i_sp, end_j, trial_map, cstates_sp))
+
+                    span_screened.sort(key=lambda x: x[0], reverse=True)
+                    best_span: tuple[float, int, dict[int, list[ShopItem]], list[tuple[int, int, int]], list[float]] | None = None
+                    for _, i_sp, end_j, trial_map, cstates_sp in span_screened[:24]:
+                        new_ps = list(phase_scores)
+                        prev_it_sp = cur_path[i_sp - 1][1] if i_sp > 0 else None
+                        prev_loss_sp = cur_path[i_sp - 1][3] if i_sp > 0 else 0
+                        prev_div_sp = cur_path[i_sp - 1][4] if i_sp > 0 else 0
+                        for off, (l_j, d_j, _) in enumerate(cstates_sp):
+                            j = i_sp + off
+                            p_it_j = prev_it_sp if j == i_sp else trial_map.get(j - 1, cur_path[j - 1][1])
+                            p_lo_j = prev_loss_sp if j == i_sp else cstates_sp[off - 1][0]
+                            p_dv_j = prev_div_sp if j == i_sp else cstates_sp[off - 1][1]
+                            if (
+                                j <= end_j + 1
+                                or l_j != cur_path[j][3]
+                                or d_j != cur_path[j][4]
+                                or p_lo_j != cur_path[j - 1][3]
+                                or p_dv_j != cur_path[j - 1][4]
+                            ):
+                                b_j = trial_map.get(j, cur_path[j][1])
+                                new_ps[j] = _eval_phase(j, p_it_j, b_j, p_lo_j, p_dv_j, l_j, d_j)
+                        cand_tot = sum(new_ps)
+                        if cand_tot > cur_tot + 1e-6 and (best_span is None or cand_tot > best_span[0] + 1e-6):
+                            best_span = (cand_tot, i_sp, trial_map, cstates_sp, new_ps)
+
+                    if best_span is not None:
+                        new_tot, i_sp, best_tmap, best_cstates, best_ps = best_span
+                        for off, (l_j, d_j, st_j) in enumerate(best_cstates):
+                            j = i_sp + off
+                            b_j = best_tmap.get(j, cur_path[j][1])
+                            m_j = _eval_cp_metrics(j, b_j, d_j) if (j in best_tmap or d_j != cur_path[j][4]) else cur_path[j][2]
+                            cur_path[j] = (checkpoints[j], b_j, m_j, l_j, d_j, st_j)
+                        phase_scores = best_ps
+                        cur_tot = new_tot
+                        improved_sweep = True
+                    else:
+                        break
                 if not improved_sweep:
                     break
             _PROF["polish_s"] += time.perf_counter() - _t_tp
@@ -2175,12 +2309,11 @@ def analyze_utility_swaps(
     base_div, _ = cultist_budget_dividend(cp.name, any(x.name == "Cultist Sacrifice" for x in base_build), prev_cultist_stage)
     base_loss = prior_cum_loss + compute_sell_loss(prev_build, base_build)
     base_bank = max(0, (cp.budget + base_div) - (base_cost + base_loss))
-    # Preserve intentional multi-thousand-soul T4 savings bank so swaps compare equal spent gold (apples-to-apples)
-    bank_reserve = base_bank if base_bank >= 1600 else 0
     base_names = {x.name for x in base_build}
     base_m = model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, ability_levels=ability_levels)
-    base_unspent_div = min(base_div, max(0, (cp.budget + base_div) - (base_cost + base_loss)))
-    base_tempo_mult = compute_save_float_factor(prev_build, base_build, cp) * (1.0 + 0.55 * (base_unspent_div / max(cp.budget, 1)))
+    # Unified cash-bank carry (0.55x unspent-bank carry matching solver's div_carry) so T1-T3 swaps
+    # preserve base_bank exactly while T4 swaps can spend an intentional >=1,600g T4 bank at fair opportunity cost.
+    base_tempo_mult = compute_save_float_factor(prev_build, base_build, cp) * (1.0 + 0.55 * (base_bank / max(cp.budget, 1)))
     base_eff = base_m.objective_score * base_tempo_mult
     base_bp = {
         "W": _bp_tier(base_st["spend_weapon"]),
@@ -2231,6 +2364,8 @@ def analyze_utility_swaps(
             continue
 
         best_swap: dict[str, Any] | None = None
+        # T1-T3 swaps preserve base_bank (cannot steal banked cash for free); T4 swaps may spend an intentional >=1,600g T4 bank
+        eff_bank_reserve = 0 if (u.tier == 4 and base_bank >= 1600) else base_bank
         comp_set = set(all_component_classes(u))
         cand_drop_sets: list[tuple[ShopItem, ...]] = [()]
         cand_drop_sets.extend((x,) for x in base_build)
@@ -2272,7 +2407,7 @@ def analyze_utility_swaps(
                 for x in base_trial:
                     bt_comps.update(all_component_classes(x))
                 bt_cost = sum(x.cost for x in base_trial)
-                max_rem = (cp.budget + 1200 - bank_reserve) - bt_cost
+                max_rem = (cp.budget + 1200 - eff_bank_reserve) - bt_cost
                 single_change_cap = (drops[0].cost - u.cost) if (n_drops == 1 and drops[0].cost > u.cost) else 0
                 for fl in fillers:
                     # Only allow (a) retaining a prev_build ancestor component of a dropped upgrade, OR
@@ -2299,12 +2434,13 @@ def analyze_utility_swaps(
                 t_div, _ = cultist_budget_dividend(cp.name, owns_cult, prev_cultist_stage)
                 trial_loss = prior_cum_loss + compute_sell_loss(prev_build, trial)
                 trial_st, trial_cost, _ = aggregate_build_stats(trial)
-                if trial_cost + trial_loss > (cp.budget + t_div) - bank_reserve:
+                if trial_cost + trial_loss > (cp.budget + t_div) - eff_bank_reserve:
                     continue
 
                 trial_names = {x.name for x in trial}
-                t_unspent_div = min(t_div, max(0, (cp.budget + t_div) - (trial_cost + trial_loss)))
-                t_tempo_mult = compute_save_float_factor(prev_build, trial, cp) * (1.0 + 0.55 * (t_unspent_div / max(cp.budget, 1)))
+                t_raw_bank = max(0, (cp.budget + t_div) - (trial_cost + trial_loss))
+                t_credited_bank = min(t_raw_bank, max(base_bank, t_div))
+                t_tempo_mult = compute_save_float_factor(prev_build, trial, cp) * (1.0 + 0.55 * (t_credited_bank / max(cp.budget, 1)))
 
                 # Optimize trigger-keyed counters directly on their trigger-lobby objective (fixes neutral-objective mismatch)
                 trig_delta_pct: float | None = None
@@ -2430,31 +2566,48 @@ def main() -> None:
     print(f"A. BENCHMARKING REAL PHANTOM+ META CLUSTERS ({mode_tag})")
     print("=" * 98)
     meta_paths: dict[str, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]] = {}
-    for bname in META_BENCHMARKS:
-        meta_paths[bname] = []
-    for cp_idx, cp in enumerate(checkpoints[:4]):
-        print(f"\n--- Checkpoint: {cp.name} (Budget={cp.budget:,}, EnemyBRes={cp.enemy_bullet_resist:.1%}, EnemySRes={cp.enemy_spirit_resist:.1%}, InShred={cp.enemy_bullet_shred:.1%}/{cp.enemy_spirit_shred:.1%}) ---")
-        lines.append(f"\n### Checkpoint: `{cp.name}` (Base Budget: {cp.budget:,} souls, max {cp.max_slots} slots)")
-        for bname, cp_map in META_BENCHMARKS.items():
+    meta_ab_steps: dict[str, list[tuple[str, int, int, int]]] = {}
+    meta_ab_lvls: dict[str, dict[str, tuple[int, int, int, int]]] = {}
+    for bname, cp_map in META_BENCHMARKS.items():
+        raw_path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] = []
+        for cp in checkpoints[:4]:
             b_items = [shop_by_name[n] for n in cp_map[cp.name] if n in shop_by_name]
-            st, _, _ = aggregate_build_stats(b_items)
             cdiv = 0
             if "Cultist Sacrifice" in cp_map.get("mid_14.4k", []):
                 p_st = 0 if cp.name == "mid_14.4k" else (1 if cp.name == "late_25.6k" else 2)
                 cdiv, _ = cultist_budget_dividend(cp.name, "Cultist Sacrifice" in cp_map[cp.name], p_st)
-            prev_m_items = meta_paths[bname][-1][1] if meta_paths[bname] else None
-            prev_m_loss = meta_paths[bname][-1][3] if meta_paths[bname] else 0
+            prev_m_items = raw_path[-1][1] if raw_path else None
+            prev_m_loss = raw_path[-1][3] if raw_path else 0
             m_loss = prev_m_loss + compute_sell_loss(prev_m_items, b_items)
-            m = model.evaluate_build(st, {x.name for x in b_items}, cp, "bashdown_tempo", total_souls=cp.budget + cdiv)
-            meta_paths[bname].append((cp, b_items, m, m_loss, cdiv, 0))
+            raw_path.append((cp, b_items, BuildMetrics(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), m_loss, cdiv, 0))
+        m_steps, m_lvls, _ = optimize_ability_order(model, raw_path, "bashdown_tempo", checkpoints=checkpoints[:4])
+        meta_ab_steps[bname] = m_steps
+        meta_ab_lvls[bname] = m_lvls
+        eval_path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] = []
+        for cp, b_items, _, m_loss, cdiv, cstage in raw_path:
+            st, _, _ = aggregate_build_stats(b_items)
+            m = model.evaluate_build(
+                st, {x.name for x in b_items}, cp, "bashdown_tempo",
+                total_souls=cp.budget + cdiv, ability_levels=m_lvls[cp.name],
+            )
+            eval_path.append((cp, b_items, m, m_loss, cdiv, cstage))
+        meta_paths[bname] = eval_path
+
+    for cp_idx, cp in enumerate(checkpoints[:4]):
+        print(f"\n--- Checkpoint: {cp.name} (Budget={cp.budget:,}, EnemyBRes={cp.enemy_bullet_resist:.1%}, EnemySRes={cp.enemy_spirit_resist:.1%}, InShred={cp.enemy_bullet_shred:.1%}/{cp.enemy_spirit_shred:.1%}) ---")
+        lines.append(f"\n### Checkpoint: `{cp.name}` (Base Budget: {cp.budget:,} souls, max {cp.max_slots} slots)")
+        for bname in META_BENCHMARKS:
+            _, b_items, m, _, cdiv, _ = meta_paths[bname][cp_idx]
             out = f"[META {bname}] " + format_build_line(b_items, m, 0, cdiv)
             print(out)
             lines.append(f"- **{bname} (`bashdown_tempo`):** {format_build_line(b_items, m, 0, cdiv)}")
 
     meta_curves: dict[str, list[dict[str, Any]]] = {}
-    lines.append("\n### Continuous Progression Curves (`0 -> 38.4k`, Component-Stepped Buy Order)")
+    lines.append("\n### Continuous Progression Curves (`0 -> 38.4k`, Component-Stepped Buy Order, Optimal AP)")
     for bname, mpath in meta_paths.items():
-        mcurves = evaluate_path_continuous_curves(model, mpath, checkpoints[:4], "bashdown_tempo")
+        mcurves = evaluate_path_continuous_curves(
+            model, mpath, checkpoints[:4], "bashdown_tempo", ability_steps=meta_ab_steps[bname]
+        )
         meta_curves[bname] = mcurves
         w_sum = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
         w_curve = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum
