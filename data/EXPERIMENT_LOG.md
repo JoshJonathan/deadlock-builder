@@ -202,3 +202,6 @@
    - High-sustain draft-branch scoping did not even select an anti-heal item at mid_14.4k or late_25.6k, confirming Section 5's trigger-keyed Healbane/Decay swaps already cover enemy-sustain adaptation cleanly without adding another full-game branch.
 
 All repository files remain untouched at the clean v7.9 + Iter-1 baseline (+0.0477 Train 5-fold OOF mean_pcorr).
+
+### Run `20261209_1350` (branch `auto-audit/20261209_1350`, initial tag `ckpt/20261209_1350_00_initial`, focus=`full`, log_anchor=`False`)
+- Baseline: `mean_pcorr=+0.0477 | 15m=+0.0407 22m=+0.0429 30m=+0.0663 cross_14.4k=+0.0464 cross_25.6k=+0.0421 | 6.5s`
