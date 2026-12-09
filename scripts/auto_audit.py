@@ -35,7 +35,7 @@ AGY_BIN = shutil.which("agy") or "agy"
 
 # Patterns that indicate invented heuristic / utility weights (disallowed under Tier-1 game_truth_fix)
 TIER1_FORBIDDEN_HEURISTIC_RE = re.compile(
-    r"(control_proc_util|cc_resist_util|utility_penalty|move_silence|enemy_disarm_sources|"
+    r"([a-z0-9_]+_util\b|engage_utility|utility_penalty|move_silence|enemy_disarm_sources|"
     r"enemy_silence_sources|econ_bonus|w_dps|w_ehp|w_burst|w_sust|focus_sat_exp)"
 )
 
@@ -143,7 +143,7 @@ def inspect_core_gimmicks(pick_rates: dict[str, float]) -> list[str]:
             continue
         if cur_arch not in ("bashdown_tempo", "chain_gang_initiator"):
             continue
-        if "Traj #1:" in line:
+        if "Traj #1" in line and "Score=" in line:
             in_traj1 = True
             continue
         if "Traj #2" in line or line.startswith("## "):

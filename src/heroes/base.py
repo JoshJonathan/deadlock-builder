@@ -84,5 +84,6 @@ class HeroCombatModel(ABC):
         total_souls: float | None = None,
         lobby_override: str | None = None,
         hps_override: float | None = None,
+        ability_levels: tuple[int, int, int, int] | None = None,
     ) -> BuildMetrics:
         """Score an aggregate stat vector across the 6v6 Encounter x Lobby matrix."""

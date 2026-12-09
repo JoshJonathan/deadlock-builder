@@ -147,6 +147,7 @@ class BillyCombatModel(HeroCombatModel):
         self.bash_cd_t1 = _ab_upg(bash, 1, "AbilityCooldown", False, -10.0)
         self.bash_charges_base = _ab_prop(bash, "AbilityCharges", 1.0)[0]
         self.bash_charges_t2 = _ab_upg(bash, 2, "AbilityCharges", False, 1.0)
+        self.bash_range_t2 = _ab_upg(bash, 2, "AbilityCastRange", False, 2.0)
         self.bash_between_base = _ab_prop(bash, "AbilityCooldownBetweenCharge", 8.0)[0]
         self.bash_between_t3 = _ab_upg(bash, 3, "AbilityCooldownBetweenCharge", False, -3.0)
         self.bash_anim_lock = _ab_prop(bash, "AbilityChannelTime", 0.3)[0] + _ab_prop(bash, "AbilityPostCastDuration", 0.3)[0]
@@ -162,6 +163,7 @@ class BillyCombatModel(HeroCombatModel):
         self.ram_dmg_base, self.ram_dmg_sp = _ab_prop(ram, "Damage", 40.0)
         self.ram_wd_t1 = _ab_upg(ram, 1, "WeaponDamageBurst", False, 25.0) / 100.0
         self.ram_wd_dur_t1 = _ab_upg(ram, 1, "WeaponDamageBurstDuration", False, 5.0)
+        self.ram_dur_t2 = _ab_upg(ram, 2, "AbilityDuration", False, 0.4)
         self.ram_hp_t3 = _ab_upg(ram, 3, "MaxHealthBuffPct", False, 15.0) / 100.0
 
         # Chain Gang
@@ -174,6 +176,7 @@ class BillyCombatModel(HeroCombatModel):
         self.ult_dmg_base, self.ult_dmg_sp = _ab_prop(cg, "Damage", 120.0)
         self.ult_dps_base, self.ult_dps_sp = _ab_prop(cg, "DPS", 45.0)
         self.ult_res_t1 = _ab_upg(cg, 1, "BulletResist", False, 40.0) / 100.0
+        self.ult_unstop_t3 = _ab_upg(cg, 3, "UnstoppablePerHero", False, 1.3)
 
     def evaluate_build(
         self,
@@ -185,6 +188,7 @@ class BillyCombatModel(HeroCombatModel):
         lobby_override: str | None = None,
         hps_override: float | None = None,
         skill_order: str | None = None,
+        ability_levels: tuple[int, int, int, int] | None = None,
     ) -> BuildMetrics:
         if archetype not in ARCHETYPE_ENCOUNTER_MIX:
             raise ValueError(f"Unknown Billy archetype: {archetype}")
@@ -216,46 +220,57 @@ class BillyCombatModel(HeroCombatModel):
         def smooth_t(thr: float, hw: float = 1.5) -> float:
             return max(0.0, min(1.0, (ap_f - (thr - hw)) / (2.0 * hw)))
 
-        eff_order = skill_order or ("chain_gang_first" if archetype == "chain_gang_initiator" else "bashdown_first")
-        if eff_order == "chain_gang_first":
-            # Blasted T3 (9) -> CG T1 (10) -> CG T2 -40s CD (12) -> CG T3 (17) -> Bashdown T3 (25) -> Ram T3 (31)
-            ram_t1 = ap >= 1
-            blasted_t1 = ap >= 2
-            blasted_t2 = ap >= 4
-            blasted_t3 = ap >= 9
-            cg_t1 = ap >= 10
-            cg_t2 = ap >= 12
-            cg_t3_f = smooth_t(17.5)
-            bash_t1 = ap >= 18
-            bash_t2 = ap >= 20
-            bash_t3_f = smooth_t(25.0)
-            ram_t3_f = smooth_t(31.0)
-        elif eff_order == "blasted_first":
-            # Legacy Blasted T3 (9) -> CG T1 (10) -> Bashdown T3 (18) -> CG T2 (20) -> Ram T3 (25) -> CG T3 (29)
-            ram_t1 = ap >= 1
-            blasted_t1 = ap >= 2
-            blasted_t2 = ap >= 4
-            blasted_t3 = ap >= 9
-            cg_t1 = ap >= 10
-            bash_t1 = ap >= 11
-            bash_t2 = ap >= 13
-            bash_t3_f = smooth_t(18.0)
-            cg_t2 = ap >= 20
-            ram_t3_f = smooth_t(25.0)
-            cg_t3_f = smooth_t(29.0)
+        if ability_levels is not None:
+            # Explicit discrete upgrade state: (bash_lvl, blasted_lvl, ram_lvl, cg_lvl) in {0..3}^4
+            b_lvl, bl_lvl, r_lvl, cg_lvl = ability_levels
+            bash_t1, bash_t2, bash_t3_f = (b_lvl >= 1), (b_lvl >= 2), (1.0 if b_lvl >= 3 else 0.0)
+            blasted_t1, blasted_t2, blasted_t3 = (bl_lvl >= 1), (bl_lvl >= 2), (bl_lvl >= 3)
+            ram_t1, ram_t2, ram_t3_f = (r_lvl >= 1), (r_lvl >= 2), (1.0 if r_lvl >= 3 else 0.0)
+            cg_t1, cg_t2, cg_t3_f = (cg_lvl >= 1), (cg_lvl >= 2), (1.0 if cg_lvl >= 3 else 0.0)
         else:
-            # Live Eternus/Phantom Patch 5044 default (Train n=5,048): Bashdown T3 -> Blasted T3 & Rising Ram T3 (87.3% Eternus owned by 25.6k) -> Chain Gang T3 last (3.6% @ 25.6k)
-            ram_t1 = ap >= 1
-            blasted_t1 = ap >= 2
-            bash_t1 = ap >= 3
-            bash_t2 = ap >= 5
-            bash_t3_f = smooth_t(10.0)
-            cg_t1 = ap >= 11
-            blasted_t2 = ap >= 13
-            blasted_t3 = ap >= 18
-            cg_t2 = ap >= 20
-            ram_t3_f = smooth_t(21.5, 2.0)
-            cg_t3_f = smooth_t(28.5)
+            eff_order = skill_order or ("chain_gang_first" if archetype == "chain_gang_initiator" else "bashdown_first")
+            if eff_order == "chain_gang_first":
+                # Blasted T3 (9) -> CG T1 (10) -> CG T2 -40s CD (12) -> CG T3 (17) -> Bashdown T3 (25) -> Ram T3 (31)
+                ram_t1 = ap >= 1
+                blasted_t1 = ap >= 2
+                blasted_t2 = ap >= 4
+                blasted_t3 = ap >= 9
+                cg_t1 = ap >= 10
+                cg_t2 = ap >= 12
+                cg_t3_f = smooth_t(17.5)
+                bash_t1 = ap >= 18
+                bash_t2 = ap >= 20
+                bash_t3_f = smooth_t(25.0)
+                ram_t2 = ap >= 27
+                ram_t3_f = smooth_t(31.0)
+            elif eff_order == "blasted_first":
+                # Legacy Blasted T3 (9) -> CG T1 (10) -> Bashdown T3 (18) -> CG T2 (20) -> Ram T3 (25) -> CG T3 (29)
+                ram_t1 = ap >= 1
+                blasted_t1 = ap >= 2
+                blasted_t2 = ap >= 4
+                blasted_t3 = ap >= 9
+                cg_t1 = ap >= 10
+                bash_t1 = ap >= 11
+                bash_t2 = ap >= 13
+                bash_t3_f = smooth_t(18.0)
+                cg_t2 = ap >= 20
+                ram_t2 = ap >= 22
+                ram_t3_f = smooth_t(25.0)
+                cg_t3_f = smooth_t(29.0)
+            else:
+                # Live Eternus/Phantom Patch 5044 default (Train n=5,048): Bashdown T3 -> Blasted T3 & Rising Ram T3 (87.3% Eternus owned by 25.6k) -> Chain Gang T3 last (3.6% @ 25.6k)
+                ram_t1 = ap >= 1
+                blasted_t1 = ap >= 2
+                bash_t1 = ap >= 3
+                bash_t2 = ap >= 5
+                bash_t3_f = smooth_t(10.0)
+                cg_t1 = ap >= 11
+                blasted_t2 = ap >= 13
+                blasted_t3 = ap >= 18
+                cg_t2 = ap >= 20
+                ram_t2 = ap >= 19
+                ram_t3_f = smooth_t(21.5, 2.0)
+                cg_t3_f = smooth_t(28.5)
         cg_t3 = cg_t3_f >= 0.5
         bash_t3 = bash_t3_f >= 0.5
         ram_t3 = ram_t3_f >= 0.5
@@ -360,8 +375,10 @@ class BillyCombatModel(HeroCombatModel):
 
         base_ult_r = self.ult_range_base + cg_t3_f * self.ult_range_t3
         eff_ult_r = base_ult_r * (1.0 + ult_range_pct)
-        # LoS-bounded sub-linear radius scaling (walls/pillars/dashes break quadratic r^2)
-        raw_radius_gain = min(0.95, (eff_ult_r / base_ult_r) ** 1.15 - 1.0)
+        # LoS-bounded sub-linear radius scaling: separate all-ability item range vs ult-only Chain Gang T3 +5m
+        raw_radius_gain = min(1.15, (eff_ult_r / self.ult_range_base) ** 1.15 - 1.0)
+        item_range_gain = min(0.95, (1.0 + ult_range_pct) ** 1.15 - 1.0)
+        cg_t3_range_gain = max(0.0, raw_radius_gain - item_range_gain)
 
         # Out-of-combat map rotation / farming speed: ONLY permanent move speed, sprint speed, and stamina
         # (never combat-only, low-HP, self-drain, or active-proc move speed buffs)
@@ -482,9 +499,19 @@ class BillyCombatModel(HeroCombatModel):
             has_indom = stats["indom_cc_cleanse"] > 0 or stats["indom_barrier"] > 0
             ind_trig = ((0.25 if enc.is_duel else (0.48 if enc.name == "skirmish_3v3" else 0.65)) * min(1.25, item_cdr_boost)) if has_indom else 0.0
 
-            if stats["low_hp_status_res"] > 0 or has_bt or has_indom:
+            # Chain Gang T3 grants UnstoppablePerHero (1.3s/hero) during Chain Gang teamfights
+            cg_t3_unstop = 0.0
+            if cg_t3_f > 0.0 and self.ult_unstop_t3 > 0.0:
+                est_pulls = min(2.8, enc.ult_pull_targets * (1.0 + 0.22 * raw_radius_gain))
+                base_ult_avail = min(1.0, 125.0 / max(60.0, self.ult_cd_base + (self.ult_cd_t2 if cg_t2 else 0.0)))
+                cg_t3_unstop = min(0.45, cg_t3_f * ult_phase_w * base_ult_avail * enc.ult_cast_prob * min(1.0, (self.ult_unstop_t3 * est_pulls) / 10.0))
+
+            if stats["low_hp_status_res"] > 0 or has_bt or has_indom or cg_t3_unstop > 0.0:
                 sr_sust_srcs = list(stats["status_resist_sources"])
                 sr_focus_srcs = list(stats["status_resist_sources"])
+                if cg_t3_unstop > 0.0:
+                    sr_sust_srcs.append(0.75 * cg_t3_unstop)
+                    sr_focus_srcs.append(cg_t3_unstop)
                 if stats["low_hp_status_res"] > 0:
                     sr_sust_srcs.append(low_hp_up_12 * stats["low_hp_status_res"])
                     sr_focus_srcs.append(low_hp_up_5 * stats["low_hp_status_res"])
@@ -547,7 +574,7 @@ class BillyCombatModel(HeroCombatModel):
             ram_sp = spirit_power + stats["imbued_ram_sp"]
 
             # Chain Gang T1 (+40% resists during 2.8s tether dive)
-            cg_t1_focus = (enc.ult_cast_prob * self.ult_res_t1) if cg_t1 else 0.0
+            cg_t1_focus = (enc.ult_cast_prob * self.ult_res_t1 * min(1.0, ult_phase_w / 0.35)) if cg_t1 else 0.0
             temp_b_f = [min(0.85, x * item_cdr_boost) for x in stats["temp_b_res_focus"]]
             temp_s_f = [min(0.85, x * item_cdr_boost) for x in stats["temp_s_res_focus"]]
             if cg_t1_focus > 0:
@@ -956,15 +983,20 @@ class BillyCombatModel(HeroCombatModel):
                 ehp_sustained = (hp_pool_s * ehp_mult_sust + eff_barrier * bar_mult_sust) * melee_res_bonus * (1.0 + 0.5 * stats["cheat_death_stall"])
 
                 # Engage utility (LoS-realistic Chain Gang radius scaled by 175s ult availability)
-                attach_area_gain = ult_phase_w * ult_avail * enc.ult_value_mult * raw_radius_gain
+                eff_radius_util = item_range_gain + (0.55 * enc.ult_cast_prob) * cg_t3_range_gain
+                attach_area_gain = ult_phase_w * ult_avail * enc.ult_value_mult * eff_radius_util
                 ult_cdr_util = ult_phase_w * enc.ult_value_mult * 0.75 * ((1.0 / ult_cdr_mult) - 1.0)
                 bash_cc_util = 0.24 * eff_bash_12s * (1.0 + 0.45 * (cleave_t - 1.0))
+                ram_t2_util = 0.08 * (self.ram_dur_t2 / 0.4) if ram_t2 else 0.0
+                bash_t2_util = 0.05 * (self.bash_range_t2 / 2.0) if bash_t2 else 0.0
                 engage_utility = max(
                     0.0,
                     1.30 * attach_area_gain
                     + ult_cdr_util
                     + los_hold_util
                     + bash_cc_util
+                    + ram_t2_util
+                    + bash_t2_util
                     + cc_resist_util
                     + stats["control_proc_util"]
                     - stats["utility_penalty"],

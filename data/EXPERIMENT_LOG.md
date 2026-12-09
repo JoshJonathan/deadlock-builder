@@ -64,3 +64,14 @@
 - **Source:** `data/audit_logs/20261208_1833_iter01_reverted.patch` (`src/items_v4.py` only; regenerated `data/billy_decision_dossier.md`).
 - **Result:** Train 5-fold OOF `mean_pcorr=+0.0456` (`-0.0002` noise vs `+0.0458`; `cross_25.6k +0.0005`, `15m`/`22m` Q4-Q1 lift improved).
 - **Change:** Removed four phantom breakpoints (`9,600 / 12,800 / 19,200 / 25,600`) and restored exact Patch 5044 Weapon/Vitality/Spirit investment tables (`800..28,800`), aligning all beam-search trajectories onto real shop capstones (`11,200 / 16,000 / 22,400 / 28,800`) and removing `Spirit Sap`, `Weighted Shots`, and `Focus Lens` from core.
+
+### v7.6 — Exact Joint (Ability Order, Item Trajectory) Optimization & 3-Tier Audit Harness
+- **Ability Physics (`src/heroes/billy.py`, `src/heroes/base.py`):**
+  - Wired missing Patch 5044 `.vdata` upgrades: `Rising Ram T2` (`AbilityDuration +0.4s`), `Bashdown T2` (`AbilityCastRange +2m`), and `Chain Gang T3` (`AbilityCastRange +5m` denominator fix separated from item range + `UnstoppablePerHero = 1.3s/hero` weighted by `ult_phase_w * base_ult_avail * enc.ult_cast_prob`).
+  - Scaled `cg_t1_focus` by `min(1.0, ult_phase_w / 0.35)` to stop `early_4.8k` 1-AP resist inflation while preserving `15m+` physics.
+- **Exact 256-State AP DAG Solver (`src/solver.py`):**
+  - Added `optimize_ability_order` (exact longest-path DP over `{0..3}^4` upgrade states modeling 1/2/5 AP saving cost + Level-8 `3,200g` / `4 AP` Ultimate unlock rule) coupled with 2-pass coordinate ascent in `solve_joint_trajectory`, plus 8-opener `early_4.8k` beam retention.
+  - Converged organically to `Bash T3 (10) -> Ram T3 (20) -> Blasted T3 (25) -> CG T3 (32)` on `bashdown_tempo`, `Bash T3 (10) -> CG T3 (20)` on `chain_gang_initiator`, and `Bash T3 (8)` rush on `close_range_duelist`.
+- **Validation Harness (`scripts/auto_audit.py`, `src/eval_train_gate.py`, `scripts/audit_schema.json`):**
+  - Upgraded to 3-tier gating (`game_truth_fix` / `solver_integrity` / `modeling_assumption`), paired 400-cluster account bootstrap `z(Δpcorr)` + fold consistency, broadened Tier-1 heuristic anti-smuggling check, and fixed `<1%`-pick gimmick guard for `(Skills[...])` headers.
+- **Train 5-Fold OOF:** `mean_pcorr=+0.0460` (`+0.0004` vs `v7.5`; `30m=+0.0594`, `Q4-Q1=+6.43%`, `z=+2.94`).
