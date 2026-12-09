@@ -698,6 +698,56 @@ def optimize_checkpoint(
     return diverse
 
 
+TRAJECTORY_CP_WEIGHTS: dict[str, float] = {
+    # Grounded in non-outcome Train match reach (100% / 99.6% / 91.4% / 43.5% / 8.5%)
+    # and time-in-phase (35.3% / 25.7% / 24.7% / 11.9% / 2.5%), replacing arbitrary 42% >=38.4k weighting.
+    "early_4.8k": 0.14,
+    "mid_14.4k": 0.27,
+    "late_25.6k": 0.34,
+    "end_38.4k": 0.20,
+    "ultra_51.2k": 0.05,
+}
+
+DRAFT_BRANCH_SPECS: list[tuple[str, str, str]] = [
+    ("bashdown_tempo", "spirit_skew", "Enemy draft >=4 heavy spirit threats / low gun scaling (24% Bullet / 76% Spirit)"),
+    ("bashdown_tempo", "gun_skew",    "Enemy draft >=4 gun/melee carries / low spirit burst (76% Bullet / 24% Spirit)"),
+]
+
+INVESTMENT_MAJOR_BREAKPOINTS: tuple[int, ...] = (4800, 8000, 11200, 16000, 22400, 28800)
+
+
+class _LobbyScopedModel:
+    """Zero-physics-change adapter that evaluates BillyCombatModel under a fixed draft lobby."""
+
+    def __init__(self, base_model: BillyCombatModel, lobby_override: str) -> None:
+        self.base_model = base_model
+        self.lobby_override = lobby_override
+        self.level_curve = base_model.level_curve
+        self.archetypes = base_model.archetypes
+
+    def evaluate_build(
+        self,
+        stats: dict[str, Any],
+        item_names: set[str],
+        cp: Checkpoint,
+        archetype: str,
+        total_souls: float | None = None,
+        lobby_override: str | None = None,
+        hps_override: float | None = None,
+        ability_levels: tuple[int, int, int, int] | None = None,
+    ) -> BuildMetrics:
+        return self.base_model.evaluate_build(
+            stats,
+            item_names,
+            cp,
+            archetype,
+            total_souls=total_souls,
+            lobby_override=(lobby_override if lobby_override is not None else self.lobby_override),
+            hps_override=hps_override,
+            ability_levels=ability_levels,
+        )
+
+
 def beam_search_trajectory(
     model: HeroCombatModel,
     pool: list[ShopItem],
@@ -711,7 +761,7 @@ def beam_search_trajectory(
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
 ]:
     """5-checkpoint backward-seeded beam search with upgrade-prefix retention & sell-loss stratification."""
-    cp_weight = {"early_4.8k": 0.10, "mid_14.4k": 0.20, "late_25.6k": 0.28, "end_38.4k": 0.28, "ultra_51.2k": 0.14}
+    cp_weight = TRAJECTORY_CP_WEIGHTS
     cp_eval_caches: dict[str, dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] = {
         cp.name: {} for cp in checkpoints
     }
@@ -928,13 +978,15 @@ def optimize_ability_order(
     """
     from items_v4 import boons_and_ap_at_souls
 
-    cp_weight = {"early_4.8k": 0.10, "mid_14.4k": 0.20, "late_25.6k": 0.28, "end_38.4k": 0.28, "ultra_51.2k": 0.14}
+    cp_weight = TRAJECTORY_CP_WEIGHTS
     all_states = [(b, bl, r, cg) for b in range(4) for bl in range(4) for r in range(4) for cg in range(4)]
 
     cp_aps: list[int] = []
+    cp_souls: list[float] = []
     norm_scores_by_cp: list[dict[tuple[int, int, int, int], float]] = []
     for cp, items, _, _, cdiv, _ in path:
         souls = float(cp.budget + cdiv)
+        cp_souls.append(souls)
         _, ap_i = boons_and_ap_at_souls(model.level_curve, souls)
         cp_aps.append(min(32, max(1, int(ap_i))))
         st_vec, _, _ = aggregate_build_stats(items)
@@ -948,25 +1000,36 @@ def optimize_ability_order(
                 best_sc = sc
         norm_scores_by_cp.append({s: sc / best_sc for s, sc in raw_sc.items()})
 
-    # Map each AP integer 1..32 to its owning checkpoint interval and distribute cp_weight cleanly
-    ap_to_cp: dict[int, int] = {}
-    cp_ap_buckets: list[list[int]] = [[] for _ in path]
-    for a in range(1, 33):
-        chosen = len(path) - 1
-        for idx, cap in enumerate(cp_aps):
-            if a <= cap:
-                chosen = idx
-                break
-        ap_to_cp[a] = chosen
-        cp_ap_buckets[chosen].append(a)
+    # Exact heroes.json level_curve soul threshold for each AP 1..32 -> linear soul-space interpolation
+    # between bounding checkpoints (eliminates right-endpoint phase shift & late-AP overweighting).
+    ap_soul_thr: dict[int, float] = {}
+    for req_g, _, cum_ap in model.level_curve:
+        if cum_ap > 0 and cum_ap not in ap_soul_thr:
+            ap_soul_thr[cum_ap] = float(req_g)
 
+    ap_interp: dict[int, list[tuple[int, float]]] = {}
     ap_w: dict[int, float] = {0: 0.0}
-    for idx, (cp, _, _, _, _, _) in enumerate(path):
-        bkt = cp_ap_buckets[idx]
-        if bkt:
-            per = cp_weight[cp.name] / len(bkt)
-            for a in bkt:
-                ap_w[a] = per
+    for a in range(1, 33):
+        s_a = ap_soul_thr.get(a, cp_souls[-1])
+        if s_a <= cp_souls[0]:
+            w_vec = [(0, 1.0)]
+        elif s_a >= cp_souls[-1]:
+            w_vec = [(len(path) - 1, 1.0)]
+        else:
+            w_vec = [(len(path) - 1, 1.0)]
+            for idx in range(len(path) - 1):
+                if cp_souls[idx] <= s_a <= cp_souls[idx + 1]:
+                    frac = (s_a - cp_souls[idx]) / max(1.0, cp_souls[idx + 1] - cp_souls[idx])
+                    w_vec = [(idx, 1.0 - frac), (idx + 1, frac)]
+                    break
+        ap_interp[a] = w_vec
+        s_next = ap_soul_thr.get(a + 1, s_a + 2600.0)
+        d_souls = max(400.0, s_next - s_a)
+        ap_w[a] = sum(wt * cp_weight[path[idx][0].name] for idx, wt in w_vec) * (d_souls / 1000.0)
+    tot_ap_w = sum(ap_w[a] for a in range(1, 33))
+    if tot_ap_w > 0.0:
+        for a in range(1, 33):
+            ap_w[a] /= tot_ap_w
 
     # Exact DAG longest-path DP ordered by cumulative AP cost 0..32
     states_by_ap = sorted(all_states, key=lambda s: sum(TIER_CUM_AP[x] for x in s))
@@ -991,9 +1054,11 @@ def optimize_ability_order(
             # Holding state `s` while saving AP across [c0, c1 - 1]
             edge_r = 0.0
             for a in range(max(1, c0), min(32, c1)):
-                edge_r += ap_w.get(a, 0.0) * norm_scores_by_cp[ap_to_cp[a]][s]
+                sc_a = sum(wt * norm_scores_by_cp[idx][s] for idx, wt in ap_interp[a])
+                edge_r += ap_w[a] * sc_a
             if c1 == 32:
-                edge_r += ap_w.get(32, 0.0) * norm_scores_by_cp[ap_to_cp[32]][ns]
+                sc_32 = sum(wt * norm_scores_by_cp[idx][ns] for idx, wt in ap_interp[32])
+                edge_r += ap_w[32] * sc_32
             cand_val = cur_val + edge_r
             if ns not in dp or cand_val > dp[ns] + 1e-12:
                 dp[ns] = cand_val
@@ -1085,8 +1150,9 @@ def solve_joint_trajectory(
     return best_path, alt_path, ab_steps2, levels_by_cp2, ap_by_cp2
 
 
-def _solve_archetype_worker(args: tuple[str, bool, int]) -> tuple[
+def _solve_archetype_worker(args: tuple[str, str | None, bool, int]) -> tuple[
     str,
+    str | None,
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
     list[tuple[str, int, int, int]],
@@ -1095,19 +1161,28 @@ def _solve_archetype_worker(args: tuple[str, bool, int]) -> tuple[
     dict[str, float | int],
     float,
 ]:
-    """Windows spawn-safe top-level worker for parallel joint ability+item beam search."""
-    arch, use_empirical_cal, beam_width = args
+    """Windows spawn-safe top-level worker for parallel joint ability+item beam search (core or draft-branch)."""
+    arch, lobby_override, use_empirical_cal, beam_width = args
     t0 = time.perf_counter()
     for _k in _PROF:
         _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
     shop_by_id, _, hero_json, kit_items = load_shop_and_hero(72)
     checkpoints = load_calibrated_checkpoints(use_empirical_cal=use_empirical_cal, include_ultra=True)
-    model = BillyCombatModel(hero_json, kit_items)
+    base_model = BillyCombatModel(hero_json, kit_items)
+    eff_model: Any = _LobbyScopedModel(base_model, lobby_override) if lobby_override else base_model
     pool = build_candidate_pool(shop_by_id)
     best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp = solve_joint_trajectory(
-        model, pool, checkpoints, arch, beam_width=beam_width
+        eff_model, pool, checkpoints, arch, beam_width=beam_width
     )
-    return arch, best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp, dict(_PROF), time.perf_counter() - t0
+    return arch, lobby_override, best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp, dict(_PROF), time.perf_counter() - t0
+
+
+def _bp_tier(spend: int) -> int:
+    tier = 0
+    for bp in INVESTMENT_MAJOR_BREAKPOINTS:
+        if spend >= bp:
+            tier = bp
+    return tier
 
 
 def analyze_utility_swaps(
@@ -1127,25 +1202,31 @@ def analyze_utility_swaps(
     base_names = {x.name for x in base_build}
     base_m = model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, ability_levels=ability_levels)
     base_unspent_div = min(base_div, max(0, (cp.budget + base_div) - (base_cost + base_loss)))
-    base_eff = base_m.objective_score * compute_save_float_factor(prev_build, base_build, cp) * (1.0 + 0.55 * (base_unspent_div / max(cp.budget, 1)))
+    base_tempo_mult = compute_save_float_factor(prev_build, base_build, cp) * (1.0 + 0.55 * (base_unspent_div / max(cp.budget, 1)))
+    base_eff = base_m.objective_score * base_tempo_mult
     base_bp = {
-        "W": base_st["spend_weapon"] >= 4800,
-        "V": base_st["spend_vitality"] >= 4800,
-        "S": base_st["spend_spirit"] >= 4800,
+        "W": _bp_tier(base_st["spend_weapon"]),
+        "V": _bp_tier(base_st["spend_vitality"]),
+        "S": _bp_tier(base_st["spend_spirit"]),
     }
 
+    high_sustain_hps = max(cp.enemy_target_hps_p75 * 1.45, 55.0)
     base_trig_scores = {
-        "spirit_heavy": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="spirit_skew", ability_levels=ability_levels).objective_score,
-        "gun_heavy":    model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="gun_skew", ability_levels=ability_levels).objective_score,
-        "high_sustain": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, hps_override=max(cp.enemy_target_hps_p75 * 1.45, 55.0), ability_levels=ability_levels).objective_score,
+        "spirit_heavy": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="spirit_skew", ability_levels=ability_levels).objective_score * base_tempo_mult,
+        "gun_heavy":    model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="gun_skew", ability_levels=ability_levels).objective_score * base_tempo_mult,
+        "high_sustain": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, hps_override=high_sustain_hps, ability_levels=ability_levels).objective_score * base_tempo_mult,
     }
 
+    filler_names = (
+        "Extra Health", "Extended Magazine", "Close Quarters", "Melee Lifesteal", "Monster Rounds",
+        "Enchanter's Emblem", "Battle Vest", "Bullet Resist Shredder", "Stalker", "Swift Striker",
+        "Guardian Ward", "Enduring Speed", "Debuff Reducer", "Cold Front", "Compress Cooldown",
+        "Lifestrike", "Point Blank", "Berserker", "Hunter's Aura", "Bullet Resilience",
+        "Spirit Resilience", "Escalating Resilience", "Greater Expansion", "Dispel Magic",
+    )
     fillers = [
-        shop_by_name[n] for n in (
-            "Enchanter's Emblem", "Battle Vest", "Bullet Resist Shredder",
-            "Stalker", "Swift Striker", "Guardian Ward", "Enduring Speed",
-        )
-        if n in shop_by_name
+        shop_by_name[n] for n in filler_names
+        if n in shop_by_name and not (cp.budget >= 25600 and shop_by_name[n].tier == 1)
     ]
 
     rows: list[dict[str, Any]] = []
@@ -1158,26 +1239,30 @@ def analyze_utility_swaps(
 
         wpa_str = f"{u.ctrl_wpa:+.2%} ({u.pick_rate:.1%})" if u.ctrl_wpa is not None else f"low-n ({u.pick_rate:.1%})"
         if util_name in base_names:
-            rows.append({"item": util_name, "tier": u.tier, "slot": u.slot[:3], "role": role_desc, "status": "ALREADY_IN_CORE", "wpa_str": wpa_str, "trig_str": "CORE"})
+            rows.append({"item": util_name, "tier": u.tier, "slot": u.slot[:3], "role": role_desc, "status": "ALREADY_IN_CORE", "wpa_str": wpa_str, "trig_str": "CORE", "rank_delta": 999.0})
             continue
 
         best_swap: dict[str, Any] | None = None
         comp_set = set(all_component_classes(u))
         cand_drop_sets: list[tuple[ShopItem, ...]] = [()]
         cand_drop_sets.extend((x,) for x in base_build)
-        if u.cost >= 3200:
+        if u.cost >= 1600:
             cand_drop_sets.extend(itertools.combinations(base_build, 2))
 
         for drops in cand_drop_sets:
             drop_ids = {d.id for d in drops}
             base_trial = [x for x in base_build if x.id not in drop_ids and x.class_name not in comp_set] + [u]
+            if len(base_trial) > cp.max_slots:
+                continue
 
             trial_variants: list[tuple[list[ShopItem], ShopItem | None]] = [(base_trial, None)]
             if len(base_trial) < cp.max_slots:
                 bt_ids = {x.id for x in base_trial}
                 bt_cls = {x.class_name for x in base_trial}
+                bt_cost = sum(x.cost for x in base_trial)
+                max_rem = cp.budget + 1200 - bt_cost
                 for fl in fillers:
-                    if fl.id not in bt_ids and fl.class_name not in bt_cls:
+                    if fl.cost <= max_rem and fl.id not in bt_ids and fl.class_name not in bt_cls:
                         trial_variants.append((base_trial + [fl], fl))
 
             for trial, added_fill in trial_variants:
@@ -1191,18 +1276,39 @@ def analyze_utility_swaps(
                     continue
 
                 trial_names = {x.name for x in trial}
-                trial_m = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, ability_levels=ability_levels)
                 t_unspent_div = min(t_div, max(0, (cp.budget + t_div) - (trial_cost + trial_loss)))
-                trial_eff = trial_m.objective_score * compute_save_float_factor(prev_build, trial, cp) * (1.0 + 0.55 * (t_unspent_div / max(cp.budget, 1)))
+                t_tempo_mult = compute_save_float_factor(prev_build, trial, cp) * (1.0 + 0.55 * (t_unspent_div / max(cp.budget, 1)))
+
+                # Optimize trigger-keyed counters directly on their trigger-lobby objective (fixes neutral-objective mismatch)
+                trig_delta_pct: float | None = None
+                trig_str = "binary"
+                if trig_key == "spirit_heavy":
+                    tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="spirit_skew", ability_levels=ability_levels).objective_score * t_tempo_mult
+                    trig_delta_pct = ((tm_tr - base_trig_scores["spirit_heavy"]) / max(base_trig_scores["spirit_heavy"], 1e-6)) * 100.0
+                    trig_str = f"Spi:{trig_delta_pct:+.1f}%"
+                elif trig_key == "gun_heavy":
+                    tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="gun_skew", ability_levels=ability_levels).objective_score * t_tempo_mult
+                    trig_delta_pct = ((tm_tr - base_trig_scores["gun_heavy"]) / max(base_trig_scores["gun_heavy"], 1e-6)) * 100.0
+                    trig_str = f"Gun:{trig_delta_pct:+.1f}%"
+                elif trig_key == "high_sustain":
+                    tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, hps_override=high_sustain_hps, ability_levels=ability_levels).objective_score * t_tempo_mult
+                    trig_delta_pct = ((tm_tr - base_trig_scores["high_sustain"]) / max(base_trig_scores["high_sustain"], 1e-6)) * 100.0
+                    trig_str = f"Sus:{trig_delta_pct:+.1f}%"
+
+                trial_m = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, ability_levels=ability_levels)
+                trial_eff = trial_m.objective_score * t_tempo_mult
                 score_delta_pct = ((trial_eff - base_eff) / max(base_eff, 1e-6)) * 100.0
-                if best_swap is None or score_delta_pct > best_swap["score_delta_pct"]:
+                opt_key = (trig_delta_pct, score_delta_pct) if trig_delta_pct is not None else (score_delta_pct, score_delta_pct)
+
+                if best_swap is None or opt_key > best_swap["_opt_key"]:
                     bp_notes = []
                     for cat_k, spend_k in (("W", "spend_weapon"), ("V", "spend_vitality"), ("S", "spend_spirit")):
-                        now_bp = trial_st[spend_k] >= 4800
-                        if base_bp[cat_k] and not now_bp:
-                            bp_notes.append(f"BREAKS 4.8k {cat_k}")
-                        elif not base_bp[cat_k] and now_bp:
-                            bp_notes.append(f"+4.8k {cat_k}")
+                        old_t = base_bp[cat_k]
+                        new_t = _bp_tier(trial_st[spend_k])
+                        if new_t < old_t:
+                            bp_notes.append(f"-{old_t / 1000:.1f}k {cat_k}")
+                        elif new_t > old_t:
+                            bp_notes.append(f"+{new_t / 1000:.1f}k {cat_k}")
                     dropped_names = [d.name for d in drops]
                     upgraded_comps = [x.name for x in base_build if x.class_name in comp_set and x.id not in drop_ids]
                     if upgraded_comps:
@@ -1210,17 +1316,6 @@ def analyze_utility_swaps(
                     drop_str = " + ".join(dropped_names) if dropped_names else "(open slot)"
                     if added_fill is not None:
                         drop_str += f" (+{added_fill.name})"
-
-                    trig_str = "binary"
-                    if trig_key == "spirit_heavy":
-                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="spirit_skew", ability_levels=ability_levels).objective_score
-                        trig_str = f"Spi:{((tm_tr - base_trig_scores['spirit_heavy']) / base_trig_scores['spirit_heavy']) * 100.0:+.1f}%"
-                    elif trig_key == "gun_heavy":
-                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, lobby_override="gun_skew", ability_levels=ability_levels).objective_score
-                        trig_str = f"Gun:{((tm_tr - base_trig_scores['gun_heavy']) / base_trig_scores['gun_heavy']) * 100.0:+.1f}%"
-                    elif trig_key == "high_sustain":
-                        tm_tr = model.evaluate_build(trial_st, trial_names, cp, archetype, total_souls=cp.budget + t_div, hps_override=max(cp.enemy_target_hps_p75 * 1.45, 55.0), ability_levels=ability_levels).objective_score
-                        trig_str = f"Sus:{((tm_tr - base_trig_scores['high_sustain']) / base_trig_scores['high_sustain']) * 100.0:+.1f}%"
 
                     best_swap = {
                         "item": util_name,
@@ -1230,6 +1325,9 @@ def analyze_utility_swaps(
                         "status": "SWAP",
                         "drop": drop_str,
                         "score_delta_pct": score_delta_pct,
+                        "trig_delta_pct": trig_delta_pct,
+                        "rank_delta": opt_key[0],
+                        "_opt_key": opt_key,
                         "trig_str": trig_str,
                         "dps_delta_pct": ((trial_m.skirmish_dps - base_m.skirmish_dps) / max(base_m.skirmish_dps, 1e-6)) * 100.0,
                         "fehp_delta_pct": ((trial_m.effective_hp_focus - base_m.effective_hp_focus) / max(base_m.effective_hp_focus, 1e-6)) * 100.0,
@@ -1239,9 +1337,10 @@ def analyze_utility_swaps(
                         "wpa_str": wpa_str,
                     }
         if best_swap:
+            best_swap.pop("_opt_key", None)
             rows.append(best_swap)
 
-    rows.sort(key=lambda r: (0 if r["status"] == "ALREADY_IN_CORE" else 1, -(r.get("score_delta_pct", -999.0))))
+    rows.sort(key=lambda r: (0 if r["status"] == "ALREADY_IN_CORE" else 1, -(r.get("rank_delta", -999.0)), -(r.get("score_delta_pct", -999.0))))
     return rows
 
 
@@ -1319,8 +1418,8 @@ def main() -> None:
     timer.add_time("1. Meta cluster benchmarks", time.perf_counter() - _t_meta)
 
     print("\n" + "=" * 98)
-    exec_mode = "SERIAL" if args.serial else "PARALLEL 3-WORKER"
-    print(f"B. RUNNING 5-CHECKPOINT BEAM SEARCH ACROSS 3 ARCHETYPES (v7.2 6v6 PHYSICS | {exec_mode})")
+    exec_mode = "SERIAL" if args.serial else "PARALLEL 5-WORKER (3 CORE + 2 DRAFT BRANCHES)"
+    print(f"B. RUNNING 5-CHECKPOINT BEAM SEARCH ACROSS 3 ARCHETYPES + 2 DRAFT BRANCHES ({exec_mode})")
     print("=" * 98)
     lines.append("\n## 3. Beam-Search Optimal Full-Game Trajectories by Archetype")
 
@@ -1329,6 +1428,12 @@ def main() -> None:
     best_ab_steps: dict[str, list[tuple[str, int, int, int]]] = {}
     best_ab_levels: dict[str, dict[str, tuple[int, int, int, int]]] = {}
     best_ab_aps: dict[str, dict[str, int]] = {}
+    branch_results: dict[tuple[str, str], tuple[
+        list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+        list[tuple[str, int, int, int]],
+        dict[str, tuple[int, int, int, int]],
+        dict[str, int],
+    ]] = {}
     tot_evals = tot_hits = 0
     tot_rst_s = tot_pol_s = 0.0
 
@@ -1345,15 +1450,34 @@ def main() -> None:
             tot_hits += int(_PROF["cache_hits"])
             tot_rst_s += float(_PROF["restarts_s"])
             tot_pol_s += float(_PROF["polish_s"])
+        for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS:
+            for _k in _PROF:
+                _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
+            scoped: Any = _LobbyScopedModel(model, br_lob)
+            with timer.stage(f"2b. Draft branch search: {br_arch}@{br_lob}"):
+                bp, _, abs_s, abl_cp, abap_cp = solve_joint_trajectory(scoped, pool, checkpoints, br_arch, beam_width=5)
+            branch_results[(br_arch, br_lob)] = (bp, abs_s, abl_cp, abap_cp)
+            tot_evals += int(_PROF["evals"])
+            tot_hits += int(_PROF["cache_hits"])
+            tot_rst_s += float(_PROF["restarts_s"])
+            tot_pol_s += float(_PROF["polish_s"])
     else:
-        worker_args = [(arch, not args.day0, 5) for arch in model.archetypes]
-        with concurrent.futures.ProcessPoolExecutor(max_workers=len(model.archetypes)) as ex:
+        worker_args: list[tuple[str, str | None, bool, int]] = [
+            (arch, None, not args.day0, 5) for arch in model.archetypes
+        ] + [
+            (br_arch, br_lob, not args.day0, 5) for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS
+        ]
+        with concurrent.futures.ProcessPoolExecutor(max_workers=len(worker_args)) as ex:
             results = list(ex.map(_solve_archetype_worker, worker_args))
-        timer.add_time("2. Parallel joint ability+item beam search (3 workers wall)", time.perf_counter() - _t_beam_wall)
-        for arch, bp, ap, abs_s, abl_cp, abap_cp, w_prof, w_dt in results:
-            best_paths[arch], alt_paths[arch] = bp, ap
-            best_ab_steps[arch], best_ab_levels[arch], best_ab_aps[arch] = abs_s, abl_cp, abap_cp
-            timer.add_time(f"  [worker CPU] {arch}", w_dt)
+        timer.add_time("2. Parallel joint ability+item beam search (5 workers wall)", time.perf_counter() - _t_beam_wall)
+        for arch, lob_ov, bp, ap, abs_s, abl_cp, abap_cp, w_prof, w_dt in results:
+            if lob_ov is None:
+                best_paths[arch], alt_paths[arch] = bp, ap
+                best_ab_steps[arch], best_ab_levels[arch], best_ab_aps[arch] = abs_s, abl_cp, abap_cp
+                timer.add_time(f"  [worker CPU] {arch}", w_dt)
+            else:
+                branch_results[(arch, lob_ov)] = (bp, abs_s, abl_cp, abap_cp)
+                timer.add_time(f"  [worker CPU] {arch}@{lob_ov}", w_dt)
             tot_evals += int(w_prof["evals"])
             tot_hits += int(w_prof["cache_hits"])
             tot_rst_s += float(w_prof["restarts_s"])
@@ -1379,9 +1503,38 @@ def main() -> None:
                     print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
                     lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
 
+    print("\n" + "=" * 98)
+    print("B2. DRAFT-AWARE CONDITIONAL TRAJECTORIES (0:00 ENEMY DRAFT ADAPTATION)")
+    print("=" * 98)
+    lines.append("\n## 4. Draft-Aware Conditional Trajectories (0:00 Enemy Draft Adaptation)")
+    lines.append("- Deadlock reveals all 6 enemy heroes at `0:00` and live builds before `mid_14.4k`. Rather than double-hedging both `Bullet Resilience` and `Spirit Resilience` in a blind trajectory, branch directly into the lobby-optimal path below when enemy damage is skewed:")
+    for br_arch, br_lob, br_desc in DRAFT_BRANCH_SPECS:
+        br_path, br_ab_steps, br_ab_lvls, br_ab_aps = branch_results[(br_arch, br_lob)]
+        blind_path = best_paths[br_arch]
+        blind_ab_lvls = best_ab_levels[br_arch]
+        ab_str = format_ability_order(br_ab_steps)
+        print(f"\n>>> DRAFT BRANCH: {br_arch.upper()} @ {br_lob.upper()} ({br_desc}) <<<")
+        print(f"  Optimal Ability Order: {ab_str}")
+        lines.append(f"\n### Draft Branch: `{br_arch}` @ `{br_lob}`")
+        lines.append(f"- **Trigger:** {br_desc}")
+        lines.append(f"- **Optimal Ability Order:** {ab_str}")
+        for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
+            _, b_items, _, _, b_cdiv, _ = blind_path[idx]
+            bst, _, _ = aggregate_build_stats(b_items)
+            bm_lob = model.evaluate_build(
+                bst, {x.name for x in b_items}, cp, br_arch,
+                total_souls=cp.budget + b_cdiv, lobby_override=br_lob,
+                ability_levels=blind_ab_lvls[cp.name],
+            )
+            gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
+            sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
+            print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% vs Blind in {br_lob}):")
+            print("   ", format_build_line(items, m, closs, cdiv))
+            lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
+
     _t_swap = time.perf_counter()
     print("\n" + "=" * 116)
-    print("C. PINNED DUAL-COLUMN BINARY UTILITY MATRIX (NEUTRAL TAX vs TRIGGER-LOBBY PAYOFF)")
+    print("C. PINNED DUAL-COLUMN BINARY UTILITY MATRIX (TRIGGER-OPTIMAL COUNTER SWAPS vs NEUTRAL TAX)")
     print("=" * 116)
     lines.append("\n## 5. Pinned Dual-Column Binary Utility Opportunity-Cost Matrix")
 
@@ -1400,7 +1553,7 @@ def main() -> None:
         title = f"`{arch}` @ `{cp.name}` ({cp.budget:,} base souls)"
         print(f"\n--- Swap Costs into {title} ---")
         lines.append(f"\n### Swap Costs into {title}")
-        lines.append("| Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | 4.8k BP | +Loss | CtrlWPA (Pick) | Matchup Role |")
+        lines.append("| Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | BP Tier Δ | +Loss | CtrlWPA (Pick) | Matchup Role |")
         lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
         for r in swap_rows:
             if r["status"] == "ALREADY_IN_CORE":

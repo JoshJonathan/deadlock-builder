@@ -63,7 +63,7 @@ LOG_RULE_OFF = (
 
 def run(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "PYTHONUTF8": "1"}
-    return subprocess.run(cmd, text=True, capture_output=True, check=check, env=env)
+    return subprocess.run(cmd, text=True, encoding="utf-8", errors="replace", capture_output=True, check=check, env=env)
 
 
 def sha256_map(paths: list[Path]) -> dict[str, str]:
@@ -149,7 +149,11 @@ def inspect_core_gimmicks(pick_rates: dict[str, float]) -> list[str]:
         if "Traj #1" in line and "Score=" in line:
             in_traj1 = True
             continue
-        if "Traj #2" in line or line.startswith("## "):
+        if line.startswith("## "):
+            cur_arch = None
+            in_traj1 = False
+            continue
+        if "Traj #2" in line:
             in_traj1 = False
             continue
         if in_traj1 and line.strip().startswith("Items:"):
@@ -328,7 +332,7 @@ def main() -> None:
             break
 
         pre_untracked = list_untracked()
-        turn_timeout_s = max(120, min(1500, rem_s - 60))
+        turn_timeout_s = max(120, min(2400, rem_s - 60))
 
         res = run([
             AGY_BIN, "-p", active_prompt,
