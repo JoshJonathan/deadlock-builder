@@ -110,3 +110,6 @@
   - Upgraded Section 5 (`analyze_utility_swaps`) to optimize trigger-keyed counters directly on their trigger lobbies (`spirit_skew`, `gun_skew`, `high_sustain`), expand T1–T3 fillers, and track all 6 Patch 5044 investment breakpoints (`4.8k..28.8k`).
 - **Harness (`scripts/auto_audit.py`):** Fixed UTF-8 subprocess decoding (preventing patch mojibake), bumped `turn_timeout_s` from `1500s` to `2400s` for 5-worker solver runs, and reset `cur_arch` on `## ` section boundaries in `inspect_core_gimmicks`.
 - **Verification:** Locked Train 5-fold OOF `mean_pcorr=+0.0460` (exact `0.0000` delta), `0` `<1%`-pick core items.
+
+### Run `20261209_0933` (branch `auto-audit/20261209_0933`, initial tag `ckpt/20261209_0933_00_initial`, focus=`high`, log_anchor=`True`)
+- Baseline: `mean_pcorr=+0.0460 | 15m=+0.0406 22m=+0.0427 30m=+0.0594 cross_14.4k=+0.0461 cross_25.6k=+0.0413 | 8.7s`
