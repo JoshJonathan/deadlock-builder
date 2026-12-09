@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -18,6 +19,7 @@ from solver import META_BENCHMARKS, PHANTOM_CHECKPOINTS, ShopItem, load_shop_and
 
 CACHE_PATH = Path("data/phantom_billy_matches.parquet")
 BILLY_HERO_ID = 72
+SPLIT_KEYS = ("15m", "22m", "30m", "cross_14.4k", "cross_25.6k")
 
 
 def val_at_time(times: list[int] | None, vals: list[Any] | None, target_s: int) -> float | None:
@@ -85,7 +87,6 @@ def oof_logistic_and_ols_residuals(
         eye = np.eye(Xs_tr.shape[1])
         eye[0, 0] = 0.0
 
-        # Logistic nuisance model
         w = np.zeros(Xs_tr.shape[1])
         for _ in range(20):
             z = np.clip(Xs_tr @ w, -20.0, 20.0)
@@ -98,7 +99,6 @@ def oof_logistic_and_ols_residuals(
         p_va = 1.0 / (1.0 + np.exp(-np.clip(Xs_va @ w, -20.0, 20.0)))
         win_res[va] = y[va] - p_va
 
-        # Ridge OLS nuisance model for build score
         beta = np.linalg.solve(Xs_tr.T @ Xs_tr + l2_ols * eye, Xs_tr.T @ s_tr)
         sc_res[va] = s[va] - (Xs_va @ beta)
 
@@ -126,7 +126,108 @@ def cluster_q4_q1(sc_res: np.ndarray, win_res: np.ndarray, accts: np.ndarray) ->
     return lift, se, lift / max(se, 1e-6), corr
 
 
-def run_parity_and_sanity(shop_by_id: dict[int, ShopItem], shop_by_name: dict[str, ShopItem], model: BillyCombatModel) -> tuple[bool, str]:
+def weighted_corr(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
+    sw = float(w.sum())
+    if sw <= 0.0:
+        return 0.0
+    mx = float(np.dot(w, x)) / sw
+    my = float(np.dot(w, y)) / sw
+    dx = x - mx
+    dy = y - my
+    vx = float(np.dot(w, dx * dx))
+    vy = float(np.dot(w, dy * dy))
+    if vx <= 1e-18 or vy <= 1e-18:
+        return 0.0
+    return float(np.dot(w, dx * dy)) / math.sqrt(vx * vy)
+
+
+def compute_paired_bootstrap(
+    cand_arrays: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    base_npz_path: Path,
+    n_boot: int = 400,
+    k_folds: int = 5,
+) -> dict[str, Any]:
+    if not base_npz_path.exists():
+        return {"aligned": False, "reason": f"missing baseline file {base_npz_path}"}
+    base = np.load(base_npz_path)
+
+    base_sc: dict[str, np.ndarray] = {}
+    base_win: dict[str, np.ndarray] = {}
+    for k in SPLIT_KEYS:
+        if f"{k}_accts" not in base:
+            return {"aligned": False, "reason": f"missing key {k} in baseline"}
+        accts_c, _, _ = cand_arrays[k]
+        accts_b = base[f"{k}_accts"]
+        if len(accts_c) != len(accts_b) or not np.array_equal(accts_c, accts_b):
+            return {"aligned": False, "reason": f"sample misalignment on split {k}"}
+        base_sc[k] = base[f"{k}_sc"].astype(np.float64)
+        base_win[k] = base[f"{k}_win"].astype(np.float64)
+
+    # 1. Per-split improvements & point delta
+    split_deltas: dict[str, float] = {}
+    for k in SPLIT_KEYS:
+        _, sc_c, win_c = cand_arrays[k]
+        c_r = float(np.corrcoef(sc_c, win_c)[0, 1])
+        b_r = float(np.corrcoef(base_sc[k], base_win[k])[0, 1])
+        split_deltas[k] = c_r - b_r
+    mean_delta = float(np.mean(list(split_deltas.values())))
+    splits_improved = sum(1 for d in split_deltas.values() if d > 0.0)
+
+    # 2. Per-fold improvements across the 5 account-grouped folds
+    folds_improved = 0
+    fold_deltas: list[float] = []
+    for f in range(k_folds):
+        f_ds: list[float] = []
+        for k in SPLIT_KEYS:
+            accts_c, sc_c, win_c = cand_arrays[k]
+            m = (accts_c % k_folds) == f
+            if int(m.sum()) < 20:
+                continue
+            c_r = float(np.corrcoef(sc_c[m], win_c[m])[0, 1])
+            b_r = float(np.corrcoef(base_sc[k][m], base_win[k][m])[0, 1])
+            f_ds.append(c_r - b_r)
+        fd = float(np.mean(f_ds)) if f_ds else 0.0
+        fold_deltas.append(round(fd, 6))
+        if fd > 0.0:
+            folds_improved += 1
+
+    # 3. Account-clustered paired bootstrap over unique accounts across all 5 splits
+    all_accts = np.unique(np.concatenate([cand_arrays[k][0] for k in SPLIT_KEYS]))
+    n_accts = len(all_accts)
+    idx_map = {k: np.searchsorted(all_accts, cand_arrays[k][0]) for k in SPLIT_KEYS}
+
+    rng = np.random.default_rng(7777)
+    boot_deltas = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        draw = rng.integers(0, n_accts, size=n_accts)
+        counts = np.bincount(draw, minlength=n_accts).astype(np.float64)
+        tot_d = 0.0
+        for k in SPLIT_KEYS:
+            w = counts[idx_map[k]]
+            _, sc_c, win_c = cand_arrays[k]
+            tot_d += weighted_corr(sc_c, win_c, w) - weighted_corr(base_sc[k], base_win[k], w)
+        boot_deltas[b] = tot_d / len(SPLIT_KEYS)
+
+    paired_se = float(np.std(boot_deltas, ddof=1))
+    paired_z = mean_delta / max(paired_se, 1e-9)
+
+    return {
+        "aligned": True,
+        "mean_delta": round(mean_delta, 6),
+        "paired_se": round(paired_se, 6),
+        "paired_z": round(paired_z, 3),
+        "splits_improved": int(splits_improved),
+        "folds_improved": int(folds_improved),
+        "fold_deltas": fold_deltas,
+        "split_deltas": {k: round(v, 6) for k, v in split_deltas.items()},
+    }
+
+
+def run_parity_and_sanity(
+    shop_by_id: dict[int, ShopItem],
+    shop_by_name: dict[str, ShopItem],
+    model: BillyCombatModel,
+) -> tuple[bool, str]:
     all_items = list(shop_by_id.values())
     rng = random.Random(7373)
     for _ in range(100):
@@ -156,13 +257,18 @@ def run_parity_and_sanity(shop_by_id: dict[int, ShopItem], shop_by_name: dict[st
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Train-only 5-fold OOF gate with optional paired bootstrap")
+    ap.add_argument("--save-baseline", type=str, default=None, help="Save per-match OOF arrays (.npz) for paired tests")
+    ap.add_argument("--compare-baseline", type=str, default=None, help="Compare against saved baseline (.npz)")
+    args = ap.parse_args()
+
     t0 = time.perf_counter()
     shop_by_id, shop_by_name, hero_json, kit_items = load_shop_and_hero(BILLY_HERO_ID)
     model = BillyCombatModel(hero_json, kit_items)
 
     ok_ps, ps_msg = run_parity_and_sanity(shop_by_id, shop_by_name, model)
     if not ok_ps:
-        payload = {"passed": False, "mean_cv_pcorr": -1.0, "metrics": {}, "summary": ps_msg}
+        payload = {"passed": False, "mean_cv_pcorr": -1.0, "metrics": {}, "paired": None, "summary": ps_msg}
         print(ps_msg, file=sys.stderr)
         print(json.dumps(payload))
         sys.exit(1)
@@ -187,6 +293,7 @@ def main() -> None:
     n_h = len(hero_list)
 
     metrics: dict[str, dict[str, float]] = {}
+    oof_arrays: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
     print("=" * 94)
     print(f"TRAIN-ONLY 5-FOLD OOF GATE (n_train_matches={len(train_mids):,} | VAULT STRICTLY EXCLUDED)")
@@ -246,10 +353,12 @@ def main() -> None:
             accts.append(int(billy["account_id"]))
             X_rows.append(np.concatenate([base_c, draft]))
 
-        sc_res, win_res = oof_logistic_and_ols_residuals(np.array(X_rows), np.array(wins), np.array(scores), np.array(accts))
-        lift, se, z, corr = cluster_q4_q1(sc_res, win_res, np.array(accts))
+        accts_arr = np.array(accts, dtype=np.int64)
+        sc_res, win_res = oof_logistic_and_ols_residuals(np.array(X_rows), np.array(wins), np.array(scores), accts_arr)
+        oof_arrays[key] = (accts_arr, sc_res, win_res)
+        lift, se, z, corr = cluster_q4_q1(sc_res, win_res, accts_arr)
         metrics[key] = {"pcorr": round(corr, 5), "q4_q1": round(lift, 5), "z": round(z, 2), "n": len(wins)}
-        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ± {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
+        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ? {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
 
     # 2. Survivorship-free matched-NW crossing windows
     for key, target_nw, cp in [
@@ -304,10 +413,31 @@ def main() -> None:
             accts.append(int(billy["account_id"]))
             X_rows.append(np.concatenate([base_c, draft]))
 
-        sc_res, win_res = oof_logistic_and_ols_residuals(np.array(X_rows), np.array(wins), np.array(scores), np.array(accts))
-        lift, se, z, corr = cluster_q4_q1(sc_res, win_res, np.array(accts))
+        accts_arr = np.array(accts, dtype=np.int64)
+        sc_res, win_res = oof_logistic_and_ols_residuals(np.array(X_rows), np.array(wins), np.array(scores), accts_arr)
+        oof_arrays[key] = (accts_arr, sc_res, win_res)
+        lift, se, z, corr = cluster_q4_q1(sc_res, win_res, accts_arr)
         metrics[key] = {"pcorr": round(corr, 5), "q4_q1": round(lift, 5), "z": round(z, 2), "n": len(wins)}
-        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ± {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
+        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ? {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
+
+    if args.save_baseline:
+        out_p = Path(args.save_baseline)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        save_dict: dict[str, np.ndarray] = {}
+        for k, (accts_arr, sc_res, win_res) in oof_arrays.items():
+            save_dict[f"{k}_accts"] = accts_arr
+            save_dict[f"{k}_sc"] = sc_res
+            save_dict[f"{k}_win"] = win_res
+        np.savez_compressed(out_p, **save_dict)
+
+    paired: dict[str, Any] | None = None
+    if args.compare_baseline:
+        paired = compute_paired_bootstrap(oof_arrays, Path(args.compare_baseline))
+        if paired.get("aligned"):
+            print(
+                f"  PAIRED BOOT  [400 acct-clusters] ?mean={paired['mean_delta']:+.4f} ? {paired['paired_se']:.4f} "
+                f"(z={paired['paired_z']:+.2f}) | splits={paired['splits_improved']}/5 | folds={paired['folds_improved']}/5"
+            )
 
     mean_pcorr = float(np.mean([v["pcorr"] for v in metrics.values()]))
     elapsed = time.perf_counter() - t0
@@ -322,6 +452,7 @@ def main() -> None:
         "passed": True,
         "mean_cv_pcorr": round(mean_pcorr, 6),
         "metrics": metrics,
+        "paired": paired,
         "summary": summary,
     }))
 

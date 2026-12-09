@@ -2,10 +2,14 @@
   "type": "object",
   "properties": {
     "decision": { "type": "string", "enum": ["CHANGED", "STOP"] },
-    "change_type": { "type": "string", "enum": ["physics_model", "solver_or_edge_item", "none"] },
+    "change_type": {
+      "type": "string",
+      "enum": ["game_truth_fix", "solver_integrity", "modeling_assumption", "none"]
+    },
     "summary": { "type": "string" },
+    "verification_evidence": { "type": "string" },
     "tests_run": { "type": "array", "items": { "type": "string" } },
     "rationale": { "type": "string" }
   },
-  "required": ["decision", "change_type", "summary", "tests_run", "rationale"]
+  "required": ["decision", "change_type", "summary", "verification_evidence", "tests_run", "rationale"]
 }
