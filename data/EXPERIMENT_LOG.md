@@ -75,3 +75,6 @@
 - **Validation Harness (`scripts/auto_audit.py`, `src/eval_train_gate.py`, `scripts/audit_schema.json`):**
   - Upgraded to 3-tier gating (`game_truth_fix` / `solver_integrity` / `modeling_assumption`), paired 400-cluster account bootstrap `z(Δpcorr)` + fold consistency, broadened Tier-1 heuristic anti-smuggling check, and fixed `<1%`-pick gimmick guard for `(Skills[...])` headers.
 - **Train 5-Fold OOF:** `mean_pcorr=+0.0460` (`+0.0004` vs `v7.5`; `30m=+0.0594`, `Q4-Q1=+6.43%`, `z=+2.94`).
+
+### Run `20261208_2311` (branch `auto-audit/20261208_2311`, initial tag `ckpt/20261208_2311_00_initial`, focus=`full`)
+- Baseline: `mean_pcorr=+0.0460 | 15m=+0.0406 22m=+0.0427 30m=+0.0594 cross_14.4k=+0.0461 cross_25.6k=+0.0413 | 9.1s`
