@@ -962,21 +962,31 @@ def ability_levels_at_souls(
     ability_steps: list[tuple[str, int, int, int]] | None,
     souls: float,
 ) -> tuple[int, int, int, int] | None:
-    """Resolve the exact discrete (Bash, Blasted, Ram, CG) upgrade state active at `souls`."""
+    """Resolve the exact discrete (Bash, Blasted, Ram, CG) state in {-1..3}^4 active at `souls`.
+
+    Step tuple format: (ability_name, tier, step_cost, trigger_val)
+      - tier == 0: base ability unlock (`EAbilityUnlocks`), step_cost=0, trigger_val=required_gold
+      - tier in 1..3: AP upgrade (`EAbilityPoints`), step_cost in {1,2,5}, trigger_val=cum_ap
+    """
     if not ability_steps:
         return None
     from items_v4 import boons_and_ap_at_souls
 
     _, ap_i = boons_and_ap_at_souls(level_curve, souls)
-    lvls = [0, 0, 0, 0]
+    has_unlocks = any(t == 0 for _, t, _, _ in ability_steps)
+    lvls = [-1, -1, -1, -1] if has_unlocks else [0, 0, 0, 0]
     name_to_idx = {"Bashdown": 0, "Blasted": 1, "Rising Ram": 2, "Chain Gang": 3}
-    for nm, tier, _, cum_ap in ability_steps:
-        if cum_ap <= ap_i:
-            idx = name_to_idx.get(nm)
-            if idx is not None and tier > lvls[idx]:
-                lvls[idx] = tier
+    for nm, tier, _, trig in ability_steps:
+        if tier == 0:
+            if float(trig) <= souls + 1e-6:
+                idx = name_to_idx.get(nm)
+                if idx is not None and lvls[idx] < 0:
+                    lvls[idx] = 0
         else:
-            break
+            if trig <= ap_i:
+                idx = name_to_idx.get(nm)
+                if idx is not None and tier > lvls[idx]:
+                    lvls[idx] = tier
     return (lvls[0], lvls[1], lvls[2], lvls[3])
 
 
@@ -2043,20 +2053,20 @@ def optimize_ability_order(
     dict[str, tuple[int, int, int, int]],
     dict[str, int],
 ]:
-    """Globally optimal 12-step AP-by-AP ability upgrade order via exact 256-state DAG DP.
+    """Globally optimal 16-click (4 EAbilityUnlocks + 12 EAbilityPoints) order via exact 36-level DAG DP.
 
-    Evaluates every reachable ability state directly on the trajectory's continuous component-stepped
-    buy-order build & interpolated checkpoint at each AP's exact heroes.json soul threshold (AP 1..32),
-    modeling Deadlock's exact 1/2/5 AP saving mechanic and level-8 Ultimate unlock rule.
+    Models Deadlock Patch 5044's exact heroes.json level_info progression:
+      - Dedicated EAbilityUnlocks at Lv 1 (0g), Lv 3 (500g), Lv 5 (1,400g), Lv 8 (3,200g -> Chain Gang)
+      - Dedicated EAbilityPoints at Lv 2 (200g -> 1 AP), Lv 4 (900g -> 2 AP), Lv 6 (2,000g -> 3 AP),
+        Lv 7 (2,600g -> 4 AP), and Lv 9..36 (3,900g.. -> 5..32 AP)
+      - An ability CANNOT be upgraded with AP until its base unlock has been taken; AP can be banked
+        across unlock milestones (e.g., holding the 200g AP until Unlock #2 at 500g).
     """
     from items_v4 import boons_and_ap_at_souls
 
     cps_eff = checkpoints if checkpoints is not None else [cp for cp, *_ in path]
     curves = evaluate_path_continuous_curves(model, path, cps_eff, archetype, ability_steps=ability_steps_hint)
-
     cp_weight = TRAJECTORY_CP_WEIGHTS
-    all_states = [(b, bl, r, cg) for b in range(4) for bl in range(4) for r in range(4) for cg in range(4)]
-    state_cost = {s: sum(TIER_CUM_AP[x] for x in s) for s in all_states}
 
     cp_aps: list[int] = []
     cp_souls: list[float] = []
@@ -2066,14 +2076,22 @@ def optimize_ability_order(
         _, ap_i = boons_and_ap_at_souls(model.level_curve, souls)
         cp_aps.append(min(32, max(1, int(ap_i))))
 
-    # Exact heroes.json level_curve soul threshold for each AP 1..32
-    ap_soul_thr: dict[int, float] = {}
-    for req_g, _, cum_ap in model.level_curve:
-        if cum_ap > 0 and cum_ap not in ap_soul_thr:
-            ap_soul_thr[cum_ap] = float(req_g)
+    # Build exact 36-level milestone sequence from model.level_curve:
+    # A level grants EAbilityUnlocks when cum_ap did NOT increase (Lv 1, 3, 5, 8); otherwise +1 AP.
+    # Level record: (lvl_idx, req_gold, cum_unlocks, cum_ap, kind) where kind in {"unlock", "ap"}
+    milestones: list[tuple[int, float, int, int, str]] = []
+    prev_ap = -1
+    cum_u = 0
+    for idx_lc, (req_g, _, cum_ap) in enumerate(model.level_curve):
+        if idx_lc == 0 or cum_ap == prev_ap:
+            cum_u += 1
+            kind = "unlock"
+        else:
+            kind = "ap"
+        milestones.append((idx_lc + 1, float(req_g), cum_u, int(cum_ap), kind))
+        prev_ap = int(cum_ap)
 
-    # Exact phase intervals [lo, hi] -> piecewise-constant phase weight density = cp_weight / (hi - lo)
-    # Fixes soul-width distortion where multiplying integral cp_weight by d_souls overweighted >25.6k phases ~2x.
+    # Exact piecewise-constant phase weight density = cp_weight / (hi - lo) across each level interval
     phase_intervals: list[tuple[float, float, float]] = []
     prev_s_bound = 0.0
     for idx, (cp, _, _, _, _, _) in enumerate(path):
@@ -2081,123 +2099,171 @@ def optimize_ability_order(
         phase_intervals.append((prev_s_bound, hi_s, cp_weight[cp.name]))
         prev_s_bound = hi_s
 
-    norm_at_ap: dict[int, dict[tuple[int, int, int, int], float]] = {}
-    ap_w: dict[int, float] = {0: 0.0}
-    for a in range(1, 33):
-        s_a = ap_soul_thr.get(a, cp_souls[-1])
-        s_next = ap_soul_thr.get(a + 1, max(s_a + 1.0, cp_souls[-1]))
-        if s_next <= s_a:
-            s_next = s_a + 1.0
-        w_a = 0.0
+    n_lvl = len(milestones)
+    lvl_w: list[float] = []
+    lvl_ctx: list[tuple[dict[str, Any], set[str], Checkpoint, float, float]] = []
+    for i, (_, req_g, _, _, _) in enumerate(milestones):
+        s_next = milestones[i + 1][1] if (i + 1) < n_lvl else max(req_g + 1.0, cp_souls[-1])
+        if s_next <= req_g:
+            s_next = req_g + 1.0
+        w_i = 0.0
         for lo_s, hi_s, pw in phase_intervals:
-            ov = min(s_next, hi_s) - max(s_a, lo_s)
+            ov = min(s_next, hi_s) - max(req_g, lo_s)
             if ov > 0.0:
-                w_a += pw * (ov / (hi_s - lo_s))
-        if w_a <= 0.0:
+                w_i += pw * (ov / (hi_s - lo_s))
+        if w_i <= 0.0:
             last_lo, last_hi, last_pw = phase_intervals[-1]
-            w_a = last_pw * ((s_next - s_a) / (last_hi - last_lo))
-        ap_w[a] = w_a
+            w_i = last_pw * ((s_next - req_g) / (last_hi - last_lo))
+        lvl_w.append(w_i)
 
-        b_a, max_sl, avail_s = _reconstruct_build_at_souls(path, curves, s_a)
-        cp_a = interpolate_checkpoint(cps_eff, int(round(s_a)), max_slots_override=max_sl)
-        st_vec, _, _ = aggregate_build_stats(b_a)
-        names = {x.name for x in b_a}
+        b_i, max_sl, avail_s = _reconstruct_build_at_souls(path, curves, req_g)
+        cp_i = interpolate_checkpoint(cps_eff, int(round(req_g)), max_slots_override=max_sl)
+        st_vec, _, _ = aggregate_build_stats(b_i)
+        lvl_ctx.append((st_vec, {x.name for x in b_i}, cp_i, avail_s, req_g))
 
-        # Only states with (a - 4) <= cost(s) <= a can be held while saving up to 5 AP (plus (3,3,3,3) at a=32)
-        min_c = 0 if a < 5 else (a - 4)
-        reach = [
-            s for s in all_states
-            if min_c <= state_cost[s] <= a and not (s[3] >= 1 and state_cost[s] < 5)
-        ]
-        if a == 32 and (3, 3, 3, 3) not in reach:
-            reach.append((3, 3, 3, 3))
+    tot_w = sum(lvl_w)
+    if tot_w > 0.0:
+        lvl_w = [w / tot_w for w in lvl_w]
 
-        raw_sc: dict[tuple[int, int, int, int], float] = {}
-        best_sc = 1e-9
-        for s in reach:
-            m = model.evaluate_build(st_vec, names, cp_a, archetype, total_souls=avail_s, ability_levels=s)
-            sc = m.objective_score
-            # Consistent early-lane DPS floor rescaling for s_a < 4800 (matches optimize_transition_buy_order)
-            if s_a < 4800.0 and m.skirmish_dps < 100.0:
-                raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-                scaled_floor = 100.0 * (0.48 + 0.52 * (s_a / 4800.0))
-                new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
-                sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
-            raw_sc[s] = sc
-            if sc > best_sc:
-                best_sc = sc
-        norm_at_ap[a] = {s: sc / best_sc for s, sc in raw_sc.items()}
+    def _ap_spent(s: tuple[int, int, int, int]) -> int:
+        return sum(TIER_CUM_AP[x] for x in s if x > 0)
 
-    tot_ap_w = sum(ap_w[a] for a in range(1, 33))
-    if tot_ap_w > 0.0:
-        for a in range(1, 33):
-            ap_w[a] /= tot_ap_w
+    def _eval_at_level(lvl_i: int, s: tuple[int, int, int, int]) -> float:
+        st_vec, names, cp_i, avail_s, req_g = lvl_ctx[lvl_i]
+        m = model.evaluate_build(st_vec, names, cp_i, archetype, total_souls=avail_s, ability_levels=s)
+        sc = m.objective_score
+        if req_g < 4800.0 and m.skirmish_dps < 100.0:
+            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
+            scaled_floor = 100.0 * (0.48 + 0.52 * (req_g / 4800.0))
+            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
+            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
+        return sc
 
-    # Exact DAG longest-path DP ordered by cumulative AP cost 0..32
-    states_by_ap = sorted(all_states, key=lambda s: state_cost[s])
-    dp: dict[tuple[int, int, int, int], float] = {(0, 0, 0, 0): 0.0}
-    parent: dict[tuple[int, int, int, int], tuple[tuple[int, int, int, int], int, int]] = {}
+    # Forward exact DP across levels 0..n_lvl-1.
+    # At each level i: apply mandatory unlock (if kind=="unlock"), then optionally spend any available
+    # banked AP on unlocked abilities (<= 5 AP saving rule bounds reachable states cleanly).
+    # Parent pointer stores (prev_state, list_of_actions_taken_at_level_i).
+    dp_layers: list[dict[tuple[int, int, int, int], float]] = []
+    parent_layers: list[dict[tuple[int, int, int, int], tuple[tuple[int, int, int, int] | None, tuple[tuple[int, int, int, int], ...]]]] = []
 
-    for s in states_by_ap:
-        if s not in dp:
-            continue
-        cur_val = dp[s]
-        c0 = state_cost[s]
-        for ab_idx in range(4):
-            lvl = s[ab_idx]
-            if lvl >= 3:
-                continue
-            # Exact heroes.json level_info rule: 4th EAbilityUnlocks (Chain Gang) unlocks at lvl 8 (3,200g), after 4 AP
-            if ab_idx == 3 and lvl == 0 and c0 < 4:
-                continue
-            nxt_lvl = lvl + 1
-            c1 = c0 + TIER_STEP_AP[nxt_lvl]
-            ns = s[:ab_idx] + (nxt_lvl,) + s[ab_idx + 1:]
-            # Holding state `s` while saving AP across [c0, c1 - 1]
-            edge_r = 0.0
-            for a in range(max(1, c0), min(32, c1)):
-                edge_r += ap_w[a] * norm_at_ap[a][s]
-            if c1 == 32:
-                edge_r += ap_w[32] * norm_at_ap[32][ns]
-            cand_val = cur_val + edge_r
-            if ns not in dp or cand_val > dp[ns] + 1e-12:
-                dp[ns] = cand_val
-                parent[ns] = (s, ab_idx, nxt_lvl)
+    def _expand_ap_spends(
+        start_s: tuple[int, int, int, int],
+        base_acts: tuple[tuple[int, int, int, int], ...],
+        cum_ap: int,
+    ) -> list[tuple[tuple[int, int, int, int], tuple[tuple[int, int, int, int], ...]]]:
+        """Return all valid states reachable from start_s by spending 0+ available AP at this level."""
+        out: list[tuple[tuple[int, int, int, int], tuple[tuple[int, int, int, int], ...]]] = []
+        stack = [(start_s, base_acts)]
+        seen_local = {start_s}
+        while stack:
+            cur_s, cur_acts = stack.pop()
+            spent = _ap_spent(cur_s)
+            rem_ap = cum_ap - spent
+            # Only keep states with <=4 unspent AP (never bank >=5 AP past a buyable upgrade; at 32 AP must finish)
+            if rem_ap <= 4 and (cum_ap < 32 or cur_s == (3, 3, 3, 3)):
+                out.append((cur_s, cur_acts))
+            for ab_idx in range(4):
+                lv = cur_s[ab_idx]
+                if lv < 0 or lv >= 3:
+                    continue
+                nxt_lv = lv + 1
+                step_ap = TIER_STEP_AP[nxt_lv]
+                if step_ap <= rem_ap:
+                    ns = cur_s[:ab_idx] + (nxt_lv,) + cur_s[ab_idx + 1:]
+                    if ns not in seen_local:
+                        seen_local.add(ns)
+                        new_spent = spent + step_ap
+                        # Action tuple: (ab_idx, nxt_lv, step_ap, new_spent)
+                        stack.append((ns, cur_acts + ((ab_idx, nxt_lv, step_ap, new_spent),)))
+        return out
 
-    # Backtrack optimal 12-step upgrade order from (3, 3, 3, 3)
-    rev_steps: list[tuple[str, int, int, int, tuple[int, int, int, int]]] = []
-    cur = (3, 3, 3, 3)
-    while cur != (0, 0, 0, 0):
-        prev_s, ab_idx, nxt_lvl = parent[cur]
-        cum_ap = state_cost[cur]
-        rev_steps.append((ABILITY_NAMES[ab_idx], nxt_lvl, TIER_STEP_AP[nxt_lvl], cum_ap, cur))
-        cur = prev_s
-    rev_steps.reverse()
+    # Level 0 (0g, Unlock #1, 0 AP): choose one of Bashdown / Blasted / Rising Ram
+    init_states: dict[tuple[int, int, int, int], tuple[tuple[int, int, int, int] | None, tuple[tuple[int, int, int, int], ...]]] = {}
+    for ab_idx in range(3):
+        s0 = (-1, -1, -1, -1)
+        s1 = s0[:ab_idx] + (0,) + s0[ab_idx + 1:]
+        init_states[s1] = (None, ((ab_idx, 0, 0, int(round(milestones[0][1]))),))
+
+    raw0 = {s: _eval_at_level(0, s) for s in init_states}
+    best0 = max(raw0.values()) if raw0 else 1e-9
+    dp_layers.append({s: lvl_w[0] * (sc / best0) for s, sc in raw0.items()})
+    parent_layers.append(init_states)
+
+    for i in range(1, n_lvl):
+        _, req_g, cum_u, cum_ap, kind = milestones[i]
+        req_g_i = int(round(req_g))
+        prev_dp = dp_layers[i - 1]
+
+        # Collect candidate transitions from level i-1 -> level i
+        cand_best: dict[tuple[int, int, int, int], tuple[float, tuple[int, int, int, int], tuple[tuple[int, int, int, int], ...]]] = {}
+        for ps, pval in prev_dp.items():
+            if kind == "unlock":
+                # 4th unlock (Lv 8, 3,200g) always unlocks Chain Gang; unlocks #2/#3 pick any locked basic ability
+                unlock_choices = [3] if cum_u == 4 else [k for k in range(3) if ps[k] == -1]
+                for u_idx in unlock_choices:
+                    us = ps[:u_idx] + (0,) + ps[u_idx + 1:]
+                    u_act = ((u_idx, 0, 0, req_g_i),)
+                    for ns, acts in _expand_ap_spends(us, u_act, cum_ap):
+                        cur_entry = cand_best.get(ns)
+                        if cur_entry is None or pval > cur_entry[0] + 1e-12:
+                            cand_best[ns] = (pval, ps, acts)
+            else:
+                for ns, acts in _expand_ap_spends(ps, (), cum_ap):
+                    cur_entry = cand_best.get(ns)
+                    if cur_entry is None or pval > cur_entry[0] + 1e-12:
+                        cand_best[ns] = (pval, ps, acts)
+
+        raw_i = {ns: _eval_at_level(i, ns) for ns in cand_best}
+        best_i = max(raw_i.values()) if raw_i else 1e-9
+        w_i = lvl_w[i]
+        cur_dp: dict[tuple[int, int, int, int], float] = {}
+        cur_par: dict[tuple[int, int, int, int], tuple[tuple[int, int, int, int] | None, tuple[tuple[int, int, int, int], ...]]] = {}
+        for ns, (pval, ps, acts) in cand_best.items():
+            cur_dp[ns] = pval + w_i * (raw_i[ns] / best_i)
+            cur_par[ns] = (ps, acts)
+        dp_layers.append(cur_dp)
+        parent_layers.append(cur_par)
+
+    # Backtrack optimal 16-click progression (4 unlocks + 12 AP upgrades) from (3, 3, 3, 3)
+    cur_s: tuple[int, int, int, int] | None = (3, 3, 3, 3)
+    step_chunks: list[tuple[tuple[int, int, int, int], ...]] = []
+    for i in range(n_lvl - 1, -1, -1):
+        assert cur_s is not None
+        prev_s, acts = parent_layers[i][cur_s]
+        if acts:
+            step_chunks.append(acts)
+        cur_s = prev_s
+    step_chunks.reverse()
+
+    steps_out: list[tuple[str, int, int, int]] = []
+    for chunk in step_chunks:
+        for ab_idx, tier, step_cost, trig in chunk:
+            steps_out.append((ABILITY_NAMES[ab_idx], tier, step_cost, trig))
 
     levels_by_cp: dict[str, tuple[int, int, int, int]] = {}
     ap_by_cp: dict[str, int] = {}
     for idx, (cp, _, _, _, _, _) in enumerate(path):
-        cap = cp_aps[idx]
-        ap_by_cp[cp.name] = cap
-        active = (0, 0, 0, 0)
-        for _, _, _, cum_ap, st_tuple in rev_steps:
-            if cum_ap <= cap:
-                active = st_tuple
-            else:
-                break
-        levels_by_cp[cp.name] = active
+        ap_by_cp[cp.name] = cp_aps[idx]
+        lvls = ability_levels_at_souls(model.level_curve, steps_out, cp_souls[idx])
+        levels_by_cp[cp.name] = lvls if lvls is not None else (0, 0, 0, 0)
 
-    steps_out = [(nm, t, cost, cap) for nm, t, cost, cap, _ in rev_steps]
     return steps_out, levels_by_cp, ap_by_cp
 
 
 def format_skill_tag(levels: tuple[int, int, int, int], ap_val: int) -> str:
-    return f"Skills[B{levels[0]}/Bl{levels[1]}/R{levels[2]}/CG{levels[3]} @{ap_val}AP]"
+    def _f(v: int) -> str:
+        return "-" if v < 0 else str(v)
+    return f"Skills[B{_f(levels[0])}/Bl{_f(levels[1])}/R{_f(levels[2])}/CG{_f(levels[3])} @{ap_val}AP]"
 
 
 def format_ability_order(steps: list[tuple[str, int, int, int]]) -> str:
-    return " -> ".join(f"{nm} T{t} ({cum} AP)" for nm, t, _, cum in steps)
-
+    parts: list[str] = []
+    for nm, t, _, trig in steps:
+        if t == 0:
+            parts.append(f"Unlock {nm} ({trig:,}g)")
+        else:
+            parts.append(f"{nm} T{t} ({trig} AP)")
+    return " -> ".join(parts)
 
 def solve_joint_trajectory(
     model: BillyCombatModel,
@@ -2707,10 +2773,10 @@ def main() -> None:
             pro_cmp_str = " (" + ", ".join(cmp_parts) + ")"
 
         print(f"\n>>> ARCHETYPE: {arch.upper()} (CONTINUOUS-CURVE JOINT ABILITY + ITEM BEAM SEARCH) <<<")
-        print(f"  Optimal Ability Order (Exact 256-State AP DAG): {ab_str}")
+        print(f"  Optimal Ability Order (Exact 36-Level Unlock+AP DAG): {ab_str}")
         print(f"  Continuous 0-38.4k Weighted Curve: {w_curve4:.4f}{pro_cmp_str}")
         lines.append(f"\n### Archetype: `{arch}`")
-        lines.append(f"- **Optimal Ability Order (Exact 256-State AP DAG):** {ab_str}")
+        lines.append(f"- **Optimal Ability Order (Exact 36-Level Unlock+AP DAG):** {ab_str}")
         lines.append(f"- **Continuous 0-38.4k Weighted Curve (`*` = zero-loss intermediate component step):** `{w_curve4:.4f}`{pro_cmp_str}")
         for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
             sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
