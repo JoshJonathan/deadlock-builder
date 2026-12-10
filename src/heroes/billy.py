@@ -352,8 +352,8 @@ class BillyCombatModel(HeroCombatModel):
         enemy_slow = 1.0 - _ds_keep(stats["enemy_slow_sources"])
         enemy_dash_red = 1.0 - _ds_keep(stats["enemy_dash_red_sources"])
         stickiness_base_terms = (
-            0.042 * stats["bonus_stamina"]
-            + 0.08 * stats["stamina_cdr"]
+            0.018 * stats["bonus_stamina"]
+            + 0.035 * stats["stamina_cdr"]
             + 0.06 * stats["air_mobility_pct"]
             + 0.18 * enemy_slow
             + 0.12 * enemy_dash_red
@@ -993,20 +993,69 @@ class BillyCombatModel(HeroCombatModel):
                     total_b_shred_5 = (1.0 - ally_b_k * _k1(billy_b_5)) if ally_b_shred > 0.0 else billy_b_5
                     team_b_shred = ((1.0 - ally_b_k * _k1(billy_tb)) - ally_b_shred) if ally_b_shred > 0.0 else billy_tb
 
-                    bl_rel_bash = blasted_reload_bash if blasted_unlocked else 0.0
-                    bl_rel_light = self.blasted_reload_light if blasted_unlocked else 0.0
-                    reloads_avoided = eff_bash_12s * bl_rel_bash + manual_light_12s * bl_rel_light + extra_reloads_const
-                    shortfall_12s = max(0.0, (base_rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
-                    manual_reloads_12s = shortfall_12s * inv_clip
+                    if blasted_unlocked and blasted_uptime > 0.0:
+                        n_l_12 = blasted_uptime * (manual_light_12s + (0.0 if bash_t3 else eff_bash_12s))
+                        n_h_12 = blasted_uptime * (manual_heavy_12s + (eff_bash_12s if bash_t3 else 0.0))
+                        n_l_5 = blasted_uptime * (0.6 + (0.0 if bash_t3 else eff_bash_5s))
+                        n_h_5 = blasted_uptime * (eff_bash_5s if bash_t3 else 0.0)
+                    else:
+                        n_l_12 = n_h_12 = n_l_5 = n_h_5 = 0.0
+                    ref_l_cap = self.blasted_reload_light * clip
+                    ref_h_cap = self.blasted_reload_heavy * clip
+                    extra_free_12 = clip * (1.0 + extra_reloads_const)
+                    n_tot_12 = n_l_12 + n_h_12
+                    n_tot_5 = n_l_5 + n_h_5
+
+                    # Exact reload time conservation: t_fire + t_R * max(0, rps*t_fire - c_free)/clip = T
+                    # with woven-interval Blasted overfill cap (cannot refill bullets not yet fired).
+                    t_b12 = shoot_window_12s
+                    c_free_b12 = extra_free_12
+                    for _ in range(2):
+                        if n_tot_12 > 0.0:
+                            gap_b = (base_rps_12 * t_b12) / (n_tot_12 + 0.5)
+                            rl = ref_l_cap if ref_l_cap < gap_b else gap_b
+                            rh = ref_h_cap if ref_h_cap < gap_b else gap_b
+                            c_free_b12 = extra_free_12 + n_l_12 * rl + n_h_12 * rh
+                        if base_rps_12 * shoot_window_12s <= c_free_b12:
+                            t_b12 = shoot_window_12s
+                        else:
+                            t_b12 = (shoot_window_12s * clip + c_free_b12 * eff_reload_t) / (clip + base_rps_12 * eff_reload_t)
+                    manual_reloads_12s = max(0.0, (base_rps_12 * t_b12 - c_free_b12) * inv_clip)
                     ar_uptime = min(0.45, 0.04 + 0.38 * manual_reloads_12s) if active_reload_fr > 0.0 else 0.0
 
                     rps_12 = self.base_rps * max(0.5, 1.0 + base_fr_12 + ar_uptime * active_reload_fr)
                     rps_5 = self.base_rps * max(0.5, 1.0 + base_fr_5 + 0.5 * ar_uptime * active_reload_fr)
 
-                    sf_12_adj = max(0.0, (rps_12 * shoot_window_12s) - clip * (1.0 + reloads_avoided))
-                    firing_12s = max(1.8, shoot_window_12s * (shoot_window_12s / (shoot_window_12s + (sf_12_adj * inv_clip) * eff_reload_t)))
-                    sf_5_adj = max(0.0, (rps_5 * shoot_window_5s) - clip * (1.0 + eff_bash_5s * bl_rel_bash))
-                    firing_5s = max(1.0, shoot_window_5s * (shoot_window_5s / (shoot_window_5s + (sf_5_adj * inv_clip) * eff_reload_t)))
+                    if ar_uptime > 0.0:
+                        t_f12 = shoot_window_12s
+                        c_free_12 = extra_free_12
+                        for _ in range(2):
+                            if n_tot_12 > 0.0:
+                                gap_12 = (rps_12 * t_f12) / (n_tot_12 + 0.5)
+                                rl = ref_l_cap if ref_l_cap < gap_12 else gap_12
+                                rh = ref_h_cap if ref_h_cap < gap_12 else gap_12
+                                c_free_12 = extra_free_12 + n_l_12 * rl + n_h_12 * rh
+                            if rps_12 * shoot_window_12s <= c_free_12:
+                                t_f12 = shoot_window_12s
+                            else:
+                                t_f12 = (shoot_window_12s * clip + c_free_12 * eff_reload_t) / (clip + rps_12 * eff_reload_t)
+                    else:
+                        t_f12 = t_b12
+                    firing_12s = 1.8 if t_f12 < 1.8 else t_f12
+
+                    t_f5 = shoot_window_5s
+                    c_free_5 = clip
+                    for _ in range(2):
+                        if n_tot_5 > 0.0:
+                            gap_5 = (rps_5 * t_f5) / (n_tot_5 + 0.75)
+                            rl5 = ref_l_cap if ref_l_cap < gap_5 else gap_5
+                            rh5 = ref_h_cap if ref_h_cap < gap_5 else gap_5
+                            c_free_5 = clip + n_l_5 * rl5 + n_h_5 * rh5
+                        if rps_5 * shoot_window_5s <= c_free_5:
+                            t_f5 = shoot_window_5s
+                        else:
+                            t_f5 = (shoot_window_5s * clip + c_free_5 * eff_reload_t) / (clip + rps_5 * eff_reload_t)
+                    firing_5s = 1.0 if t_f5 < 1.0 else t_f5
 
                     ram_wd_up = min(1.0, (self.ram_wd_dur_t1 * ram_dur_mult * ram_casts_12s) / 12.0) if ram_t1 else 0.0
                     wd_12s_no_berk = wd_12s_base + (self.ram_wd_t1 * ram_wd_up)

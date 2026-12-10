@@ -282,6 +282,7 @@ def _item_purchase_jumps(
     prev_owned_and_anc: set[str],
     prev_by_cls: dict[str, int],
     can_step_new_slot: bool,
+    allow_t1_step: bool = True,
 ) -> tuple[int, ...]:
     """Exact incremental cash jumps for buying/upgrading `it` (with zero-loss intermediate component stepping when slot-feasible)."""
     chain = component_chain(it)
@@ -302,6 +303,9 @@ def _item_purchase_jumps(
             rem_steps.append(st_it)
     if not rem_steps:
         return ()
+    if not allow_t1_step and len(rem_steps) > 1:
+        # Past mid-game (>=25.6k), don't credit standalone 800g T1 shop detours
+        rem_steps = [x for idx_r, x in enumerate(rem_steps) if idx_r == len(rem_steps) - 1 or x.cost > 800]
     if not can_step_new_slot and paid == 0:
         jump = max(0, it.cost - paid)
         return (jump,) if jump > 0 else ()
@@ -332,12 +336,13 @@ def compute_save_float_factor(
         prev_owned_and_anc.update(all_component_classes(x))
 
     can_step = len(new_build) <= cp.max_slots
+    allow_t1_step = cp.budget <= 14400
     sum_j = 0
     sum_j2 = 0
     for it in new_build:
         if it.id in prev_ids:
             continue
-        for j in _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, can_step):
+        for j in _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, can_step, allow_t1_step=allow_t1_step):
             sum_j += j
             sum_j2 += j * j
     if sum_j <= 0:
@@ -456,8 +461,9 @@ def optimize_checkpoint(
             jump_stats_step[it.id] = (0, 0)
             jump_stats_nostep[it.id] = (0, 0)
         else:
-            js1 = _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, True)
-            js0 = _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, False)
+            _allow_t1 = cp_budget <= 14400
+            js1 = _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, True, allow_t1_step=_allow_t1)
+            js0 = _item_purchase_jumps(it, prev_owned_and_anc, prev_by_cls, False, allow_t1_step=_allow_t1)
             jump_stats_step[it.id] = (sum(js1), sum(j * j for j in js1))
             jump_stats_nostep[it.id] = (sum(js0), sum(j * j for j in js0))
 
@@ -851,11 +857,12 @@ INVESTMENT_MAJOR_BREAKPOINTS: tuple[int, ...] = (4800, 8000, 11200, 16000, 22400
 
 
 class _LobbyScopedModel:
-    """Zero-physics-change adapter that evaluates BillyCombatModel under a fixed draft lobby."""
+    """Zero-physics-change adapter: keeps 2v2 laning (<=4.8k) balanced and applies 6v6 macro skew at >4.8k."""
 
-    def __init__(self, base_model: BillyCombatModel, lobby_override: str) -> None:
+    def __init__(self, base_model: BillyCombatModel, lobby_override: str, min_macro_budget: int = 4800) -> None:
         self.base_model = base_model
         self.lobby_override = lobby_override
+        self.min_macro_budget = min_macro_budget
         self.level_curve = base_model.level_curve
         self.archetypes = base_model.archetypes
 
@@ -870,13 +877,16 @@ class _LobbyScopedModel:
         hps_override: float | None = None,
         ability_levels: tuple[int, int, int, int] | None = None,
     ) -> BuildMetrics:
+        eff_lob = lobby_override
+        if eff_lob is None and cp.budget > self.min_macro_budget:
+            eff_lob = self.lobby_override
         return self.base_model.evaluate_build(
             stats,
             item_names,
             cp,
             archetype,
             total_souls=total_souls,
-            lobby_override=(lobby_override if lobby_override is not None else self.lobby_override),
+            lobby_override=eff_lob,
             hps_override=hps_override,
             ability_levels=ability_levels,
         )
@@ -1168,9 +1178,19 @@ def optimize_transition_buy_order(
                 ch_len = len(chains[ci])
                 if cur_p >= ch_len:
                     continue
-                # Evaluate both zero-loss intermediate component stepping (cur_p + 1) and direct final purchase (ch_len)
-                # so the DP never forces selling a stronger item just to hold a weak intermediate component.
-                cand_next_ps = (cur_p + 1, ch_len) if (cur_p + 1 < ch_len) else (ch_len,)
+                # Phase-aware shop-trip realism:
+                # - Early lane (<=4.8k): lane shop is next to wave -> free 800g T1 stepping.
+                # - Mid (14.4k): light map-time friction per intermediate detour (0.3% of phase score).
+                # - Late/End/Ultra (>=25.6k): forbid standalone 800g T1 component detours; T2 stepping
+                #   must clear a 0.5% map-presence trip cost vs direct final purchase.
+                if cur_p + 1 < ch_len:
+                    step_it = chains[ci][cur_p]
+                    if s_end >= 25600 and step_it.cost <= 800:
+                        cand_next_ps = (ch_len,)
+                    else:
+                        cand_next_ps = (cur_p + 1, ch_len)
+                else:
+                    cand_next_ps = (ch_len,)
                 for nxt_p in cand_next_ps:
                     nprog = prog[:ci] + (nxt_p,) + prog[ci + 1:]
                     b1, c1, l1, sold1, ok1 = state_at_prog(nprog)
@@ -1191,9 +1211,18 @@ def optimize_transition_buy_order(
                             if s >= r1:
                                 gain += eval_at_s(b1, s) / (s / 1000.0)
 
+                    # Apply realistic post-lane shop-detour map-time cost to intermediate stepping stones
+                    is_inter_step = nxt_p < ch_len
+                    trip_pen = 0.0
+                    if is_inter_step and s_end > 4800:
+                        ref_s = min(grid, key=lambda gs: abs(gs - r1))
+                        ref_sc = eval_at_s(b1, ref_s) / (ref_s / 1000.0)
+                        trip_rate = 0.005 if s_end >= 25600 else 0.003
+                        trip_pen = trip_rate * len(grid) * ref_sc
+
                     nk = sum(nprog)
                     nlayer = layers.setdefault(nk, {})
-                    cand_v = val + gain
+                    cand_v = val + gain - trip_pen
                     prev_best = nlayer.get(nprog)
                     if prev_best is None or cand_v > prev_best[0] + 1e-12:
                         bought_it = chains[ci][nxt_p - 1]
@@ -1372,17 +1401,28 @@ def beam_search_trajectory(
 
     early_prefix_pool = [it for it in pool if it.class_name in mid_late_end_cls]
     mid_clean_pool = [it for it in pool if it.class_name in late_end_cls]
-    beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = [(0.0, [])]
+    def _compounded_traj_score(rel_curves: list[float]) -> float:
+        """Present-tempo snowball compounding: early/mid power advantage transfers 15% into next-phase tempo
+        with 50% per-phase comeback decay (clamped to [0.92, 1.08]), rewarding present map pressure over greedy saving."""
+        tot = 0.0
+        lead = 0.0
+        for idx_r, rc in enumerate(rel_curves):
+            mult = max(0.92, min(1.08, 1.0 + lead))
+            tot += cp_weight[checkpoints[idx_r].name] * rc * mult
+            lead = 0.50 * lead + 0.15 * (rc - 1.0)
+        return tot
+
+    beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = [(0.0, [], [])]
     max_at_s_by_cp: list[dict[int, float]] = []
 
     for cp_idx, cp in enumerate(checkpoints):
         cp_eval_cache = cp_eval_caches[cp.name]
         grid = PHASE_SOUL_GRIDS.get(cp.name) or (cp.budget,)
-        raw_expansions: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], float, dict[int, float]]] = []
+        raw_expansions: list[tuple[list[float], list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], float, dict[int, float]]] = []
         trans_cache: dict[tuple[frozenset[int], frozenset[int], int, int, int], dict[str, Any]] = {}
 
         def _append_exp(
-            t_sc: float,
+            prev_rels: list[float],
             base_path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
             prev_it: list[ShopItem] | None,
             p_loss: int,
@@ -1420,13 +1460,13 @@ def beam_search_trajectory(
             unspent_div = min(cand_cdiv, max(0, (cp.budget + cand_cdiv) - (tot_cost + cand_closs)))
             div_carry = 1.0 + 0.55 * (unspent_div / max(cp.budget, 1))
             raw_expansions.append((
-                t_sc,
+                prev_rels,
                 base_path + [(cp, cand_items, cand_m, cand_closs, cand_cdiv, cand_cstage)],
                 div_carry,
                 cres["grid_scores"],
             ))
 
-        for b_idx, (traj_sc, path) in enumerate(beams):
+        for b_idx, (traj_sc, path, prev_rels) in enumerate(beams):
             prev_items = path[-1][1] if path else None
             prev_loss = path[-1][3] if path else 0
             prev_div = path[-1][4] if path else 0
@@ -1453,14 +1493,14 @@ def beam_search_trajectory(
                 k_it = frozenset(x.id for x in items)
                 if k_it not in chosen_keys:
                     chosen_keys.add(k_it)
-                    _append_exp(traj_sc, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+                    _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
             # Include any extra zero-additional-sell-loss builds returned past take_w
             for items, m, cum_loss, cdiv, cstage, _ in cands[take_w:]:
                 if cum_loss == prev_loss:
                     k_it = frozenset(x.id for x in items)
                     if k_it not in chosen_keys:
                         chosen_keys.add(k_it)
-                        _append_exp(traj_sc, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+                        _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
 
             # Backward-guided zero-dead-end prefix expansions at early_4.8k & mid_14.4k
             if cp_idx == 0 and len(early_prefix_pool) >= 6:
@@ -1483,7 +1523,7 @@ def beam_search_trajectory(
                     k_it = frozenset(x.id for x in items)
                     if k_it not in chosen_keys:
                         chosen_keys.add(k_it)
-                        _append_exp(traj_sc, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+                        _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
             elif cp_idx == 1 and b_idx < 8 and len(mid_clean_pool) >= 8:
                 clean_sub = list({x.id: x for x in (mid_clean_pool + list(prev_items or []))}.values())
                 p_cands = optimize_checkpoint(
@@ -1505,7 +1545,7 @@ def beam_search_trajectory(
                     k_it = frozenset(x.id for x in items)
                     if k_it not in chosen_keys:
                         chosen_keys.add(k_it)
-                        _append_exp(traj_sc, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+                        _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
 
         # Scale-free per-grid-point normalization across all candidate curves in this phase
         max_at_s: dict[int, float] = {
@@ -1513,15 +1553,16 @@ def beam_search_trajectory(
             for s in grid
         }
         max_at_s_by_cp.append(max_at_s)
-        next_beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = []
-        for traj_sc, new_path, div_carry, gs in raw_expansions:
+        next_beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = []
+        for prev_rels, new_path, div_carry, gs in raw_expansions:
             rel_curve = (
                 sum(gs.get(s, 0.0) / max(max_at_s[s], 1e-6) for s in grid) / len(grid)
             ) * div_carry
-            next_beams.append((traj_sc + cp_weight[cp.name] * rel_curve, new_path))
+            new_rels = prev_rels + [rel_curve]
+            next_beams.append((_compounded_traj_score(new_rels), new_path, new_rels))
         next_beams.sort(key=lambda x: x[0], reverse=True)
 
-        pruned: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = []
+        pruned: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = []
         keep_w = max(beam_width, 12) if cp_idx == 0 else (max(beam_width, 8) if cp_idx in (1, 2) else max(beam_width, 6))
         if cp_idx == 0:
             # Keep balanced mix: top overall + top upgrade-clean prefix openers
@@ -1593,7 +1634,7 @@ def beam_search_trajectory(
 
         def _polish_trajectory(
             init_path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
-        ) -> tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]:
+        ) -> tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]:
             """Coupled full-trajectory continuous-curve coordinate polish across all checkpoints."""
             _t_tp = time.perf_counter()
             k_cps = len(checkpoints)
@@ -1641,7 +1682,7 @@ def beam_search_trajectory(
                 unsp_d = min(n_div, max(0, (cp_i.budget + n_div) - (tot_c + n_loss)))
                 div_c = 1.0 + 0.55 * (unsp_d / max(cp_i.budget, 1))
                 rel_c = (sum(gs_i.get(s, 0.0) / max(m_s[s], 1e-6) for s in grid_i) / len(grid_i)) * div_c
-                return cp_weight[cp_i.name] * rel_c
+                return rel_c
 
             def _eval_cp_metrics(idx: int, items: list[ShopItem], div: int) -> BuildMetrics:
                 cp_i = checkpoints[idx]
@@ -1667,7 +1708,7 @@ def beam_search_trajectory(
                 p_lo = cur_path[j - 1][3] if j > 0 else 0
                 p_dv = cur_path[j - 1][4] if j > 0 else 0
                 phase_scores.append(_eval_phase(j, p_it, cur_path[j][1], p_lo, p_dv, cur_path[j][3], cur_path[j][4]))
-            cur_tot = sum(phase_scores)
+            cur_tot = _compounded_traj_score(phase_scores)
 
             for _sweep in range(2):
                 improved_sweep = False
@@ -1717,6 +1758,14 @@ def beam_search_trajectory(
                             for j in range(i, k_cps):
                                 b_j = cand_b if j == i else cur_path[j][1]
                                 cp_j = checkpoints[j]
+                                p_ids_j = {px.id for px in (p_b or ())}
+                                for x in b_j:
+                                    if cp_j.budget >= 25600 and x.tier == 1 and x.id not in p_ids_j:
+                                        return None
+                                    if cp_j.budget >= 25600 and x.name == "Trophy Collector" and x.id not in p_ids_j:
+                                        return None
+                                    if cp_j.budget >= 51200 and x.tier <= 2 and x.id not in p_ids_j:
+                                        return None
                                 owns_c = any(x.id == cultist_id for x in b_j)
                                 d_j, st_j = cultist_budget_dividend(cp_j.name, owns_c, p_st)
                                 l_j = p_l + compute_sell_loss(p_b, b_j)
@@ -1821,7 +1870,7 @@ def beam_search_trajectory(
                                 if j <= i + 1 or l_j != cur_path[j][3] or d_j != cur_path[j][4] or p_lo_j != cur_path[j - 1][3] or p_dv_j != cur_path[j - 1][4]:
                                     b_j = trial if j == i else cur_path[j][1]
                                     new_ps[j] = _eval_phase(j, p_it_j, b_j, p_lo_j, p_dv_j, l_j, d_j)
-                            cand_tot = sum(new_ps)
+                            cand_tot = _compounded_traj_score(new_ps)
                             if cand_tot > cur_tot + 1e-6 and (best_move is None or cand_tot > best_move[0] + 1e-6):
                                 best_move = (cand_tot, trial, cstates, new_ps)
 
@@ -1908,6 +1957,17 @@ def beam_search_trajectory(
                                     for j in range(i_sp, k_cps):
                                         b_j = trial_map.get(j, cur_path[j][1])
                                         cp_j = checkpoints[j]
+                                        p_ids_j = {px.id for px in (p_b or ())}
+                                        for x in b_j:
+                                            if (
+                                                (cp_j.budget >= 25600 and x.tier == 1 and x.id not in p_ids_j)
+                                                or (cp_j.budget >= 25600 and x.name == "Trophy Collector" and x.id not in p_ids_j)
+                                                or (cp_j.budget >= 51200 and x.tier <= 2 and x.id not in p_ids_j)
+                                            ):
+                                                ok_span = False
+                                                break
+                                        if not ok_span:
+                                            break
                                         owns_c = any(x.id == cultist_id for x in b_j)
                                         d_j, st_j = cultist_budget_dividend(cp_j.name, owns_c, p_st)
                                         l_j = p_l + compute_sell_loss(p_b, b_j)
@@ -1955,7 +2015,7 @@ def beam_search_trajectory(
                             ):
                                 b_j = trial_map.get(j, cur_path[j][1])
                                 new_ps[j] = _eval_phase(j, p_it_j, b_j, p_lo_j, p_dv_j, l_j, d_j)
-                        cand_tot = sum(new_ps)
+                        cand_tot = _compounded_traj_score(new_ps)
                         if cand_tot > cur_tot + 1e-6 and (best_span is None or cand_tot > best_span[0] + 1e-6):
                             best_span = (cand_tot, i_sp, trial_map, cstates_sp, new_ps)
 
@@ -1974,7 +2034,7 @@ def beam_search_trajectory(
                 if not improved_sweep:
                     break
             _PROF["polish_s"] += time.perf_counter() - _t_tp
-            return cur_tot, cur_path
+            return cur_tot, cur_path, phase_scores
 
         # Polish top 2 distinct final beams so runner-up lines with cleaner late-game transitions compete on equal footing
         to_polish_idx: list[int] = [0]
@@ -1986,7 +2046,7 @@ def beam_search_trajectory(
         if len(to_polish_idx) == 1 and len(beams) > 1:
             to_polish_idx.append(1)
 
-        polished_beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]]] = []
+        polished_beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = []
         polished_set = set(to_polish_idx)
         for bi in to_polish_idx:
             polished_beams.append(_polish_trajectory(beams[bi][1]))
@@ -1999,7 +2059,7 @@ def beam_search_trajectory(
     best_path = beams[0][1]
     alt_path = None
     best_end = {x.id for x in best_path[-2][1]}
-    for _, p in beams[1:]:
+    for _, p, _ in beams[1:]:
         if len(best_end ^ {x.id for x in p[-2][1]}) >= 3:
             alt_path = p
             break
@@ -2594,6 +2654,190 @@ def format_build_line(b: list[ShopItem], m: BuildMetrics, cum_loss: int = 0, cul
     )
 
 
+INGAME_BUILDS_PATH = DOSSIER_PATH.parent / "billy_ingame_builds.md"
+KNOWN_TRAP_ITEMS: set[str] = {"Warp Stone", "Metal Skin", "Return Fire", "Counterspell", "Fleetfoot", "Heroic Aura"}
+
+
+def export_ingame_builds(
+    model: BillyCombatModel,
+    shop_by_name: dict[str, ShopItem],
+    checkpoints: list[Checkpoint],
+    best_paths: dict[str, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]],
+    best_ab_steps: dict[str, list[tuple[str, int, int, int]]],
+    best_ab_levels: dict[str, dict[str, tuple[int, int, int, int]]],
+    branch_results: dict[tuple[str, str], tuple[
+        list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+        list[tuple[str, int, int, int]],
+        dict[str, tuple[int, int, int, int]],
+        dict[str, int],
+    ]],
+    swap_tables: dict[tuple[str, int], list[dict[str, Any]]],
+) -> None:
+    """Export separate, Build-Editor-legal Deadlock builds with strict zero-duplicate-item verification."""
+    specs: list[tuple[str, str, str, Any, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[tuple[str, int, int, int]], str]] = [
+        (
+            "Billy v8.4.1 - Balanced (Bashdown Tempo)",
+            "Default balanced/mixed enemy draft. 2v2 lane -> 6v6 tempo brawler spine.",
+            "bashdown_tempo",
+            model,
+            best_paths["bashdown_tempo"],
+            best_ab_steps["bashdown_tempo"],
+            "balanced",
+        ),
+        (
+            "Billy v8.4.1 - vs 4+ Spirit (Macro Pivot @ 4.8k)",
+            "Enemy draft >=4 heavy spirit threats. Keeps 2v2 lane sound (0-4.8k), then pivots hard into Spirit defense @ 4.8k+.",
+            "bashdown_tempo",
+            _LobbyScopedModel(model, "spirit_skew"),
+            branch_results[("bashdown_tempo", "spirit_skew")][0],
+            branch_results[("bashdown_tempo", "spirit_skew")][1],
+            "spirit_skew",
+        ),
+        (
+            "Billy v8.4.1 - vs 4+ Gun/Melee (Macro Pivot @ 4.8k)",
+            "Enemy draft >=4 gun/melee carries. Keeps 2v2 lane sound (0-4.8k), then pivots into Bullet Armor + Shred @ 4.8k+.",
+            "bashdown_tempo",
+            _LobbyScopedModel(model, "gun_skew"),
+            branch_results[("bashdown_tempo", "gun_skew")][0],
+            branch_results[("bashdown_tempo", "gun_skew")][1],
+            "gun_skew",
+        ),
+        (
+            "Billy v8.4.1 - Chain Gang Initiator",
+            "Primary engage comp when your backline has DPS and team needs 22m+ multi-hero Chain Gang lockdown.",
+            "chain_gang_initiator",
+            model,
+            best_paths["chain_gang_initiator"],
+            best_ab_steps["chain_gang_initiator"],
+            "initiator",
+        ),
+    ]
+
+    phase_titles = [
+        ("1. Lane (0 -> 4.8k)", "Lane Flex (Optional)"),
+        ("2. Mid Core (4.8k -> 14.4k)", "Mid Flex (Optional)"),
+        ("3. Late Spike (14.4k -> 25.6k)", "Late Flex (Optional)"),
+        ("4. Endgame & Ultra (25.6k -> 51.2k)", "Endgame Flex (Optional)"),
+    ]
+
+    # Phase-appropriate optional utility candidates (priority order; filtered by swap matrix & zero-duplicate guard)
+    opt_by_phase: dict[int, list[tuple[str, str]]] = {
+        0: [
+            ("Melee Lifesteal", "Heavy poke/harass 2v2 lane -> early lane sustain (optional -> Lifestrike if low enemy anti-heal)."),
+            ("Enchanter's Emblem", "Vs double-spirit 2v2 lane -> rush over Battle Vest at 3.2k-4.8k."),
+            ("Battle Vest", "Vs double-gun/melee 2v2 lane -> rush for lane armor."),
+            ("Extra Health", "Vs burst 2v2 lane -> cheap upfront HP buffer."),
+        ],
+        1: [
+            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv) -> swap per Section 5."),
+            ("Slowing Hex", "Vs high-mobility dashers (Pocket/Yamato/Calico) -> trap inside Chain Gang."),
+            ("Debuff Reducer", "If behind with no safe T3 camps for Cultist Sacrifice, or vs heavy early CC/anti-heal."),
+            ("Lifestrike", "Only if enemy team skips anti-heal in scrappy 2v2/3v3 skirmishes."),
+        ],
+        2: [
+            ("Dispel Magic", "Vs cleansable silences/roots/anti-heal (Warden/Pocket/Wraith/Paradox)."),
+            ("Plated Armor", "Vs Haze/Wraith/Infernus on-hit bullet procs."),
+            ("Knockdown", "Vs airborne kiters or channeled ults (Vindicta/Talon/Seven/Lash)."),
+            ("Decay", "Vs fed solo-sustain carry (Shiv/Abrams)."),
+            ("Greater Expansion", "If team needs 22m Chain Gang catch earlier."),
+        ],
+        3: [
+            ("Spellbreaker", "Vs extreme spirit burst nukers (Geist/Pocket/Lash/Yamato)."),
+            ("Witchmail", "Vs sustained spirit spam -> -4s CD per >=75 spirit hit."),
+            ("Unstoppable", "Vs unblockable CC chains (Mo/Dynamo/Lash/Holliday)."),
+            ("Colossus", "Late-game frontline focus-fire wall."),
+            ("Cursed Relic", "EMERGENCY solo hyper-carry shutdown ONLY (high neutral tax)."),
+        ],
+    }
+
+    out: list[str] = [
+        "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v8.4.1)",
+        "",
+        "> **Zero-Duplicate Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
+        "Swap between Balanced / vs 4+ Spirit / vs 4+ Gun on the zipline at `0:00` (or at `4.8k` after laning). "
+        "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right, and every item appears **at most once** per build.",
+        "",
+    ]
+
+    for b_title, b_desc, arch, eval_m, path, ab_steps, tag in specs:
+        curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
+        used_items: set[str] = set()
+        core_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+
+        # Build Core Rows 1..4 (merging ultra_51.2k into Row 4 with [51.2k] prefix)
+        for p_idx in range(len(path)):
+            row_idx = min(3, p_idx)
+            tag_51 = "[51.2k] " if p_idx == 4 else ""
+            for step in curves[p_idx]["buy_steps"]:
+                nm = step["item"]
+                if nm in used_items:
+                    continue
+                used_items.add(nm)
+                bits = [f"{tag_51}@{step['at_souls']/1000:.1f}k (+{step['jump']:,}g)"]
+                if step["is_intermediate"]:
+                    bits.append("stepping stone")
+                if step["upgraded_from"]:
+                    bits.append(f"UPG: {'+'.join(step['upgraded_from'])}")
+                if step["sold"]:
+                    bits.append(f"SELL: {'+'.join(step['sold'])}")
+                core_rows[row_idx].append((nm, " | ".join(bits)))
+
+        # Populate phase-matched Optional Flex boxes (strictly disjoint from Core & earlier Optional rows)
+        opt_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+        swap_lookup: dict[tuple[int, str], dict[str, Any]] = {}
+        for cp_i in (1, 2, 3):
+            rows_br = swap_tables.get((tag, cp_i)) or swap_tables.get((arch, cp_i), [])
+            for r in rows_br:
+                if r.get("status") != "ALREADY_IN_CORE":
+                    swap_lookup[(cp_i, r["item"])] = r
+
+        for r_idx in range(4):
+            for nm, default_note in opt_by_phase[r_idx]:
+                if nm in used_items or nm in KNOWN_TRAP_ITEMS or nm not in shop_by_name:
+                    continue
+                sw = swap_lookup.get((r_idx, nm))
+                if sw is not None:
+                    note = f"Swap `{sw['drop']}` ({sw['trig_str']}, Neut {sw['score_delta_pct']:+.1f}%, +{sw['extra_loss']}g loss). {default_note}"
+                else:
+                    note = default_note
+                opt_rows[r_idx].append((nm, note))
+                used_items.add(nm)
+
+        # Hard zero-duplicate assertion across the entire build
+        all_build_items = [nm for row in (core_rows + opt_rows) for nm, _ in row]
+        assert len(all_build_items) == len(set(all_build_items)), f"Duplicate item in exported build {b_title}!"
+
+        out.append(f"---")
+        out.append(f"## {b_title}")
+        out.append(f"- **Build Description:** `{b_desc}`")
+        out.append(f"- **Total Unique Items:** `{len(all_build_items)}` (0 duplicates verified)")
+        out.append("")
+        out.append("### Ability Upgrade Bar (Exact 16 Clicks, Left -> Right)")
+        # Detect if 200g AP is banked past 500g Unlock #2
+        first_ap_idx = next((i for i, (_, t, _, _) in enumerate(ab_steps) if t > 0), 99)
+        unlock2_idx = next((i for i, (_, t, _, trig) in enumerate(ab_steps) if t == 0 and trig == 500), -1)
+        for k_i, (nm, t, _, trig) in enumerate(ab_steps, 1):
+            if t == 0:
+                bank_note = " *(hold your 200g AP for 1 wave)*" if (trig == 500 and first_ap_idx > unlock2_idx) else ""
+                out.append(f"{k_i}. **Unlock {nm}** ({trig:,}g){bank_note}")
+            else:
+                out.append(f"{k_i}. **{nm} T{t}** ({trig} AP)")
+        out.append("")
+
+        for r_idx in range(4):
+            c_title, o_title = phase_titles[r_idx]
+            out.append(f"### Row {r_idx + 1}: `{c_title}` (Core - Quickbuy Left -> Right)")
+            for pos, (nm, note) in enumerate(core_rows[r_idx], 1):
+                out.append(f"{pos}. **{nm}** - `{note}`")
+            if opt_rows[r_idx]:
+                out.append(f"- **`{o_title}`** *(mark Optional, place beside Row {r_idx + 1}):*")
+                for nm, note in opt_rows[r_idx]:
+                    out.append(f"  - **{nm}** - {note}")
+            out.append("")
+
+    INGAME_BUILDS_PATH.write_text("\n".join(out), encoding="utf-8")
+    print(f"Saved zero-duplicate Deadlock Build Editor layouts to {INGAME_BUILDS_PATH} ({INGAME_BUILDS_PATH.stat().st_size:,} bytes)")
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Deadlock v7.2 Fast 6v6 Physics Build Solver")
     parser.add_argument("--day0", action="store_true", help="Pure Patch-Day-0 mode (ignores match calibration JSON)")
@@ -2617,9 +2861,9 @@ def main() -> None:
     print(f"Loaded {len(shop_by_id)} T1-T4 shop items ({mode_tag}); Modeled={len(EXPLICITLY_MODELED_PASSIVES)} | Pool={len(pool)} | Cultist Div=+{d14}/+{d25}/+{d38}.\n")
 
     lines: list[str] = [
-        f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v7.9 — {mode_tag})",
+        f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v8.4 — {mode_tag})",
         "",
-        "## 1. v7.9 Physics & Continuous-Progression Architecture (True 6v6 + Component-Stepped Buy Curves)",
+        "## 1. v8.4.1 Physics & Continuous-Progression Architecture (True 6v6 + Component-Stepped Buy Curves)",
         "- **True 6v6 Encounter Matrix & CC Physics:** Models `1v1 / 3v3 / 6v6` (5 allies / 6 enemies) with 6v6 CC-lock mitigated by Status Resistance, sub-linear LoS *Chain Gang* radius scaling, parsed `175s` ult cooldown, telegraphed-active baiting on `Colossus`/`Guardian Ward`, and realistic *Bashdown* charge ceilings.",
         "- **Continuous Soul-Curve & Component-Stepping Optimization:** Evaluates every phase transition across exact intermediate soul grids (`800g..51.2k`) via precedence-DAG buy-order DP with automatic zero-sell-loss intermediate component stepping (`*`) and universal sawtooth cash-float accounting, eliminating 5-checkpoint teleportation blind spots.",
         "- **Leak-Free Train-Only Calibration & 51.2k Horizon:** Calibrated strictly on Train (`v7_train_calibration.json`), with exact `heroes.json` `level_info` Boons/AP and empirical match-reach phase weights.",
@@ -2816,9 +3060,9 @@ def main() -> None:
         for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
             _, b_items, _, _, b_cdiv, _ = blind_path[idx]
             bst, _, _ = aggregate_build_stats(b_items)
-            bm_lob = model.evaluate_build(
+            bm_lob = scoped_eval.evaluate_build(
                 bst, {x.name for x in b_items}, cp, br_arch,
-                total_souls=cp.budget + b_cdiv, lobby_override=br_lob,
+                total_souls=cp.budget + b_cdiv,
                 ability_levels=blind_ab_lvls[cp.name],
             )
             gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
@@ -2845,12 +3089,14 @@ def main() -> None:
         ("bashdown_tempo", 3),
         ("chain_gang_initiator", 3),
     ]
+    swap_tables: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for arch, cp_idx in swap_specs:
         cp, base_b, _, base_closs, base_cdiv, _ = best_paths[arch][cp_idx]
         prev_b = best_paths[arch][cp_idx - 1][1] if cp_idx > 0 else None
         prev_closs = best_paths[arch][cp_idx - 1][3] if cp_idx > 0 else 0
         prev_cstage = best_paths[arch][cp_idx - 1][5] if cp_idx > 0 else 0
         swap_rows = analyze_utility_swaps(model, shop_by_name, base_b, prev_b, prev_closs, prev_cstage, cp, arch, ability_levels=best_ab_levels[arch][cp.name])
+        swap_tables[(arch, cp_idx)] = swap_rows
         base_spent = sum(x.cost for x in base_b) + base_closs
         bank_amt = max(0, (cp.budget + base_cdiv) - base_spent)
         bank_note = f"; {base_spent:,}g spent, {bank_amt:,}g banked for next T4" if bank_amt >= 1600 else ""
@@ -2885,8 +3131,39 @@ def main() -> None:
         f"Cache hits: {tot_hits:,} ({(100.0 * tot_hits / max(1, tot_evals + tot_hits)):.1f}%)"
     )
 
+    # Compute branch-specific swap matrices for all 4 exported in-game builds
+    export_swap_tables: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for cp_i in (1, 2, 3):
+        export_swap_tables[("balanced", cp_i)] = swap_tables[("bashdown_tempo", cp_i)]
+    for tag_k, eval_m, br_arch, br_path, br_lvls in [
+        ("initiator", model, "chain_gang_initiator", best_paths["chain_gang_initiator"], best_ab_levels["chain_gang_initiator"]),
+        ("spirit_skew", _LobbyScopedModel(model, "spirit_skew"), "bashdown_tempo", branch_results[("bashdown_tempo", "spirit_skew")][0], branch_results[("bashdown_tempo", "spirit_skew")][2]),
+        ("gun_skew", _LobbyScopedModel(model, "gun_skew"), "bashdown_tempo", branch_results[("bashdown_tempo", "gun_skew")][0], branch_results[("bashdown_tempo", "gun_skew")][2]),
+    ]:
+        for cp_i in (1, 2, 3):
+            if tag_k == "initiator" and cp_i == 3:
+                export_swap_tables[(tag_k, cp_i)] = swap_tables[("chain_gang_initiator", 3)]
+                continue
+            cp_e, base_e, _, _, _, _ = br_path[cp_i]
+            prev_e = br_path[cp_i - 1][1]
+            prev_l = br_path[cp_i - 1][3]
+            prev_cs = br_path[cp_i - 1][5]
+            export_swap_tables[(tag_k, cp_i)] = analyze_utility_swaps(
+                eval_m, shop_by_name, base_e, prev_e, prev_l, prev_cs, cp_e, br_arch, ability_levels=br_lvls[cp_e.name]
+            )
+
     DOSSIER_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"\nSaved v7.2 Gemini Pro Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
+    print(f"\nSaved v8.4.1 Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
+    export_ingame_builds(
+        model=model,
+        shop_by_name=shop_by_name,
+        checkpoints=checkpoints,
+        best_paths=best_paths,
+        best_ab_steps=best_ab_steps,
+        best_ab_levels=best_ab_levels,
+        branch_results=branch_results,
+        swap_tables=export_swap_tables,
+    )
     timer.report()
 
 
