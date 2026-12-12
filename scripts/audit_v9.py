@@ -267,11 +267,32 @@ def _legality_worker(args: tuple[str, str | None, int]) -> dict[str, Any]:
     eff_model: Any = _LobbyScopedModel(base_model, lob_ov) if lob_ov else base_model
     pool = build_candidate_pool(shop_by_id)
 
+    adv_float_seqs: dict[str, list[str]] = {
+        "bashdown_tempo@spirit_skew": [
+            "Monster Rounds", "Extra Health", "Spirit Resilience", "Sprint Boots", "Enduring Speed",
+            "Enchanter's Emblem", "Spirit Strike", "Spirit Snatch", "Bullet Resist Shredder",
+            "Hunter's Aura", "Scourge", "Spellbreaker", "Juggernaut", "Colossus",
+        ],
+        "bashdown_tempo@gun_skew": [
+            "Monster Rounds", "Battle Vest", "Bullet Resilience", "Stalker", "Sprint Boots",
+            "Enduring Speed", "Enchanter's Emblem", "Bullet Resist Shredder", "Point Blank",
+            "Hunter's Aura", "Plated Armor", "Juggernaut", "Colossus",
+        ],
+        "chain_gang_initiator": [
+            "Extra Health", "Sprint Boots", "Enduring Speed", "Bullet Resilience",
+            "Enchanter's Emblem", "Spirit Strike", "Spirit Snatch", "Bullet Resist Shredder",
+            "Spirit Resilience", "Greater Expansion", "Scourge", "Juggernaut", "Colossus",
+        ],
+    }
+    label = f"{arch}@{lob_ov}" if lob_ov else arch
     seeds = [
         ("meta_bashdown", _make_meta_seed("Phantom_Cluster0_Bashdown", shop_by_name)),
         ("meta_brawler", _make_meta_seed("Phantom_Cluster1_Brawler", shop_by_name)),
         ("cultist_basin", build_cultist_seed(shop_by_name)),
     ]
+    if label in adv_float_seqs:
+        adv_seq = [nm for nm in adv_float_seqs[label] if nm in shop_by_name]
+        seeds.append(("adv_lane_float", plan_from_buy_sequence(adv_seq, shop_by_name)))
     evl = ContinuousTimelineEvaluator(
         eff_model, shop_by_id, checkpoints, arch,
         ability_steps=DEFAULT_AB_STEPS, config=DEFAULT_V9_CONFIG,
@@ -279,7 +300,6 @@ def _legality_worker(args: tuple[str, str | None, int]) -> dict[str, Any]:
     evl.calibrate_baseline([pl for _, pl in seeds])
     _, opt_ev, _ = optimize_action_plan(evl, seeds, pool, max_rounds=rounds)
     violations, max_fl, fl_min = _check_plan_legality(evl, opt_ev, shop_by_name)
-    label = f"{arch}@{lob_ov}" if lob_ov else arch
     return {
         "label": label,
         "J": opt_ev.total_score,

@@ -6,6 +6,7 @@ import itertools
 import json
 import random
 import time
+from dataclasses import fields as dc_fields, replace as dc_replace
 from pathlib import Path
 from typing import Any
 
@@ -856,13 +857,23 @@ DRAFT_BRANCH_SPECS: list[tuple[str, str, str]] = [
 INVESTMENT_MAJOR_BREAKPOINTS: tuple[int, ...] = (4800, 8000, 11200, 16000, 22400, 28800)
 
 
-class _LobbyScopedModel:
-    """Zero-physics-change adapter: keeps 2v2 laning (<=4.8k) balanced and applies 6v6 macro skew at >4.8k."""
+_BM_BLEND_FIELDS: tuple[str, ...] = tuple(f.name for f in dc_fields(BuildMetrics) if f.name != "details")
 
-    def __init__(self, base_model: BillyCombatModel, lobby_override: str, min_macro_budget: int = 4800) -> None:
+
+class _LobbyScopedModel:
+    """Keeps 2v2 laning (<=4.8k) balanced and smoothly ramps 6v6 macro lobby skew from 4.8k to 11.2k."""
+
+    def __init__(
+        self,
+        base_model: BillyCombatModel,
+        lobby_override: str,
+        min_macro_budget: int = 4800,
+        full_macro_budget: int = 11200,
+    ) -> None:
         self.base_model = base_model
         self.lobby_override = lobby_override
         self.min_macro_budget = min_macro_budget
+        self.full_macro_budget = max(min_macro_budget + 1, full_macro_budget)
         self.level_curve = base_model.level_curve
         self.archetypes = base_model.archetypes
 
@@ -878,20 +889,40 @@ class _LobbyScopedModel:
         ability_levels: tuple[int, int, int, int] | None = None,
         need_details: bool = True,
     ) -> BuildMetrics:
-        eff_lob = lobby_override
-        if eff_lob is None and cp.budget > self.min_macro_budget:
-            eff_lob = self.lobby_override
-        return self.base_model.evaluate_build(
-            stats,
-            item_names,
-            cp,
-            archetype,
-            total_souls=total_souls,
-            lobby_override=eff_lob,
-            hps_override=hps_override,
-            ability_levels=ability_levels,
+        if lobby_override is not None or cp.budget <= self.min_macro_budget:
+            return self.base_model.evaluate_build(
+                stats, item_names, cp, archetype,
+                total_souls=total_souls, lobby_override=lobby_override,
+                hps_override=hps_override, ability_levels=ability_levels,
+                need_details=need_details,
+            )
+        if cp.budget >= self.full_macro_budget:
+            return self.base_model.evaluate_build(
+                stats, item_names, cp, archetype,
+                total_souls=total_souls, lobby_override=self.lobby_override,
+                hps_override=hps_override, ability_levels=ability_levels,
+                need_details=need_details,
+            )
+        w = (cp.budget - self.min_macro_budget) / float(self.full_macro_budget - self.min_macro_budget)
+        w0 = 1.0 - w
+        m0 = self.base_model.evaluate_build(
+            stats, item_names, cp, archetype,
+            total_souls=total_souls, lobby_override=None,
+            hps_override=hps_override, ability_levels=ability_levels,
             need_details=need_details,
         )
+        m1 = self.base_model.evaluate_build(
+            stats, item_names, cp, archetype,
+            total_souls=total_souls, lobby_override=self.lobby_override,
+            hps_override=hps_override, ability_levels=ability_levels,
+            need_details=need_details,
+        )
+        blended = {}
+        for fn in _BM_BLEND_FIELDS:
+            v0, v1 = getattr(m0, fn), getattr(m1, fn)
+            if isinstance(v0, (int, float)) and isinstance(v1, (int, float)):
+                blended[fn] = w0 * v0 + w * v1
+        return dc_replace(m1, **blended)
 
 
 PHASE_SOUL_GRIDS: dict[str, tuple[int, ...]] = {

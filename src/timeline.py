@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as dc_replace
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,9 @@ class TimelineConfig:
     tau_late_s: float = 7.5
     tau_scale: float = 1.0
     beta_tempo: float = 0.20
+    beta_down_lane: float = 1.00
+    beta_down_late: float = 0.35
+    td_neg_floor: float = -0.50
     presence_weight: float = 1.0
     flex_soft_pen: float = 0.04
 
@@ -208,6 +211,14 @@ class ContinuousTimelineEvaluator:
             for i in range(self.n_mins)
         ]
         self.detour_at_m = [self.cfg.detour_seconds(float(i + 1)) for i in range(self.n_mins)]
+        # Asymmetric downside lane-collapse SPM slope: strong 2v2 denial/kill pressure (m<=8) tapering to mid/late (m>=16)
+        self._beta_down_at_m: list[float] = [
+            self.cfg.beta_down_lane if (i + 1) <= 8 else (
+                self.cfg.beta_down_late if (i + 1) >= 16 else
+                self.cfg.beta_down_lane + ((i + 1 - 8.0) / 8.0) * (self.cfg.beta_down_late - self.cfg.beta_down_lane)
+            )
+            for i in range(self.n_mins)
+        ]
 
         self.cultist_id = next((it.id for it in shop_by_id.values() if it.name == "Cultist Sacrifice"), -1)
         self.cultist_bit = self._id_to_bit.get(self.cultist_id, 0)
@@ -435,6 +446,8 @@ class ContinuousTimelineEvaluator:
         n_vis = len(visits)
         n_mins = self.n_mins
         beta = self.cfg.beta_tempo
+        td_neg_floor = self.cfg.td_neg_floor
+        beta_down_at_m = self._beta_down_at_m
         pres_w = self.cfg.presence_weight
         flex_pen = self.cfg.flex_soft_pen
         cult_bit = self.cultist_bit
@@ -464,11 +477,18 @@ class ContinuousTimelineEvaluator:
 
         for m_idx in range(m_start, n_mins):
             slot_cap = max_slots_at_m[m_idx]
-            td = prev_rc - 1.0
-            if td > 0.15:
-                td = 0.15
-            elif td < -0.15:
-                td = -0.15
+            if beta <= 0.0:
+                tempo_term = 0.0
+            else:
+                td = prev_rc - 1.0
+                if td >= 0.0:
+                    if td > 0.15:
+                        td = 0.15
+                    tempo_term = beta * td
+                else:
+                    if td < td_neg_floor:
+                        td = td_neg_floor
+                    tempo_term = beta_down_at_m[m_idx] * td
             pve_spm_mult = 0.0
             if owned_mask & npc_wp_mask:
                 npc_wp_m = 0.0
@@ -479,7 +499,7 @@ class ContinuousTimelineEvaluator:
                 if npc_wp_m > 0.0:
                     pve_k = 0.14 if m_idx < 14 else (0.06 if m_idx < 22 else 0.02)
                     pve_spm_mult = pve_k * (0.35 if npc_wp_m > 0.35 else npc_wp_m)
-            spm_eff = base_spm[m_idx] * (1.0 + beta * td + pve_spm_mult)
+            spm_eff = base_spm[m_idx] * (1.0 + tempo_term + pve_spm_mult)
 
             if cult_bit and (owned_mask & cult_bit):
                 cum_earned += cultist_rate_at_m[m_idx]
@@ -588,14 +608,21 @@ class ContinuousTimelineEvaluator:
             m_num = m_idx + 1
             slot_cap = self.max_slots_at_m[m_idx]
 
-            td = max(-0.15, min(0.15, prev_rc - 1.0))
+            if self.cfg.beta_tempo <= 0.0:
+                tempo_term = 0.0
+            else:
+                td = prev_rc - 1.0
+                if td >= 0.0:
+                    tempo_term = self.cfg.beta_tempo * min(0.15, td)
+                else:
+                    tempo_term = self._beta_down_at_m[m_idx] * max(self.cfg.td_neg_floor, td)
             pve_spm_mult = 0.0
             if owned_ids:
                 npc_wp_m = max((self._item_npc_wp[xid] for xid in owned_ids), default=0.0)
                 if npc_wp_m > 0.0:
                     pve_k = 0.14 if m_idx < 14 else (0.06 if m_idx < 22 else 0.02)
                     pve_spm_mult = pve_k * min(0.35, npc_wp_m)
-            spm_eff = self.base_spm[m_idx] * (1.0 + self.cfg.beta_tempo * td + pve_spm_mult)
+            spm_eff = self.base_spm[m_idx] * (1.0 + tempo_term + pve_spm_mult)
             if self.cultist_bit and (owned_mask & self.cultist_bit):
                 c_div = self.cultist_rate_at_m[m_idx]
                 cum_cultist_div += c_div
@@ -1416,15 +1443,7 @@ def score_plans_shared_baseline(
     max_m: list[float] | None = None
 
     for name, visits, ab_steps in plan_specs:
-        cfg_i = TimelineConfig(
-            tau_lane_s=cfg_base.tau_lane_s,
-            tau_mid_s=cfg_base.tau_mid_s,
-            tau_late_s=cfg_base.tau_late_s,
-            tau_scale=cfg_base.tau_scale,
-            beta_tempo=0.0,
-            presence_weight=cfg_base.presence_weight,
-            flex_soft_pen=cfg_base.flex_soft_pen,
-        )
+        cfg_i = dc_replace(cfg_base, beta_tempo=0.0)
         evl = ContinuousTimelineEvaluator(
             eval_model, shop_by_id, checkpoints, archetype, ability_steps=ab_steps, config=cfg_i
         )
