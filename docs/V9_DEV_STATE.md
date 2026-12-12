@@ -1,7 +1,7 @@
 ﻿# Deadlock Builder (Billy, Patch 5044) — v9.0 Dev State & Roadmap
 
 ## 1. Hard Engineering Invariants (Never Violate)
-- **Zero Data Leakage:** All calibration and validation stay strictly on Train (`v7_train_calibration.json`, `v9_timeline_calibration.json`, `n=5,048` matches). Never touch Vault.
+- **Zero Data Leakage:** All calibration and validation stay strictly on Train (`v7_train_calibration.json`, `v9_train_time_curve.json`, `n=5,048` matches). Never touch Vault.
 - **Train OOF Gate Baseline:** `python src\eval_train_gate.py` must stay green (`mean_pcorr = +0.0462` | `15m=+0.0406`, `22m=+0.0418`, `30m=+0.0592`, `cross_14.4k=+0.0469`, `cross_25.6k=+0.0422`).
 - **Parity & Legality:**
   - Any pure performance refactor must pass `<1e-12` numerical parity against pre-edit outputs.
@@ -47,3 +47,4 @@
 
 ### Phase 4: Gameplay Audit & Final Export Polish
 - [ ] **4A. Live Billy gameplay critique of `data/billy_ingame_builds.md`:** Audit lane buys, temporary items (e.g., `Cold Front` bought `14m` / sold `29m`), active slot ergonomics, and whether Section 5 swaps should be spot-checked on the continuous timeline.
+
