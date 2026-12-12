@@ -2834,7 +2834,6 @@ def export_ingame_builds(
     ]
 
     for b_title, b_desc, arch, eval_m, path, ab_steps, tag in specs:
-        curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
         used_items: set[str] = set()
         core_rows: list[list[tuple[str, str]]] = [[], [], [], []]
 
@@ -2857,6 +2856,7 @@ def export_ingame_builds(
                         bits.append(f"SELL: {'+'.join(v['sells'])}")
                     core_rows[row_idx].append((nm, " | ".join(bits)))
         else:
+            curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
             for p_idx in range(len(path)):
                 row_idx = min(3, p_idx)
                 tag_51 = "[51.2k] " if p_idx == 4 else ""
@@ -2937,7 +2937,7 @@ def main() -> None:
     parser.add_argument("--stage1-only", action="store_true", help="Skip Stage 2 continuous-time action-plan optimizer")
     args = parser.parse_args()
 
-    timer = StageTimer("SOLVER v7.3 RUNTIME PROFILE")
+    timer = StageTimer("SOLVER v9.0 RUNTIME PROFILE")
     for _k in _PROF:
         _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
 
@@ -2947,7 +2947,7 @@ def main() -> None:
         model = BillyCombatModel(hero_json, kit_items)
         pool = build_candidate_pool(shop_by_id)
 
-    mode_tag = "v7.3 DAY-0 ANALYTICAL" if args.day0 else "v7.3 PRO-PARITY 6v6 + 10-SLOT WALKER + ZERO-LEAK ENGINE"
+    mode_tag = "v9.0 DAY-0 ANALYTICAL" if args.day0 else "v9.0 CONTINUOUS-TIME 6v6 + FLEX-SLOT + ZERO-LEAK ENGINE"
     d14, _ = cultist_budget_dividend("mid_14.4k", True, 0)
     d25, _ = cultist_budget_dividend("late_25.6k", True, 1)
     d38, _ = cultist_budget_dividend("end_38.4k", True, 2)
@@ -2958,8 +2958,8 @@ def main() -> None:
         "",
         "## 1. v9.0 Two-Stage Continuous-Time Architecture (1..42m Action-Plan Engine + True 6v6 Physics)",
         "- **Stage 1 (Global Multi-Phase Seeding):** 5-checkpoint (`8/8/10/12/12` legal slots) joint ability+item beam search across 3 core archetypes and 2 draft branches, producing diverse basin seeds alongside a `Monster Rounds -> Cultist Sacrifice` econ seed.",
-        "- **Stage 2 (Continuous-Time Action-Plan Optimizer, `src/timeline.py`):** Simulates exact minute-by-minute matches (`1..42m`) with empirical SPM (`v9_timeline_calibration.json`), real `8 -> 9 -> 10 -> 11 -> 12` flex-slot unlock schedule, non-double-counted shop-trip detour time (`farm_loss` + `presence_loss`), PvE wave-clear & trooper-trading coupling, first-principles `Cultist Sacrifice` economics (rising T3 bounty + clear time saved - unsecured-soul death risk), and zero-rebuy legality.",
-        "- **Leak-Free Train-Only Physics:** Calibrated strictly on Train (`v7_train_calibration.json` + `v9_timeline_calibration.json`) with exact `heroes.json` `level_info` Boons/AP and match-stakes x `P(reach)` weighting.",
+        "- **Stage 2 (Continuous-Time Action-Plan Optimizer, `src/timeline.py`):** Simulates exact minute-by-minute matches (`1..42m`) with empirical SPM (`v9_train_time_curve.json`), real `8 -> 9 -> 10 -> 11 -> 12` flex-slot unlock schedule, non-double-counted shop-trip detour time (`farm_loss` + `presence_loss`), PvE wave-clear & trooper-trading coupling, first-principles `Cultist Sacrifice` economics (rising T3 bounty + clear time saved - unsecured-soul death risk), and zero-rebuy legality.",
+        "- **Leak-Free Train-Only Physics:** Calibrated strictly on Train (`v7_train_calibration.json` + `v9_train_time_curve.json`) with exact `heroes.json` `level_info` Boons/AP and match-stakes x `P(reach)` weighting.",
         "",
         "## 2. Phantom+ Meta Benchmarks Scored on Identical Physics",
     ]
@@ -3005,13 +3005,24 @@ def main() -> None:
             print(out)
             lines.append(f"- **{bname} (`bashdown_tempo`):** {format_build_line(b_items, m, 0, cdiv)}")
 
+    from timeline import (
+        ContinuousTimelineEvaluator,
+        DEFAULT_V9_CONFIG,
+        format_phase_visits,
+        format_timeline_lines,
+        plan_from_solver_path,
+        score_plans_shared_baseline,
+        slice_visit_log_by_checkpoints,
+    )
     meta_curves: dict[str, list[dict[str, Any]]] = {}
+    meta_visits: dict[str, list[Any]] = {}
     lines.append("\n### Continuous Progression Curves (`0 -> 38.4k`, Component-Stepped Buy Order, Optimal AP)")
     for bname, mpath in meta_paths.items():
         mcurves = evaluate_path_continuous_curves(
             model, mpath, checkpoints[:4], "bashdown_tempo", ability_steps=meta_ab_steps[bname]
         )
         meta_curves[bname] = mcurves
+        meta_visits[bname] = plan_from_solver_path(mcurves, shop_by_name, shop_by_id)
         w_sum = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
         w_curve = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum
         phase_str = " | ".join(
@@ -3110,33 +3121,48 @@ def main() -> None:
             tot_cur_s += float(w_prof.get("curve_s", 0.0))
             tot_s2_s += float(w_prof.get("stage2_s", 0.0))
 
-    best_curves: dict[str, list[dict[str, Any]]] = {}
     for arch in model.archetypes:
         ab_str = format_ability_order(best_ab_steps[arch])
         best_path = best_paths[arch]
         alt_path = alt_paths[arch]
-        arch_curves = evaluate_path_continuous_curves(model, best_path, checkpoints, arch, ability_steps=best_ab_steps[arch])
-        best_curves[arch] = arch_curves
-        w_sum4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
-        w_curve4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * arch_curves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
-        pro_cmp_str = ""
-        if arch == "bashdown_tempo":
-            cmp_parts = []
-            for bname, mcurves in meta_curves.items():
-                mw = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
-                delta_pct = ((w_curve4 - mw) / max(mw, 1e-6)) * 100.0
-                cmp_parts.append(f"{delta_pct:+.1f}% vs {bname}")
-            pro_cmp_str = " (" + ", ".join(cmp_parts) + ")"
+        t_ev_a = best_timeline_evals.get(arch)
+        t_vis_a = best_timeline_visits.get(arch)
 
         print(f"\n>>> ARCHETYPE: {arch.upper()} (v9.0 CONTINUOUS-TIME ACTION-PLAN SOLVER) <<<")
         print(f"  Optimal Ability Order (Exact 36-Level Unlock+AP DAG): {ab_str}")
-        print(f"  Continuous 0-38.4k Weighted Curve: {w_curve4:.4f}{pro_cmp_str}")
         lines.append(f"\n### Archetype: `{arch}`")
         lines.append(f"- **Optimal Ability Order (Exact 36-Level Unlock+AP DAG):** {ab_str}")
-        lines.append(f"- **Continuous 0-38.4k Weighted Curve:** `{w_curve4:.4f}`{pro_cmp_str}")
-        t_ev_a = best_timeline_evals.get(arch)
-        if t_ev_a is not None:
-            from timeline import format_timeline_lines
+
+        if t_ev_a is not None and t_vis_a is not None:
+            if arch == "bashdown_tempo":
+                meta_specs = [("v9.0 bashdown_tempo", t_vis_a, best_ab_steps[arch])] + [
+                    (bname, meta_visits[bname], meta_ab_steps[bname]) for bname in META_BENCHMARKS
+                ]
+                shared_cmp = score_plans_shared_baseline(
+                    model, shop_by_id, checkpoints, arch, meta_specs, config=DEFAULT_V9_CONFIG
+                )
+                v9_j32 = shared_cmp["v9.0 bashdown_tempo"]["J_32m"]
+                v9_j42 = shared_cmp["v9.0 bashdown_tempo"]["J_42m"]
+                cmp_parts = []
+                for bname in META_BENCHMARKS:
+                    mj32 = shared_cmp[bname]["J_32m"]
+                    mj42 = shared_cmp[bname]["J_42m"]
+                    d32 = ((v9_j32 - mj32) / max(mj32, 1e-6)) * 100.0
+                    d42 = ((v9_j42 - mj42) / max(mj42, 1e-6)) * 100.0
+                    cmp_parts.append(f"{d32:+.1f}% J_32m / {d42:+.1f}% J_42m vs {bname}")
+                cmp_line = f"J_32m={v9_j32:.4f}, J_42m={v9_j42:.4f} (" + "; ".join(cmp_parts) + ")"
+                print(f"  [Apples-to-Apples Continuous J vs Meta] {cmp_line}")
+                lines.append(f"- **Apples-to-Apples Continuous `J` vs Phantom+ Meta (Shared Baseline):** `{cmp_line}`")
+                for bname in META_BENCHMARKS:
+                    mev = shared_cmp[bname]["eval"]
+                    m_ln = (
+                        f"{bname}: J_32m={shared_cmp[bname]['J_32m']:.4f}, J_42m={shared_cmp[bname]['J_42m']:.4f} | "
+                        f"trips={mev.total_trips} {mev.trips_by_phase} | farm_loss={mev.farm_loss_souls:.0f}g | "
+                        f"sell_loss={mev.total_sell_loss}g (sells={mev.true_sells}, rebuys={mev.rebuy_count})"
+                    )
+                    print(f"    [META J] {m_ln}")
+                    lines.append(f"  - `{m_ln}`")
+
             summary_tl = (
                 f"J={t_ev_a.total_score:.4f} (raw={t_ev_a.raw_power_integral:.4f}, pres=-{t_ev_a.presence_loss:.4f}) | "
                 f"trips={t_ev_a.total_trips} {t_ev_a.trips_by_phase} | farm_loss={t_ev_a.farm_loss_souls:.0f}g | "
@@ -3148,21 +3174,58 @@ def main() -> None:
             for tl_ln in format_timeline_lines(t_ev_a):
                 print(f"    {tl_ln}")
                 lines.append(f"  - `{tl_ln}`")
-        for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
-            sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
-            crv = arch_curves[idx]
-            buy_str = format_buy_steps(crv["buy_steps"])
-            print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
-            print("   ", format_build_line(items, m, closs, cdiv))
-            print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
-            lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
-                _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
-                if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
-                    print(f"  [{cp.name}] TRAJ #2 (ALT):")
-                    print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
-                    lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
+
+            evl_slice = ContinuousTimelineEvaluator(
+                model, shop_by_id, checkpoints, arch, ability_steps=best_ab_steps[arch], config=DEFAULT_V9_CONFIG
+            )
+            phase_slices, overflow_vis = slice_visit_log_by_checkpoints(evl_slice, t_ev_a, checkpoints, shop_by_name)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
+                sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
+                buy_str = format_phase_visits(phase_slices[idx])
+                print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Stage 2 Visits: {buy_str}")
+                lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Stage 2 Visits: {buy_str}")
+                if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
+                    _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
+                    if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
+                        print(f"  [{cp.name}] STAGE-1 ALT:")
+                        print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
+                        lines.append(f"- **`{cp.name}` Stage-1 Alt:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
+            if overflow_vis:
+                ov_str = format_phase_visits(overflow_vis)
+                print(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+                lines.append(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+        else:
+            arch_curves = evaluate_path_continuous_curves(model, best_path, checkpoints, arch, ability_steps=best_ab_steps[arch])
+            w_sum4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
+            w_curve4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * arch_curves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
+            pro_cmp_str = ""
+            if arch == "bashdown_tempo":
+                cmp_parts = []
+                for bname, mcurves in meta_curves.items():
+                    mw = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
+                    delta_pct = ((w_curve4 - mw) / max(mw, 1e-6)) * 100.0
+                    cmp_parts.append(f"{delta_pct:+.1f}% vs {bname}")
+                pro_cmp_str = " (" + ", ".join(cmp_parts) + ")"
+            print(f"  Continuous 0-38.4k Weighted Curve (Stage-1 Only): {w_curve4:.4f}{pro_cmp_str}")
+            lines.append(f"- **Continuous 0-38.4k Weighted Curve (Stage-1 Only):** `{w_curve4:.4f}`{pro_cmp_str}")
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
+                sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
+                crv = arch_curves[idx]
+                buy_str = format_buy_steps(crv["buy_steps"])
+                print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
+                    _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
+                    if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
+                        print(f"  [{cp.name}] TRAJ #2 (ALT):")
+                        print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
+                        lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
 
     print("\n" + "=" * 98)
     print("B2. DRAFT-AWARE CONDITIONAL TRAJECTORIES (0:00 ENEMY DRAFT ADAPTATION)")
@@ -3175,8 +3238,6 @@ def main() -> None:
         blind_ab_lvls = best_ab_levels[br_arch]
         blind_ab_steps = best_ab_steps[br_arch]
         scoped_eval: Any = _LobbyScopedModel(model, br_lob)
-        br_curves = evaluate_path_continuous_curves(scoped_eval, br_path, checkpoints, br_arch, ability_steps=br_ab_steps)
-        blind_in_lob_curves = evaluate_path_continuous_curves(scoped_eval, blind_path, checkpoints, br_arch, ability_steps=blind_ab_steps)
         ab_str = format_ability_order(br_ab_steps)
         print(f"\n>>> DRAFT BRANCH: {br_arch.upper()} @ {br_lob.upper()} ({br_desc}) <<<")
         print(f"  Optimal Ability Order: {ab_str}")
@@ -3184,10 +3245,20 @@ def main() -> None:
         lines.append(f"- **Trigger:** {br_desc}")
         lines.append(f"- **Optimal Ability Order:** {ab_str}")
         t_ev_b = branch_timeline_evals.get((br_arch, br_lob))
-        if t_ev_b is not None:
-            from timeline import format_timeline_lines
+        t_vis_b = branch_timeline_visits.get((br_arch, br_lob))
+        blind_vis = best_timeline_visits.get(br_arch)
+
+        if t_ev_b is not None and t_vis_b is not None and blind_vis is not None:
+            br_cmp = score_plans_shared_baseline(
+                scoped_eval, shop_by_id, checkpoints, br_arch,
+                [("branch", t_vis_b, br_ab_steps), ("blind", blind_vis, blind_ab_steps)],
+                config=DEFAULT_V9_CONFIG,
+            )
+            dj32 = ((br_cmp["branch"]["J_32m"] - br_cmp["blind"]["J_32m"]) / max(br_cmp["blind"]["J_32m"], 1e-6)) * 100.0
+            dj42 = ((br_cmp["branch"]["J_42m"] - br_cmp["blind"]["J_42m"]) / max(br_cmp["blind"]["J_42m"], 1e-6)) * 100.0
             summary_br = (
-                f"J={t_ev_b.total_score:.4f} | trips={t_ev_b.total_trips} {t_ev_b.trips_by_phase} | "
+                f"J={t_ev_b.total_score:.4f} (vs Blind in {br_lob}: {dj32:+.1f}% J_32m / {dj42:+.1f}% J_42m) | "
+                f"trips={t_ev_b.total_trips} {t_ev_b.trips_by_phase} | farm_loss={t_ev_b.farm_loss_souls:.0f}g | "
                 f"sell_loss={t_ev_b.total_sell_loss}g (sells={t_ev_b.true_sells}, rebuys={t_ev_b.rebuy_count}) | "
                 f"4.8k={t_ev_b.first_48k_nws}"
             )
@@ -3196,25 +3267,53 @@ def main() -> None:
             for tl_ln in format_timeline_lines(t_ev_b):
                 print(f"    {tl_ln}")
                 lines.append(f"  - `{tl_ln}`")
-        for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
-            _, b_items, _, _, b_cdiv, _ = blind_path[idx]
-            bst, _, _ = aggregate_build_stats(b_items)
-            bm_lob = scoped_eval.evaluate_build(
-                bst, {x.name for x in b_items}, cp, br_arch,
-                total_souls=cp.budget + b_cdiv,
-                ability_levels=blind_ab_lvls[cp.name],
+
+            evl_br_sl = ContinuousTimelineEvaluator(
+                scoped_eval, shop_by_id, checkpoints, br_arch, ability_steps=br_ab_steps, config=DEFAULT_V9_CONFIG
             )
-            gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
-            crv = br_curves[idx]
-            b_crv = blind_in_lob_curves[idx]
-            crv_gain_pct = ((crv["norm_curve_avg"] - b_crv["norm_curve_avg"]) / max(b_crv["norm_curve_avg"], 1e-6)) * 100.0
-            buy_str = format_buy_steps(crv["buy_steps"])
-            sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
-            print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in {br_lob}):")
-            print("   ", format_build_line(items, m, closs, cdiv))
-            print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
-            lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+            br_slices, br_overflow = slice_visit_log_by_checkpoints(evl_br_sl, t_ev_b, checkpoints, shop_by_name)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
+                _, b_items, _, _, b_cdiv, _ = blind_path[idx]
+                bst, _, _ = aggregate_build_stats(b_items)
+                bm_lob = scoped_eval.evaluate_build(
+                    bst, {x.name for x in b_items}, cp, br_arch,
+                    total_souls=cp.budget + b_cdiv,
+                    ability_levels=blind_ab_lvls[cp.name],
+                )
+                gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
+                buy_str = format_phase_visits(br_slices[idx])
+                sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
+                print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end vs Blind in {br_lob}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Stage 2 Visits: {buy_str}")
+                lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Stage 2 Visits: {buy_str}")
+            if br_overflow:
+                ov_str = format_phase_visits(br_overflow)
+                print(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+                lines.append(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+        else:
+            br_curves = evaluate_path_continuous_curves(scoped_eval, br_path, checkpoints, br_arch, ability_steps=br_ab_steps)
+            blind_in_lob_curves = evaluate_path_continuous_curves(scoped_eval, blind_path, checkpoints, br_arch, ability_steps=blind_ab_steps)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
+                _, b_items, _, _, b_cdiv, _ = blind_path[idx]
+                bst, _, _ = aggregate_build_stats(b_items)
+                bm_lob = scoped_eval.evaluate_build(
+                    bst, {x.name for x in b_items}, cp, br_arch,
+                    total_souls=cp.budget + b_cdiv,
+                    ability_levels=blind_ab_lvls[cp.name],
+                )
+                gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
+                crv = br_curves[idx]
+                b_crv = blind_in_lob_curves[idx]
+                crv_gain_pct = ((crv["norm_curve_avg"] - b_crv["norm_curve_avg"]) / max(b_crv["norm_curve_avg"], 1e-6)) * 100.0
+                buy_str = format_buy_steps(crv["buy_steps"])
+                sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
+                print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in {br_lob}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
 
     _t_swap = time.perf_counter()
     print("\n" + "=" * 116)

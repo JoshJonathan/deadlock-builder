@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +91,7 @@ class TimelineEval:
     minute_nws: list[float]
     final_items: list[ShopItem]
     first_48k_nws: tuple[float | None, float | None, float | None]
+    minute_eff_terms: list[float] = field(default_factory=list)
 
 
 class ContinuousTimelineEvaluator:
@@ -561,6 +562,7 @@ class ContinuousTimelineEvaluator:
 
         minute_scores: list[float] = []
         minute_nws: list[float] = []
+        minute_eff_terms: list[float] = []
         visit_log: list[dict[str, Any]] = []
         trips_phase = [0, 0, 0, 0]
         first_48k: list[float | None] = [None, None, None]
@@ -616,6 +618,7 @@ class ContinuousTimelineEvaluator:
                         cultist_dividend_total=0.0, visit_log=[], minute_scores=[0.0] * self.n_mins,
                         minute_nws=list(self.med_nw), final_items=[self.shop_by_id[i] for i in owned_ids],
                         first_48k_nws=(None, None, None),
+                        minute_eff_terms=[0.0] * self.n_mins,
                     )
                     return bad, states, visit_exec_min
                 if (cum_earned - cum_spent_gross) + 1e-6 < cash_need:
@@ -693,6 +696,7 @@ class ContinuousTimelineEvaluator:
             total_score += eff_term
             minute_scores.append(sc_m)
             minute_nws.append(cum_earned)
+            minute_eff_terms.append(eff_term)
             prev_rc = rc_m
 
         ev = TimelineEval(
@@ -711,6 +715,7 @@ class ContinuousTimelineEvaluator:
             minute_nws=minute_nws,
             final_items=[self.shop_by_id[i] for i in owned_ids],
             first_48k_nws=(first_48k[0], first_48k[1], first_48k[2]),
+            minute_eff_terms=minute_eff_terms,
         )
         return ev, states, visit_exec_min
 
@@ -1319,4 +1324,132 @@ def format_timeline_lines(eval_res: TimelineEval) -> list[str]:
             f"V{k:02d} @ {v['min']:2d}m ({v['nw']:5d}g, sl={v['slots']:2d}, +{v['cash_jump']:4d}g): "
             f"{' + '.join(v['buys'])}{ex_s}"
         )
+    return out
+
+
+def slice_visit_log_by_checkpoints(
+    evl: ContinuousTimelineEvaluator,
+    eval_res: TimelineEval,
+    checkpoints: list[Checkpoint],
+    shop_by_name: dict[str, ShopItem],
+) -> tuple[list[list[dict[str, Any]]], list[dict[str, Any]]]:
+    """Partition Stage 2 visit_log chronologically onto each checkpoint slice using exact project_timeline_to_checkpoints boundaries."""
+    n_mins = len(eval_res.minute_nws)
+    visits_by_min: dict[int, list[dict[str, Any]]] = {}
+    for v in eval_res.visit_log:
+        visits_by_min.setdefault(int(v["min"]), []).append(v)
+
+    owned_by_min: list[list[ShopItem]] = []
+    sell_loss_by_min: list[int] = []
+    cult_div_by_min: list[float] = []
+    cur_owned: list[ShopItem] = []
+    cur_sell_loss = 0
+    cur_cult_div = 0.0
+    for m_idx in range(n_mins):
+        m_num = m_idx + 1
+        if any(x.name == "Cultist Sacrifice" for x in cur_owned):
+            cur_cult_div += evl.cultist_rate_at_m[m_idx]
+        for v in visits_by_min.get(m_num, ()):
+            for s_nm in v.get("sells", ()):
+                s_it = shop_by_name.get(s_nm)
+                if s_it is not None:
+                    cur_owned = [x for x in cur_owned if x.id != s_it.id]
+                    cur_sell_loss += s_it.cost // 2
+            for u_nm in v.get("upgrades", ()):
+                u_it = shop_by_name.get(u_nm)
+                if u_it is not None:
+                    cur_owned = [x for x in cur_owned if x.id != u_it.id]
+            for b_nm in v.get("buys", ()):
+                b_it = shop_by_name.get(b_nm)
+                if b_it is not None and all(x.id != b_it.id for x in cur_owned):
+                    cur_owned.append(b_it)
+        owned_by_min.append(list(cur_owned))
+        sell_loss_by_min.append(cur_sell_loss)
+        cult_div_by_min.append(cur_cult_div)
+
+    slices: list[list[dict[str, Any]]] = []
+    prev_m_num = 0
+    for cp in checkpoints:
+        m_hit = 0
+        for m_i in range(n_mins):
+            spent_i = sum(x.cost for x in owned_by_min[m_i]) + sell_loss_by_min[m_i]
+            if spent_i <= cp.budget + int(round(cult_div_by_min[m_i])):
+                m_hit = m_i
+            else:
+                break
+        m_hit_num = m_hit + 1
+        slices.append([v for v in eval_res.visit_log if prev_m_num < int(v["min"]) <= m_hit_num])
+        if m_hit_num > prev_m_num:
+            prev_m_num = m_hit_num
+
+    overflow = [v for v in eval_res.visit_log if int(v["min"]) > prev_m_num]
+    return slices, overflow
+
+
+def format_phase_visits(visits_slice: list[dict[str, Any]]) -> str:
+    """Format a chronological slice of Stage 2 visit_log entries onto one readable line."""
+    if not visits_slice:
+        return "(no shop visits in slice)"
+    parts: list[str] = []
+    for v in visits_slice:
+        ex: list[str] = [f"@{v['min']}m/{v['nw']/1000.0:.1f}k", f"+{v['cash_jump']}g"]
+        if v["upgrades"]:
+            ex.append("upg:" + "+".join(v["upgrades"]))
+        if v["sells"]:
+            ex.append("sell:" + "+".join(v["sells"]))
+        parts.append(f"{' + '.join(v['buys'])} ({', '.join(ex)})")
+    return " -> ".join(parts)
+
+
+def score_plans_shared_baseline(
+    eval_model: Any,
+    shop_by_id: dict[int, ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    plan_specs: list[tuple[str, list[ShopVisit], list[tuple[str, int, int, int]] | None]],
+    config: TimelineConfig | None = None,
+    horizon_32m: int = 32,
+) -> dict[str, dict[str, Any]]:
+    """Apples-to-apples continuous-time scoring on a single shared baseline_power denominator."""
+    cfg_base = config or DEFAULT_V9_CONFIG
+    evls: dict[str, ContinuousTimelineEvaluator] = {}
+    max_m: list[float] | None = None
+
+    for name, visits, ab_steps in plan_specs:
+        cfg_i = TimelineConfig(
+            tau_lane_s=cfg_base.tau_lane_s,
+            tau_mid_s=cfg_base.tau_mid_s,
+            tau_late_s=cfg_base.tau_late_s,
+            tau_scale=cfg_base.tau_scale,
+            beta_tempo=0.0,
+            presence_weight=cfg_base.presence_weight,
+            flex_soft_pen=cfg_base.flex_soft_pen,
+        )
+        evl = ContinuousTimelineEvaluator(
+            eval_model, shop_by_id, checkpoints, archetype, ability_steps=ab_steps, config=cfg_i
+        )
+        cal_res = evl.evaluate_plan(visits)
+        if max_m is None:
+            max_m = [1e-6] * evl.n_mins
+        for i, sc in enumerate(cal_res.minute_scores):
+            if sc > max_m[i]:
+                max_m[i] = sc
+        evl.cfg.beta_tempo = cfg_base.beta_tempo
+        evls[name] = evl
+
+    assert max_m is not None
+    out: dict[str, dict[str, Any]] = {}
+    for name, visits, _ in plan_specs:
+        evl = evls[name]
+        evl.baseline_power = list(max_m)
+        evl._plan_score_cache.clear()
+        ev = evl.evaluate_plan(visits)
+        h32 = min(horizon_32m, evl.n_mins)
+        w32 = sum(evl.min_weights[:h32])
+        j_32 = (sum(ev.minute_eff_terms[:h32]) / w32) if w32 > 0.0 else 0.0
+        out[name] = {
+            "eval": ev,
+            "J_42m": ev.total_score,
+            "J_32m": j_32,
+        }
     return out
