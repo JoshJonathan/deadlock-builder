@@ -187,13 +187,14 @@ def compute_analytical_cultist_dividend(
     else:
         rate_scale = 1.0
 
-    div_14 = int(round((500 * rate_scale) / 50.0) * 50)
-    div_25 = int(round((900 * rate_scale) / 50.0) * 50)
-    div_38 = int(round((1050 * rate_scale) / 50.0) * 50)
-    div_51 = int(round((1150 * rate_scale) / 50.0) * 50)
-    div_late_25 = int(round((300 * rate_scale) / 50.0) * 50)
-    div_late_38 = int(round((500 * rate_scale) / 50.0) * 50)
-    div_late_51 = int(round((600 * rate_scale) / 50.0) * 50)
+    # Aligned with Stage 2 continuous-time Cultist integrals (2x unsecured swing + decaying late T3 uptime)
+    div_14 = int(round((300 * rate_scale) / 50.0) * 50)
+    div_25 = int(round((700 * rate_scale) / 50.0) * 50)
+    div_38 = int(round((850 * rate_scale) / 50.0) * 50)
+    div_51 = int(round((950 * rate_scale) / 50.0) * 50)
+    div_late_25 = int(round((250 * rate_scale) / 50.0) * 50)
+    div_late_38 = int(round((400 * rate_scale) / 50.0) * 50)
+    div_late_51 = int(round((500 * rate_scale) / 50.0) * 50)
 
     if cp_name == "early_4.8k":
         return 0, 0

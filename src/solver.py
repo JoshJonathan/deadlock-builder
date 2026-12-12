@@ -1116,13 +1116,6 @@ def optimize_transition_buy_order(
             total_souls=avail_s, ability_levels=ab_at_s[s],
         )
         sc = m.objective_score
-        # BillyCombatModel applies the 4.8k-calibrated 100-DPS lane floor to any cp.budget <= 4800;
-        # rescale that floor proportionally at s < 4800 so 800g-3200g builds don't hit an artificial DPS^2.16 cliff.
-        if s < 4800 and m.skirmish_dps < 100.0:
-            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-            scaled_floor = 100.0 * (0.48 + 0.52 * (s / 4800.0))
-            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
         local_cache[ck] = sc
         return sc
 
@@ -2224,13 +2217,7 @@ def optimize_ability_order(
     def _eval_at_level(lvl_i: int, s: tuple[int, int, int, int]) -> float:
         st_vec, names, cp_i, avail_s, req_g = lvl_ctx[lvl_i]
         m = model.evaluate_build(st_vec, names, cp_i, archetype, total_souls=avail_s, ability_levels=s)
-        sc = m.objective_score
-        if req_g < 4800.0 and m.skirmish_dps < 100.0:
-            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-            scaled_floor = 100.0 * (0.48 + 0.52 * (req_g / 4800.0))
-            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
-        return sc
+        return m.objective_score
 
     # Forward exact DP across levels 0..n_lvl-1.
     # At each level i: apply mandatory unlock (if kind=="unlock"), then optionally spend any available

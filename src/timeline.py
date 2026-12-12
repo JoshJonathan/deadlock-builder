@@ -97,6 +97,36 @@ class TimelineEval:
     minute_eff_terms: list[float] = field(default_factory=list)
 
 
+def _item_pve_clear_equiv(it: ShopItem) -> float:
+    """First-principles PvE wave/camp clear power equivalent to NonPlayerBonusWeaponPower (0.0..0.35).
+
+    Covers both explicit NPC weapon-power items (Monster Rounds / Cultist Sacrifice) and AoE wave/camp
+    clear items derived strictly from Patch 5044 .vdata properties.
+    """
+    nwp = it.innate("NonPlayerBonusWeaponPower") / 100.0
+    if nwp > 0.0:
+        return nwp
+    nm = it.name
+    if nm in ("Cold Front", "Arctic Blast"):
+        dmg = it.prop("Damage") * max(0.5, it.prop("NPCDamageMult") or 1.0)
+        cd = max(10.0, it.prop("AbilityCooldown"))
+        return min(0.28, ((3.0 * dmg) / max(18.0, cd)) / 180.0)
+    if nm in ("Tesla Bullets", "Capacitor"):
+        p_ch = (it.prop("ProcChance") / 100.0) * 6.0
+        eff_procs_s = min(p_ch, 1.0 / max(0.15, it.prop("ProcCooldown") or 0.2))
+        return min(0.32, (eff_procs_s * it.prop("DamagePerChain") * 2.0) / 180.0)
+    if nm == "Torment Pulse":
+        cd = max(0.5, it.prop("AbilityCooldown") or 1.4)
+        return min(0.28, ((2.0 * it.prop("DamagePulseAmount")) / cd) / 180.0)
+    if nm == "Alchemical Fire":
+        cd = max(15.0, it.prop("AbilityCooldown") or 30.0)
+        avg_dps = 0.5 * (it.prop("DPS") + it.prop("DPSMax"))
+        return min(0.30, ((3.0 * avg_dps * 5.0) / cd) / 180.0)
+    if nm == "Ricochet":
+        return min(0.35, 0.30 * (it.prop("RicochetDamagePercent") / 65.0))
+    return 0.0
+
+
 class ContinuousTimelineEvaluator:
     """Checkpoint-free 1..42m continuous-time evaluator with lossless bitmask caching & prefix resumption."""
 
@@ -152,7 +182,7 @@ class ContinuousTimelineEvaluator:
             if is_a:
                 self._active_mask |= bit_i
             self._item_slot_idx[iid] = slot_map.get(it.slot, 0)
-            nwp = it.innate("NonPlayerBonusWeaponPower") / 100.0
+            nwp = _item_pve_clear_equiv(it)
             nres = it.innate("NonPlayerBulletResist") / 100.0
             self._item_npc_wp[iid] = nwp
             self._item_npc_res[iid] = nres
@@ -228,7 +258,8 @@ class ContinuousTimelineEvaluator:
         else:
             rate_scale = 1.0
         # First-principles Cultist Sacrifice net soul rate (g/min while owned, >=8m when T3 camps spawn):
-        # growing T3 creep bounty * 1.70 / effective_cd + instant-kill clear-time saved - unsecured-soul death-drop tax.
+        # growing T3 creep bounty * 1.70 / effective_cd with decaying late uncontested T3 uptime,
+        # explicit 2x unsecured-soul death-drop swing + passive-play tax, and net clear time saved after detour.
         self.cultist_rate_at_m = []
         for i in range(self.n_mins):
             m_n = i + 1
@@ -236,13 +267,21 @@ class ContinuousTimelineEvaluator:
                 self.cultist_rate_at_m.append(0.0)
             else:
                 t3_bounty = 155.0 + 6.5 * max(0.0, m_n - 8.0)
-                avail = 0.78 if m_n <= 18 else (0.68 if m_n <= 28 else 0.55)
+                if m_n <= 16:
+                    avail = 0.78
+                elif m_n <= 24:
+                    avail = 0.78 - 0.38 * ((m_n - 16.0) / 8.0)
+                elif m_n <= 32:
+                    avail = 0.40 - 0.24 * ((m_n - 24.0) / 8.0)
+                else:
+                    avail = 0.12
                 eff_cd_min = (270.0 / 60.0) / avail
                 gross_gpm = (1.70 * t3_bounty) / eff_cd_min
-                clear_s = max(1.5, 9.0 - 0.25 * (m_n - 8.0))
-                clear_gpm = ((clear_s / 60.0) * self.base_spm[i]) / eff_cd_min
-                unsec_tax = 0.18 + 0.004 * max(0.0, m_n - 10.0)
-                net_gpm = (gross_gpm * (1.0 - unsec_tax) + clear_gpm) * rate_scale
+                clear_s = max(1.2, 5.0 - 0.16 * (m_n - 8.0))
+                clear_gpm = ((clear_s / 60.0) * (0.80 * self.base_spm[i])) / eff_cd_min
+                p_drop = min(0.18, 0.09 + 0.004 * max(0.0, m_n - 8.0))
+                net_mult = max(0.45, 1.0 - (2.0 * p_drop + 0.05))
+                net_gpm = (gross_gpm * net_mult + clear_gpm) * rate_scale
                 self.cultist_rate_at_m.append(net_gpm)
 
         # 100%-lossless owned_mask stat cache + 200g fractional-boon eval cache + ab cache
@@ -285,13 +324,6 @@ class ContinuousTimelineEvaluator:
             total_souls=float(s_bucket), ability_levels=ab, need_details=False,
         )
         sc = m.objective_score
-        nw_ref = self.med_nw[m_idx]
-        if nw_ref < 4800.0 and m.skirmish_dps < 100.0:
-            dps_c = 40.0 if m.skirmish_dps < 40.0 else m.skirmish_dps
-            raw_floor_fac = (dps_c / 100.0) ** 1.8
-            scaled_floor = 90.0 * (0.42 + 0.58 * (nw_ref / 4800.0))
-            new_floor_fac = (dps_c / scaled_floor) if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / (raw_floor_fac if raw_floor_fac > 1e-6 else 1e-6))
         m_num_ev = m_idx + 1
         if m_num_ev <= 11 and (owned_mask & (self._npc_res_mask | self._npc_wp_mask)):
             npc_res = 0.0
@@ -1130,6 +1162,21 @@ def optimize_action_plan(
                             sc = evaluator.evaluate_score_fast(rep, prefix_state=_prefix_for(low_vi))
                             if sc > cur_ev.total_score + 1e-6 and (best_ch is None or sc > best_ch[0]):
                                 best_ch = (sc, rep, f"r{rnd} ChainUpg {c_low.name}->{c_hi.name} over {sbid[bi_l].name}")
+                        # Zero-slot-cost InsertUpg: insert upgrade of already-owned c_low -> c_hi without deleting a core item
+                        base_no_sell = [
+                            ShopVisit(buy_ids=v.buy_ids, sell_ids=tuple(s for s in v.sell_ids if s != c_low.id))
+                            for v in cur_vis
+                        ]
+                        min_ins = max(low_vi + 1, 4 if c_hi.tier >= 3 else low_vi + 1)
+                        p_ins = _prefix_for(low_vi + 1)
+                        for ins_pos in range(min_ins, len(base_no_sell) + 1):
+                            t_ins = base_no_sell[:ins_pos] + [ShopVisit(buy_ids=(c_hi.id,))] + base_no_sell[ins_pos:]
+                            rep = _strip_rebuys_and_legalize(t_ins)
+                            if rep is None:
+                                continue
+                            sc = evaluator.evaluate_score_fast(rep, prefix_state=p_ins)
+                            if sc > cur_ev.total_score + 1e-6 and (best_ch is None or sc > best_ch[0]):
+                                best_ch = (sc, rep, f"r{rnd} InsertUpg {c_low.name}->{c_hi.name}@{ins_pos}")
                     # Case C: Insert (c_low early, c_hi mid) while dropping a non-upgraded dead-end mid/late item
                     # (handles econ chains like Monster Rounds -> Cultist without breaking an existing 4.8k spike)
                     if c_low.id not in owned_all and c_low.tier == 1 and c_hi.tier == 3:

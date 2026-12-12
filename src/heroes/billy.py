@@ -823,6 +823,7 @@ class BillyCombatModel(HeroCombatModel):
         phase_ov = 0.20 if cp_budget <= 4800 else (0.60 if cp_budget <= 14400 else 1.00)
         cc_phase = 0.50 if cp_budget <= 4800 else (0.78 if cp_budget <= 14400 else 1.00)
         is_early_budget = cp_budget <= 4800
+        early_dps_floor = 100.0 * (0.48 + 0.52 * (cp_budget / 4800.0)) if cp_budget < 4800 else 100.0
 
         if is_bd_arch:
             dps_w, burst_w, ehp_w, util_w, econ_w = (0.36, 0.0, 0.64, 0.50, 0.55) if cp_budget <= 15000 else (0.44, 0.0, 0.56, 0.48, 0.45)
@@ -1753,7 +1754,7 @@ class BillyCombatModel(HeroCombatModel):
                 surv_factor = (ehp_focus / min_ehp_floor) ** 1.8 if ehp_focus < min_ehp_floor else 1.0
                 comfort_ehp = min_ehp_floor * 2.15
                 eff_fehp_for_score = ehp_focus if ehp_focus <= comfort_ehp else comfort_ehp * ((ehp_focus / comfort_ehp) ** 0.62)
-                lane_dps_factor = ((40.0 if skirmish_dps < 40.0 else skirmish_dps) / 100.0) ** 1.8 if (is_early_budget and skirmish_dps < 100.0) else 1.0
+                lane_dps_factor = ((40.0 if skirmish_dps < 40.0 else skirmish_dps) / early_dps_floor) ** 1.8 if (is_early_budget and skirmish_dps < early_dps_floor) else 1.0
 
                 dps_n = skirmish_dps / 250.0
                 if dps_n < 0.15:
