@@ -355,6 +355,7 @@ class BillyCombatModel(HeroCombatModel):
         hps_override: float | None = None,
         skill_order: str | None = None,
         ability_levels: tuple[int, int, int, int] | None = None,
+        need_details: bool = True,
     ) -> BuildMetrics:
         enc_packed = _ARCHETYPE_ENC_PACKED.get(archetype)
         if enc_packed is None:
@@ -602,7 +603,22 @@ class BillyCombatModel(HeroCombatModel):
         s_th = stats["s_res_low_thresh"] if s_low_bonus > 0.0 else 0.0
         has_b_th = 0.0 < b_th < 1.0
         has_s_th = 0.0 < s_th < 1.0
-        has_any_th = has_b_th or has_s_th
+        if not has_b_th and not has_s_th:
+            th_mode = 0
+        elif has_b_th and not has_s_th:
+            th_mode = 1
+        elif has_s_th and not has_b_th:
+            th_mode = 2
+        elif b_th == s_th:
+            th_mode = 3
+        elif b_th < s_th:
+            th_mode = 4
+        else:
+            th_mode = 5
+        om_b_th = 1.0 - b_th
+        om_s_th = 1.0 - s_th
+        s_m_b_th = s_th - b_th
+        b_m_s_th = b_th - s_th
         b_low_keep = 0.10 if b_low_bonus >= 0.90 else (1.0 - b_low_bonus)
         s_low_keep = 0.10 if s_low_bonus >= 0.90 else (1.0 - s_low_bonus)
 
@@ -964,25 +980,34 @@ class BillyCombatModel(HeroCombatModel):
                 merc_pct = merc_base + merc_sp_c * spirit_power
 
         if lobby_override is None:
-            lobbies_packed = _PHANTOM_LOBBY_PACKED
             is_default_lobbies = True
-        else:
-            lobbies_packed = _SINGLE_LOBBY_PACKED.get(lobby_override, ())
-            is_default_lobbies = False
-
-        lobby_pre = tuple(
-            (
-                lp[1] if is_default_lobbies else 1.0,
-                lp[2],
-                lp[3],
-                0.0 if (cp_enemy_b_res + lp[4]) < 0.0 else (cp_enemy_b_res + lp[4]),
-                0.0 if (cp_enemy_s_res + lp[5]) < 0.0 else (cp_enemy_s_res + lp[5]),
-                80.0 + cp_enemy_sp * lp[6],
-                lp[7],
-                (bar_b_amt * lp[8] if bar_b_amt > 0.0 else 0.0) + (bar_s_amt * lp[9] if bar_s_amt > 0.0 else 0.0),
+            lp0, lp1, lp2 = _PHANTOM_LOBBY_PACKED
+            _eb0, _es0 = cp_enemy_b_res + lp0[4], cp_enemy_s_res + lp0[5]
+            _eb1, _es1 = cp_enemy_b_res + lp1[4], cp_enemy_s_res + lp1[5]
+            _eb2, _es2 = cp_enemy_b_res + lp2[4], cp_enemy_s_res + lp2[5]
+            if bar_b_amt > 0.0 or bar_s_amt > 0.0:
+                _bt0 = (bar_b_amt * lp0[8] if bar_b_amt > 0.0 else 0.0) + (bar_s_amt * lp0[9] if bar_s_amt > 0.0 else 0.0)
+                _bt1 = (bar_b_amt * lp1[8] if bar_b_amt > 0.0 else 0.0) + (bar_s_amt * lp1[9] if bar_s_amt > 0.0 else 0.0)
+                _bt2 = (bar_b_amt * lp2[8] if bar_b_amt > 0.0 else 0.0) + (bar_s_amt * lp2[9] if bar_s_amt > 0.0 else 0.0)
+            else:
+                _bt0 = _bt1 = _bt2 = 0.0
+            lobby_pre = (
+                (lp0[1], lp0[2], lp0[3], 0.0 if _eb0 < 0.0 else _eb0, 0.0 if _es0 < 0.0 else _es0, 80.0 + cp_enemy_sp * lp0[6], lp0[7], _bt0),
+                (lp1[1], lp1[2], lp1[3], 0.0 if _eb1 < 0.0 else _eb1, 0.0 if _es1 < 0.0 else _es1, 80.0 + cp_enemy_sp * lp1[6], lp1[7], _bt1),
+                (lp2[1], lp2[2], lp2[3], 0.0 if _eb2 < 0.0 else _eb2, 0.0 if _es2 < 0.0 else _es2, 80.0 + cp_enemy_sp * lp2[6], lp2[7], _bt2),
             )
-            for lp in lobbies_packed
-        )
+        else:
+            is_default_lobbies = False
+            lobbies_packed = _SINGLE_LOBBY_PACKED.get(lobby_override, ())
+            if lobbies_packed:
+                lp0 = lobbies_packed[0]
+                _eb0, _es0 = cp_enemy_b_res + lp0[4], cp_enemy_s_res + lp0[5]
+                _bt0 = (bar_b_amt * lp0[8] if bar_b_amt > 0.0 else 0.0) + (bar_s_amt * lp0[9] if bar_s_amt > 0.0 else 0.0)
+                lobby_pre = (
+                    (1.0, lp0[2], lp0[3], 0.0 if _eb0 < 0.0 else _eb0, 0.0 if _es0 < 0.0 else _es0, 80.0 + cp_enemy_sp * lp0[6], lp0[7], _bt0),
+                )
+            else:
+                lobby_pre = ()
 
         l_sc = [0.0] * len(lobby_pre)
         l_fh = [0.0] * len(lobby_pre)
@@ -1517,6 +1542,38 @@ class BillyCombatModel(HeroCombatModel):
                         b_pos_sust_eff = b_pos_sust
                         b_pos_focus_eff = b_pos_focus
 
+                    _bex_s = 0.25 if b_ex_sust < 0.25 else b_ex_sust
+                    _mb0_s = 1.0 - (b_pos_sust_eff - b_shred_in_sust)
+                    _ms0_s = 1.0 - (s_pos_sust - s_shred_in_sust)
+                    _s_mb0_bar = 0.14 if _mb0_s < 0.14 else _mb0_s
+                    _s_ms0_bar = 0.14 if _ms0_s < 0.14 else _ms0_s
+                    _s_mb0 = 0.12 if _mb0_s < 0.12 else _mb0_s
+                    _s_ms0 = 0.12 if _ms0_s < 0.12 else _ms0_s
+                    if has_b_th:
+                        _bpk = 1.0 if b_pos_sust_eff <= 0.0 else (0.10 if b_pos_sust_eff >= 0.90 else 1.0 - b_pos_sust_eff)
+                        _mb1 = 1.0 - ((1.0 - _bpk * b_low_keep) - b_shred_in_sust)
+                        _s_mb1 = 0.12 if _mb1 < 0.12 else _mb1
+                    if has_s_th:
+                        _spk = 1.0 if s_pos_sust <= 0.0 else (0.10 if s_pos_sust >= 0.90 else 1.0 - s_pos_sust)
+                        _ms1 = 1.0 - ((1.0 - _spk * s_low_keep) - s_shred_in_sust)
+                        _s_ms1 = 0.12 if _ms1 < 0.12 else _ms1
+
+                    _bex_f = 0.25 if b_ex_f < 0.25 else b_ex_f
+                    _mb0_f = 1.0 - (b_pos_focus_eff - b_shred_in_focus)
+                    _ms0_f = 1.0 - (s_pos_focus - s_shred_in_focus)
+                    _f_mb0_bar = 0.14 if _mb0_f < 0.14 else _mb0_f
+                    _f_ms0_bar = 0.14 if _ms0_f < 0.14 else _ms0_f
+                    _f_mb0 = 0.12 if _mb0_f < 0.12 else _mb0_f
+                    _f_ms0 = 0.12 if _ms0_f < 0.12 else _ms0_f
+                    if has_b_th:
+                        _bpk = 1.0 if b_pos_focus_eff <= 0.0 else (0.10 if b_pos_focus_eff >= 0.90 else 1.0 - b_pos_focus_eff)
+                        _mb1 = 1.0 - ((1.0 - _bpk * b_low_keep) - b_shred_in_focus)
+                        _f_mb1 = 0.12 if _mb1 < 0.12 else _mb1
+                    if has_s_th:
+                        _spk = 1.0 if s_pos_focus <= 0.0 else (0.10 if s_pos_focus >= 0.90 else 1.0 - s_pos_focus)
+                        _ms1 = 1.0 - ((1.0 - _spk * s_low_keep) - s_shred_in_focus)
+                        _f_ms1 = 0.12 if _ms1 < 0.12 else _ms1
+
                     if lifestrike_flat_heal > 0.0:
                         ls_p_burst = 1.0 if eff_bash_5s > 1.0 else eff_bash_5s
                         ls_flat_3_5 = ls_p_burst * ls_flat
@@ -1617,43 +1674,67 @@ class BillyCombatModel(HeroCombatModel):
                     s_ex_sust = s_ex_sust_pre
                     s_ex_f = s_ex_f_pre
 
-                if has_any_th:
-                    ehp_mult_sust, bar_mult_sust = _shared_bar_ehp_piecewise(
-                        b_pos_sust_eff, s_pos_sust, b_share, s_share, b_ex_sust, s_ex_sust,
-                        b_shred_in_sust, s_shred_in_sust, has_b_th, has_s_th, b_th, s_th, b_low_keep, s_low_keep,
-                    )
-                    ehp_mult_focus, bar_mult_focus = _shared_bar_ehp_piecewise(
-                        b_pos_focus_eff, s_pos_focus, b_share, s_share, b_ex_f, s_ex_f,
-                        b_shred_in_focus, s_shred_in_focus, has_b_th, has_s_th, b_th, s_th, b_low_keep, s_low_keep,
-                    )
+                _sex_s = 0.25 if s_ex_sust < 0.25 else s_ex_sust
+                _rb_s = b_share * _s_mb0_bar * _bex_s + s_share * _s_ms0_bar * _sex_s
+                bar_mult_sust = 1.0 / (0.12 if _rb_s < 0.12 else _rb_s)
+                _rb0 = b_share * _s_mb0 * _bex_s
+                _rs0 = s_share * _s_ms0 * _sex_s
+                _r00 = _rb0 + _rs0
+                if _r00 < 0.10:
+                    _r00 = 0.10
+                if th_mode == 0:
+                    ehp_mult_sust = 1.0 / _r00
+                elif th_mode == 1:
+                    _r10 = b_share * _s_mb1 * _bex_s + _rs0
+                    ehp_mult_sust = om_b_th / _r00 + b_th / (0.10 if _r10 < 0.10 else _r10)
+                elif th_mode == 2:
+                    _r01 = _rb0 + s_share * _s_ms1 * _sex_s
+                    ehp_mult_sust = om_s_th / _r00 + s_th / (0.10 if _r01 < 0.10 else _r01)
                 else:
-                    _mb0 = 1.0 - (b_pos_sust_eff - b_shred_in_sust)
-                    _ms0 = 1.0 - (s_pos_sust - s_shred_in_sust)
-                    _bex = 0.25 if b_ex_sust < 0.25 else b_ex_sust
-                    _sex = 0.25 if s_ex_sust < 0.25 else s_ex_sust
-                    if _mb0 >= 0.14 and _ms0 >= 0.14:
-                        _r00 = b_share * _mb0 * _bex + s_share * _ms0 * _sex
-                        ehp_mult_sust = 1.0 / (0.10 if _r00 < 0.10 else _r00)
-                        bar_mult_sust = 1.0 / (0.12 if _r00 < 0.12 else _r00)
+                    _rb1 = b_share * _s_mb1 * _bex_s
+                    _rs1 = s_share * _s_ms1 * _sex_s
+                    _r11 = _rb1 + _rs1
+                    if _r11 < 0.10:
+                        _r11 = 0.10
+                    if th_mode == 3:
+                        ehp_mult_sust = om_b_th / _r00 + b_th / _r11
+                    elif th_mode == 4:
+                        _r01 = _rb0 + _rs1
+                        ehp_mult_sust = om_s_th / _r00 + s_m_b_th / (0.10 if _r01 < 0.10 else _r01) + b_th / _r11
                     else:
-                        _rb = b_share * (0.14 if _mb0 < 0.14 else _mb0) * _bex + s_share * (0.14 if _ms0 < 0.14 else _ms0) * _sex
-                        bar_mult_sust = 1.0 / (0.12 if _rb < 0.12 else _rb)
-                        _r00 = b_share * (0.12 if _mb0 < 0.12 else _mb0) * _bex + s_share * (0.12 if _ms0 < 0.12 else _ms0) * _sex
-                        ehp_mult_sust = 1.0 / (0.10 if _r00 < 0.10 else _r00)
+                        _r10 = _rb1 + _rs0
+                        ehp_mult_sust = om_b_th / _r00 + b_m_s_th / (0.10 if _r10 < 0.10 else _r10) + s_th / _r11
 
-                    _mb0 = 1.0 - (b_pos_focus_eff - b_shred_in_focus)
-                    _ms0 = 1.0 - (s_pos_focus - s_shred_in_focus)
-                    _bex = 0.25 if b_ex_f < 0.25 else b_ex_f
-                    _sex = 0.25 if s_ex_f < 0.25 else s_ex_f
-                    if _mb0 >= 0.14 and _ms0 >= 0.14:
-                        _r00 = b_share * _mb0 * _bex + s_share * _ms0 * _sex
-                        ehp_mult_focus = 1.0 / (0.10 if _r00 < 0.10 else _r00)
-                        bar_mult_focus = 1.0 / (0.12 if _r00 < 0.12 else _r00)
+                _sex_f = 0.25 if s_ex_f < 0.25 else s_ex_f
+                _rb_f = b_share * _f_mb0_bar * _bex_f + s_share * _f_ms0_bar * _sex_f
+                bar_mult_focus = 1.0 / (0.12 if _rb_f < 0.12 else _rb_f)
+                _rb0 = b_share * _f_mb0 * _bex_f
+                _rs0 = s_share * _f_ms0 * _sex_f
+                _r00 = _rb0 + _rs0
+                if _r00 < 0.10:
+                    _r00 = 0.10
+                if th_mode == 0:
+                    ehp_mult_focus = 1.0 / _r00
+                elif th_mode == 1:
+                    _r10 = b_share * _f_mb1 * _bex_f + _rs0
+                    ehp_mult_focus = om_b_th / _r00 + b_th / (0.10 if _r10 < 0.10 else _r10)
+                elif th_mode == 2:
+                    _r01 = _rb0 + s_share * _f_ms1 * _sex_f
+                    ehp_mult_focus = om_s_th / _r00 + s_th / (0.10 if _r01 < 0.10 else _r01)
+                else:
+                    _rb1 = b_share * _f_mb1 * _bex_f
+                    _rs1 = s_share * _f_ms1 * _sex_f
+                    _r11 = _rb1 + _rs1
+                    if _r11 < 0.10:
+                        _r11 = 0.10
+                    if th_mode == 3:
+                        ehp_mult_focus = om_b_th / _r00 + b_th / _r11
+                    elif th_mode == 4:
+                        _r01 = _rb0 + _rs1
+                        ehp_mult_focus = om_s_th / _r00 + s_m_b_th / (0.10 if _r01 < 0.10 else _r01) + b_th / _r11
                     else:
-                        _rb = b_share * (0.14 if _mb0 < 0.14 else _mb0) * _bex + s_share * (0.14 if _ms0 < 0.14 else _ms0) * _sex
-                        bar_mult_focus = 1.0 / (0.12 if _rb < 0.12 else _rb)
-                        _r00 = b_share * (0.12 if _mb0 < 0.12 else _mb0) * _bex + s_share * (0.12 if _ms0 < 0.12 else _ms0) * _sex
-                        ehp_mult_focus = 1.0 / (0.10 if _r00 < 0.10 else _r00)
+                        _r10 = _rb1 + _rs0
+                        ehp_mult_focus = om_b_th / _r00 + b_m_s_th / (0.10 if _r10 < 0.10 else _r10) + s_th / _r11
 
                 raw_heal_12s = raw_heal_fixed_12 + ls_b12_dmg + eff_bullet_ls * gun_dmg_12s + spirit_lifesteal * (melee_ab_12s * 0.55)
                 raw_heal_3_5s = raw_heal_fixed_3_5 + ls_b5_dmg + 0.28 * (eff_bullet_ls * gun_dmg_5s + spirit_lifesteal * (melee_ab_5s * 0.50))
@@ -1742,5 +1823,5 @@ class BillyCombatModel(HeroCombatModel):
                 "fehp_gun": round(fehp_gun, 0),
                 "score_spirit": round(score_spirit, 3),
                 "score_gun": round(score_gun, 3),
-            },
+            } if need_details else {},
         )

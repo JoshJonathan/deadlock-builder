@@ -876,6 +876,7 @@ class _LobbyScopedModel:
         lobby_override: str | None = None,
         hps_override: float | None = None,
         ability_levels: tuple[int, int, int, int] | None = None,
+        need_details: bool = True,
     ) -> BuildMetrics:
         eff_lob = lobby_override
         if eff_lob is None and cp.budget > self.min_macro_budget:
@@ -889,6 +890,7 @@ class _LobbyScopedModel:
             lobby_override=eff_lob,
             hps_override=hps_override,
             ability_levels=ability_levels,
+            need_details=need_details,
         )
 
 

@@ -13,7 +13,7 @@ from items_v4 import ShopItem, aggregate_build_stats
 TIME_CURVE_PATH = Path("data/v9_train_time_curve.json")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ShopVisit:
     """One physical trip to a shop: optional sells + one or more buys/upgrades bundled together."""
     buy_ids: tuple[int, ...]
@@ -136,13 +136,26 @@ class ContinuousTimelineEvaluator:
         self._item_slot_idx: dict[int, int] = {}
         self._item_npc_wp: dict[int, float] = {}
         self._item_npc_res: dict[int, float] = {}
+        self._active_mask = 0
+        self._npc_wp_mask = 0
+        self._npc_res_mask = 0
         slot_map = {"weapon": 0, "vitality": 1, "spirit": 2}
         for iid, it in shop_by_id.items():
+            bit_i = self._id_to_bit[iid]
             self._item_cost[iid] = it.cost
-            self._item_is_act[iid] = 1 if it.is_active else 0
+            is_a = 1 if it.is_active else 0
+            self._item_is_act[iid] = is_a
+            if is_a:
+                self._active_mask |= bit_i
             self._item_slot_idx[iid] = slot_map.get(it.slot, 0)
-            self._item_npc_wp[iid] = it.innate("NonPlayerBonusWeaponPower") / 100.0
-            self._item_npc_res[iid] = it.innate("NonPlayerBulletResist") / 100.0
+            nwp = it.innate("NonPlayerBonusWeaponPower") / 100.0
+            nres = it.innate("NonPlayerBulletResist") / 100.0
+            self._item_npc_wp[iid] = nwp
+            self._item_npc_res[iid] = nres
+            if nwp > 0.0:
+                self._npc_wp_mask |= bit_i
+            if nres > 0.0:
+                self._npc_res_mask |= bit_i
             cm = 0
             for c_cls in self._all_comps(it):
                 cid = self._cls_to_id.get(c_cls)
@@ -224,9 +237,11 @@ class ContinuousTimelineEvaluator:
         self._stat_cache: dict[int, tuple[dict[str, Any], set[str]]] = {}
         self._ab_cache: dict[int, tuple[int, int, int, int] | None] = {}
         self._eval_cache: dict[tuple[int, int, int], float] = {}
+        self._plan_score_cache: dict[tuple[tuple[ShopVisit, ...], bool], float] = {}
         self.baseline_power = [1.0] * self.n_mins
         self.eval_calls = 0
         self.cache_hits = 0
+        self.plan_cache_hits = 0
 
     def _eval_mask_at_min(self, owned_ids: tuple[int, ...], owned_mask: int, m_idx: int, avail_souls: float) -> float:
         s_bucket = int(round(avail_souls / 200.0)) * 200
@@ -255,25 +270,35 @@ class ContinuousTimelineEvaluator:
         cp_m = self.cp_at_m[m_idx]
         m = self.model.evaluate_build(
             st, nms, cp_m, self.archetype,
-            total_souls=float(s_bucket), ability_levels=ab,
+            total_souls=float(s_bucket), ability_levels=ab, need_details=False,
         )
         sc = m.objective_score
         nw_ref = self.med_nw[m_idx]
         if nw_ref < 4800.0 and m.skirmish_dps < 100.0:
-            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-            # Smooth lower threshold below 4.8k so normal 1x-Weapon lane setups (e.g. Monster Rounds)
-            # aren't hit by an artificial -20% cliff while pure 0-DPS tank cheese stays penalized.
+            dps_c = 40.0 if m.skirmish_dps < 40.0 else m.skirmish_dps
+            raw_floor_fac = (dps_c / 100.0) ** 1.8
             scaled_floor = 90.0 * (0.42 + 0.58 * (nw_ref / 4800.0))
-            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.0 if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
-        # Lane wave-priority & trooper-aggro trading bonus (NonPlayerBulletResist + NPC push, t <= 11m)
+            new_floor_fac = (dps_c / scaled_floor) if m.skirmish_dps < scaled_floor else 1.0
+            sc = sc * (new_floor_fac / (raw_floor_fac if raw_floor_fac > 1e-6 else 1e-6))
         m_num_ev = m_idx + 1
-        if m_num_ev <= 11:
-            npc_res = max((self._item_npc_res[i] for i in owned_ids), default=0.0)
-            npc_wp = max((self._item_npc_wp[i] for i in owned_ids), default=0.0)
+        if m_num_ev <= 11 and (owned_mask & (self._npc_res_mask | self._npc_wp_mask)):
+            npc_res = 0.0
+            if owned_mask & self._npc_res_mask:
+                nr_map = self._item_npc_res
+                for i in owned_ids:
+                    v = nr_map[i]
+                    if v > npc_res:
+                        npc_res = v
+            npc_wp = 0.0
+            if owned_mask & self._npc_wp_mask:
+                nw_map = self._item_npc_wp
+                for i in owned_ids:
+                    v = nw_map[i]
+                    if v > npc_wp:
+                        npc_wp = v
             if npc_res > 0.0 or npc_wp > 0.0:
-                lane_decay = 1.0 if m_num_ev <= 7 else max(0.0, (12.0 - m_num_ev) / 5.0)
-                sc *= 1.0 + lane_decay * (0.07 * min(0.35, npc_res) + 0.07 * min(0.35, npc_wp))
+                lane_decay = 1.0 if m_num_ev <= 7 else ((12.0 - m_num_ev) / 5.0 if m_num_ev < 12 else 0.0)
+                sc *= 1.0 + lane_decay * (0.07 * (0.35 if npc_res > 0.35 else npc_res) + 0.07 * (0.35 if npc_wp > 0.35 else npc_wp))
         self._eval_cache[key] = sc
         return sc
 
@@ -288,6 +313,7 @@ class ContinuousTimelineEvaluator:
                     if sc > max_m[i]:
                         max_m[i] = sc
             self.baseline_power = max_m
+            self._plan_score_cache.clear()
         finally:
             self.cfg.beta_tempo = saved_beta
 
@@ -302,53 +328,70 @@ class ContinuousTimelineEvaluator:
 
         Returns: (ok, slot_blocked_only, next_ids, next_mask, cash_delta, sell_loss, n_true_sells)
         """
+        id_to_bit = self._id_to_bit
+        item_cost = self._item_cost
+        comp_mask = self._comp_mask
+        desc_mask = self._desc_mask
+        active_mask = self._active_mask
+
+        sells = visit.sell_ids
+        buys = visit.buy_ids
+        # Fast path: single buy, no sells (most visits)
+        if not sells and len(buys) == 1:
+            bid = buys[0]
+            bbit = id_to_bit.get(bid)
+            if bbit is None or (owned_mask & bbit) or (owned_mask & desc_mask[bid]):
+                return False, False, owned_ids, owned_mask, 0, 0, 0
+            cm = comp_mask[bid]
+            if not (owned_mask & cm):
+                if len(owned_ids) + 1 > slot_cap:
+                    return False, (slot_cap < 12), owned_ids, owned_mask, 0, 0, 0
+                nxt_mask = owned_mask | bbit
+                if (nxt_mask & active_mask).bit_count() > 4:
+                    return False, False, owned_ids, owned_mask, 0, 0, 0
+                return True, False, owned_ids + (bid,), nxt_mask, item_cost[bid], 0, 0
+
         cur_ids = list(owned_ids)
         cur_mask = owned_mask
         sell_loss = 0
         cash_delta = 0
         n_sells = 0
 
-        for sid in visit.sell_ids:
-            sbit = self._id_to_bit.get(sid, 0)
+        for sid in sells:
+            sbit = id_to_bit.get(sid, 0)
             if cur_mask & sbit:
                 cur_mask ^= sbit
                 cur_ids.remove(sid)
-                half = self._item_cost[sid] >> 1
+                half = item_cost[sid] >> 1
                 sell_loss += half
                 cash_delta -= half
                 n_sells += 1
 
-        for bid in visit.buy_ids:
-            bbit = self._id_to_bit.get(bid)
-            if bbit is None:
+        for bid in buys:
+            bbit = id_to_bit.get(bid)
+            if bbit is None or (cur_mask & bbit) or (cur_mask & desc_mask[bid]):
                 return False, False, owned_ids, owned_mask, 0, 0, 0
-            # Reject duplicate or buying an ancestor of an already-owned upgraded item
-            if (cur_mask & bbit) or (cur_mask & self._desc_mask[bid]):
-                return False, False, owned_ids, owned_mask, 0, 0, 0
-            cm = self._comp_mask[bid]
+            cm = comp_mask[bid]
             comp_credit = 0
             if cur_mask & cm:
                 kept: list[int] = []
                 for xid in cur_ids:
-                    xbit = self._id_to_bit[xid]
+                    xbit = id_to_bit[xid]
                     if cm & xbit:
-                        comp_credit += self._item_cost[xid]
+                        comp_credit += item_cost[xid]
                         cur_mask ^= xbit
                     else:
                         kept.append(xid)
                 cur_ids = kept
             cur_ids.append(bid)
             cur_mask |= bbit
-            diff = self._item_cost[bid] - comp_credit
+            diff = item_cost[bid] - comp_credit
             if diff > 0:
                 cash_delta += diff
 
         if len(cur_ids) > slot_cap:
             return False, (slot_cap < 12), owned_ids, owned_mask, 0, 0, 0
-        act_cnt = 0
-        for xid in cur_ids:
-            act_cnt += self._item_is_act[xid]
-        if act_cnt > 4:
+        if (cur_mask & active_mask).bit_count() > 4:
             return False, False, owned_ids, owned_mask, 0, 0, 0
         return True, False, tuple(cur_ids), cur_mask, cash_delta, sell_loss, n_sells
 
@@ -358,7 +401,13 @@ class ContinuousTimelineEvaluator:
         prefix_state: _MinuteState | None = None,
         forbid_rebuy: bool = True,
     ) -> float:
-        """Fast scalar objective evaluation with optional 100%-lossless prefix resumption."""
+        """Fast scalar objective evaluation with plan memoization & 100%-lossless prefix resumption."""
+        plan_key = (tuple(visits), forbid_rebuy)
+        p_hit = self._plan_score_cache.get(plan_key)
+        if p_hit is not None:
+            self.plan_cache_hits += 1
+            return p_hit
+
         if prefix_state is None:
             m_start = 0
             v_idx = 0
@@ -388,81 +437,110 @@ class ContinuousTimelineEvaluator:
         pres_w = self.cfg.presence_weight
         flex_pen = self.cfg.flex_soft_pen
         cult_bit = self.cultist_bit
+        npc_wp_mask = self._npc_wp_mask
+        item_npc_wp = self._item_npc_wp
+        item_cost = self._item_cost
+        id_to_bit = self._id_to_bit
+        max_slots_at_m = self.max_slots_at_m
+        base_spm = self.base_spm
+        cultist_rate_at_m = self.cultist_rate_at_m
+        detour_at_m = self.detour_at_m
+        baseline_power = self.baseline_power
+        slot_probs = self.slot_probs
+        min_weights = self.min_weights
+        eval_mask_at_min = self._eval_mask_at_min
+        preview_fn = self._preview_visit_fast
+
+        # Cache pending visit preview across waiting minutes
+        pend_vi = -1
+        pend_cap = -1
+        pend_ok = False
+        pend_blk = False
+        pend_nxt_ids: tuple[int, ...] = ()
+        pend_nxt_mask = 0
+        pend_cash = 0
+        pend_sloss = 0
 
         for m_idx in range(m_start, n_mins):
-            slot_cap = self.max_slots_at_m[m_idx]
+            slot_cap = max_slots_at_m[m_idx]
             td = prev_rc - 1.0
             if td > 0.15:
                 td = 0.15
             elif td < -0.15:
                 td = -0.15
-            # PvE wave/camp clear bonus from NonPlayerBonusWeaponPower (direct farm-rate effect, tapering late)
             pve_spm_mult = 0.0
-            if owned_ids:
+            if owned_mask & npc_wp_mask:
                 npc_wp_m = 0.0
                 for xid in owned_ids:
-                    nw_x = self._item_npc_wp[xid]
+                    nw_x = item_npc_wp[xid]
                     if nw_x > npc_wp_m:
                         npc_wp_m = nw_x
                 if npc_wp_m > 0.0:
                     pve_k = 0.14 if m_idx < 14 else (0.06 if m_idx < 22 else 0.02)
-                    pve_spm_mult = pve_k * min(0.35, npc_wp_m)
-            spm_eff = self.base_spm[m_idx] * (1.0 + beta * td + pve_spm_mult)
+                    pve_spm_mult = pve_k * (0.35 if npc_wp_m > 0.35 else npc_wp_m)
+            spm_eff = base_spm[m_idx] * (1.0 + beta * td + pve_spm_mult)
 
             if cult_bit and (owned_mask & cult_bit):
-                cum_earned += self.cultist_rate_at_m[m_idx]
+                cum_earned += cultist_rate_at_m[m_idx]
             cum_earned += spm_eff
             detour_s = 0.0
 
             while v_idx < n_vis:
                 vis = visits[v_idx]
-                ok, slot_blk, nxt_ids, nxt_mask, cash_need, s_loss, _ = self._preview_visit_fast(
-                    owned_ids, owned_mask, vis, slot_cap
-                )
-                if not ok:
-                    if slot_blk:
+                if pend_vi != v_idx or (pend_blk and pend_cap != slot_cap):
+                    pend_ok, pend_blk, pend_nxt_ids, pend_nxt_mask, pend_cash, pend_sloss, _ = preview_fn(
+                        owned_ids, owned_mask, vis, slot_cap
+                    )
+                    pend_vi = v_idx
+                    pend_cap = slot_cap
+                if not pend_ok:
+                    if pend_blk:
                         break
+                    self._plan_score_cache[plan_key] = -1e9
                     return -1e9
-                if (cum_earned - cum_spent_gross) + 1e-6 < cash_need:
+                if (cum_earned - cum_spent_gross) + 1e-6 < pend_cash:
                     break
                 if forbid_rebuy:
                     for bid in vis.buy_ids:
-                        if sold_mask & self._id_to_bit[bid]:
+                        if sold_mask & id_to_bit[bid]:
+                            self._plan_score_cache[plan_key] = -1e9
                             return -1e9
                 for sid in vis.sell_ids:
-                    sbit = self._id_to_bit.get(sid, 0)
+                    sbit = id_to_bit.get(sid, 0)
                     if owned_mask & sbit:
                         sold_mask |= sbit
 
-                tau_s = self.detour_at_m[m_idx]
+                tau_s = detour_at_m[m_idx]
                 cum_earned -= (tau_s / 60.0) * spm_eff
                 detour_s += tau_s
-                owned_ids = nxt_ids
-                owned_mask = nxt_mask
-                cum_sell_loss += s_loss
+                owned_ids = pend_nxt_ids
+                owned_mask = pend_nxt_mask
+                cum_sell_loss += pend_sloss
                 tot_c = 0
                 for xid in owned_ids:
-                    tot_c += self._item_cost[xid]
+                    tot_c += item_cost[xid]
                 cum_spent_gross = float(tot_c + cum_sell_loss)
                 v_idx += 1
+                pend_vi = -1
 
-            sc_m = self._eval_mask_at_min(owned_ids, owned_mask, m_idx, 400.0 if cum_earned < 400.0 else cum_earned) if owned_mask else 0.01
-            bp = self.baseline_power[m_idx]
+            sc_m = eval_mask_at_min(owned_ids, owned_mask, m_idx, 400.0 if cum_earned < 400.0 else cum_earned) if owned_mask else 0.01
+            bp = baseline_power[m_idx]
             rc_m = sc_m / (bp if bp > 1e-6 else 1e-6)
 
             n_sl = len(owned_ids)
             flex_mult = 1.0
             if n_sl >= 9:
-                p_av = self.slot_probs[m_idx][3 if n_sl >= 12 else (n_sl - 9)]
+                p_av = slot_probs[m_idx][3 if n_sl >= 12 else (n_sl - 9)]
                 if p_av < 0.70:
                     flex_mult = 1.0 - flex_pen * ((0.70 - p_av) / 0.70)
 
             pf = 1.0 - pres_w * (detour_s / 60.0)
             if pf < 0.35:
                 pf = 0.35
-            total_score += self.min_weights[m_idx] * rc_m * flex_mult * pf
+            total_score += min_weights[m_idx] * rc_m * flex_mult * pf
             prev_rc = rc_m
 
+        self._plan_score_cache[plan_key] = total_score
         return total_score
 
     def build_prefix_checkpoints(self, visits: list[ShopVisit]) -> tuple[TimelineEval, list[_MinuteState], list[int]]:
@@ -674,6 +752,7 @@ def optimize_action_plan(
     desc_mask = evaluator._desc_mask
     item_cost = evaluator._item_cost
     item_act = evaluator._item_is_act
+    active_mask = evaluator._active_mask
 
     pool_ids = {it.id for it in pool}
     upgrade_chains: list[tuple[ShopItem, ...]] = []
@@ -699,68 +778,105 @@ def optimize_action_plan(
 
         repaired: list[ShopVisit] = []
         for idx, v in enumerate(vis_list):
-            # Drop any buy that is already owned, a descendant-blocked component, or a rebuy of a sold item
+            v_buys = v.buy_ids
+            v_sells = v.sell_ids
             valid_buys: list[int] = []
-            for b in v.buy_ids:
+            buy_cm = 0
+            buy_act = 0
+            buys_changed = False
+            for b in v_buys:
                 bb = id_bit.get(b)
                 if bb is None:
                     return None
                 if (owned_mask & bb) or (owned_mask & desc_mask[b]) or (sold_mask & bb):
+                    buys_changed = True
                     continue
                 valid_buys.append(b)
+                buy_cm |= comp_mask[b]
+                buy_act += item_act[b]
             if not valid_buys:
                 continue
 
-            # Keep explicit sells only if currently owned and not immediately consumed by valid_buys
-            buy_cm = 0
-            for b in valid_buys:
-                buy_cm |= comp_mask[b]
-            sells_now = [s for s in v.sell_ids if (owned_mask & id_bit.get(s, 0)) and not (buy_cm & id_bit[s])]
-            cur_ids = [x for x in owned if x not in sells_now and not (buy_cm & id_bit[x])]
-            cur_mask = 0
-            for x in cur_ids:
-                cur_mask |= id_bit[x]
+            sells_changed = False
+            sell_mask = 0
+            if v_sells:
+                sells_now: list[int] = []
+                for s in v_sells:
+                    sb = id_bit.get(s, 0)
+                    if (owned_mask & sb) and not (buy_cm & sb):
+                        sells_now.append(s)
+                        sell_mask |= sb
+                    else:
+                        sells_changed = True
+            else:
+                sells_now = []
 
-            # Slot cap check (8 in early first 5 visits, 12 max overall; intermediate flex waits naturally in sim)
+            drop_mask = sell_mask | buy_cm
+            if owned_mask & drop_mask:
+                cur_ids = [x for x in owned if not (drop_mask & id_bit[x])]
+                cur_mask = owned_mask & ~drop_mask
+            else:
+                cur_ids = owned
+                cur_mask = owned_mask
+
             cap_est = 8 if idx < 5 else 12
             need = len(cur_ids) + len(valid_buys)
-            f_anc = fut_comp[idx + 1]
-            while need > cap_est:
-                cands = [x for x in cur_ids if not (f_anc & id_bit[x])]
-                if not cands:
-                    return None
-                cands.sort(key=lambda x: (sbid[x].tier, item_cost[x], sbid[x].name))
-                d = cands[0]
-                sells_now.append(d)
-                cur_ids.remove(d)
-                cur_mask ^= id_bit[d]
-                need -= 1
+            if need > cap_est:
+                if cur_ids is owned:
+                    cur_ids = list(owned)
+                f_anc = fut_comp[idx + 1]
+                while need > cap_est:
+                    cands = [x for x in cur_ids if not (f_anc & id_bit[x])]
+                    if not cands:
+                        return None
+                    cands.sort(key=lambda x: (sbid[x].tier, item_cost[x], sbid[x].name))
+                    d = cands[0]
+                    sells_now.append(d)
+                    sells_changed = True
+                    cur_ids.remove(d)
+                    cur_mask ^= id_bit[d]
+                    need -= 1
 
-            act_cnt = sum(item_act[x] for x in cur_ids) + sum(item_act[b] for b in valid_buys)
-            while act_cnt > 4:
-                cands = [x for x in cur_ids if item_act[x] and not (f_anc & id_bit[x])]
-                if not cands:
-                    return None
-                cands.sort(key=lambda x: (sbid[x].tier, item_cost[x], sbid[x].name))
-                d = cands[0]
-                sells_now.append(d)
-                cur_ids.remove(d)
-                cur_mask ^= id_bit[d]
-                act_cnt -= 1
+            act_cnt = (cur_mask & active_mask).bit_count() + buy_act
+            if act_cnt > 4:
+                if cur_ids is owned:
+                    cur_ids = list(owned)
+                f_anc = fut_comp[idx + 1]
+                while act_cnt > 4:
+                    cands = [x for x in cur_ids if item_act[x] and not (f_anc & id_bit[x])]
+                    if not cands:
+                        return None
+                    cands.sort(key=lambda x: (sbid[x].tier, item_cost[x], sbid[x].name))
+                    d = cands[0]
+                    sells_now.append(d)
+                    sells_changed = True
+                    cur_ids.remove(d)
+                    cur_mask ^= id_bit[d]
+                    act_cnt -= 1
 
-            for s in sells_now:
-                sold_mask |= id_bit[s]
+            if sells_now:
+                for s in sells_now:
+                    sold_mask |= id_bit[s]
+            if cur_ids is owned:
+                cur_ids = owned + valid_buys
+            else:
+                cur_ids.extend(valid_buys)
             for b in valid_buys:
-                cur_ids.append(b)
                 cur_mask |= id_bit[b]
             owned = cur_ids
             owned_mask = cur_mask
-            repaired.append(ShopVisit(buy_ids=tuple(valid_buys), sell_ids=tuple(sells_now)))
+            if not buys_changed and not sells_changed:
+                repaired.append(v)
+            else:
+                repaired.append(ShopVisit(buy_ids=tuple(valid_buys), sell_ids=tuple(sells_now)))
         return repaired if repaired else None
 
     def _replace_at_visit(vis_list: list[ShopVisit], target_vi: int, old_id: int, new_id: int | None) -> list[ShopVisit]:
         out: list[ShopVisit] = []
         for idx, v in enumerate(vis_list):
+            if idx != target_vi and (not v.sell_ids or old_id not in v.sell_ids):
+                out.append(v)
+                continue
             if idx == target_vi:
                 nb = tuple(
                     (new_id if (b == old_id and new_id is not None) else b)
@@ -769,13 +885,17 @@ def optimize_action_plan(
                 )
             else:
                 nb = v.buy_ids
-            ns = tuple(
-                (new_id if (s == old_id and new_id is not None) else s)
-                for s in v.sell_ids
-                if not (s == old_id and new_id is None)
-            )
-            if nb:
-                out.append(ShopVisit(buy_ids=nb, sell_ids=ns))
+            if not nb:
+                continue
+            if v.sell_ids and old_id in v.sell_ids:
+                ns = tuple(
+                    (new_id if (s == old_id and new_id is not None) else s)
+                    for s in v.sell_ids
+                    if not (s == old_id and new_id is None)
+                )
+            else:
+                ns = v.sell_ids
+            out.append(ShopVisit(buy_ids=nb, sell_ids=ns))
         return out
 
     # Score cleaned seeds
