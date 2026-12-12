@@ -19,6 +19,12 @@
   - **Hot-path profile (Stage 2, 1 round):** `BillyCombatModel.evaluate_build` = `76.5%` (`24.66s / 32.36s`), calling `_k1` `7.56M` times and `_ds_keep` `2.36M` times.
   - **`bashdown_tempo` (Balanced):** `J=0.9929` (`raw=1.0065`, `pres=-0.0136`), `18` trips `(5,5,3,5)`, `farm_loss=1706g`, `sell_loss=1600g` (`3` sells, `0` rebuys), `4.8k=(6791, 12429, 17094)`, `0-38.4k` curve `0.0910` (`+8.0%` vs `Phantom_Cluster0_Bashdown` `0.0842`, `+5.1%` vs `Phantom_Cluster1_Brawler` `0.0866`).
   - **Exports:** `data/billy_decision_dossier.md` (`54.9 KB`), `data/billy_ingame_builds.md` (`17.7 KB`, 0 duplicates).
+- **Phase 1 Measured Baselines (`8821b99`, `d507da7`, `cee1ef0`, `dfb979a` — Zero Physics Changes):**
+  - **Train OOF Gate (`src/eval_train_gate.py`):** `7.24s -> 5.4s` (`mean_pcorr=+0.0462` unchanged; `BillyCombatModel.evaluate_build` down to `2.46s` cumtime over `21,355` calls).
+  - **1A Standalone `BillyCombatModel.evaluate_build` (32,000 evals):** `3.871s` (`8,266/s`) `-> 3.098s` (`10,329/s`, `1.25x`; `max_rel=4.194e-16` / 1 ULP, `0` detail mismatches).
+  - **1A Standalone Stage 2 `optimize_action_plan` (3 rounds, 3 seeds, `386,342` unique evals):** `65.971s -> 46.067s` unprofiled (`1.43x`; exact `0.000e+00` parity & identical visit plan; total calls `43.05M -> 23.26M`). Full 5-worker `src/solver.py` wall time has not yet been re-measured post-Phase 1.
+  - **1B Reporting & Shared-Baseline `J` Smoke Test:** Removed legacy `evaluate_path_continuous_curves` re-sorts when Stage 2 runs; added `slice_visit_log_by_checkpoints`, `format_phase_visits`, and `score_plans_shared_baseline` (`cultist_seed` `J_32m=0.9485 / J_42m=0.9518` vs `Phantom_Cluster0_Bashdown` `0.9037 / 0.8948` and `Phantom_Cluster1_Brawler` `0.9268 / 0.9166`); cleared stale `v7.3` & `v9_timeline_calibration.json` labels.
+  - **1C Audit Harness (`python scripts/audit_v9.py --rounds 1`):** `45.1s` wall | `33/33` prefix-resume mutations `0.000e+00` | `4/4` builds legal (`0` rebuys) | `0` export dupes | `5/5` synthetic buff discoverability PASS (`Cultist Sacrifice @16m`, `Point Blank @14m`, `Transcendent Cooldown @23m`, `Dispel Magic @16m`, `Plated Armor @23m`).
 
 ## 3. Repo Map
 - `src/timeline.py` — Continuous-time `1..42m` evaluator, action-plan optimizer, and Stage 1 <-> Stage 2 bridge helpers.
@@ -26,6 +32,7 @@
 - `src/heroes/billy.py` — 6v6 encounter physics (`BillyCombatModel.evaluate_build`).
 - `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`103` modeled / `144` pool).
 - `src/eval_train_gate.py` — Leak-free 5-fold Train OOF validation gate.
+- `scripts/audit_v9.py` — Standalone v9.0 invariant (prefix parity, legality, export dupes, `2..7m` lane-float detector) & 5-family synthetic buff discoverability harness.
 
 ## 4. Ordered Roadmap & Open Issues
 
@@ -48,3 +55,9 @@
 ### Phase 4: Gameplay Audit & Final Export Polish
 - [ ] **4A. Live Billy gameplay critique of `data/billy_ingame_builds.md`:** Audit lane buys, temporary items (e.g., `Cold Front` bought `14m` / sold `29m`), active slot ergonomics, and whether Section 5 swaps should be spot-checked on the continuous timeline.
 
+## 5. Phase 1 Findings & Diagnostic Notes for Phase 2+
+- **CPython Speedup Ceiling (Phase 1A):** After inlining piecewise EHP (removing `6.28M` `_shared_bar_ehp_piecewise` calls), skipping `details` rounding (`5.68M -> 1.02M` `round()` calls), adding plan memoization, and caching pending visits across waiting minutes (`1.29M -> 434k` calls), `evaluate_build` is now `76.4%` self-time (`38.84s / 39.83s` cumtime) in Stage 2. Further pure-Python micro-optimization has hit diminishing returns; reaching `<60s` total wall time requires Phase 3A (slimming Stage 1's `662s` CPU sink).
+- **Phase 2A Lane-Float Root Cause (Read-Only Diagnostics — No Physics Changes Applied):**
+  - The dossier's `2,400g–3,200g` float (`spirit_skew`, `gun_skew`, `chain_gang_initiator`) is a *mid-lane* float: buying `1,600g–2,400g` of items by `3–4m`, then holding cash through `4..7m` to rush a componentless `3,200g` T3 (`Spirit Resilience` / `Bullet Resilience`) at `7–8m`.
+  - Three mechanisms enable it: (1) `_LobbyScopedModel` flips to 100% 6v6 skew at `>4,800g`, which triggers at minute 7 (`med_nw=4,816g`), giving a 7m T3 rush full late-lobby credit; (2) clamped symmetric `td` (`[-0.15, +0.15]`, `beta_tempo=0.20` -> max `-3%` SPM) loses less gold than skipping 1–2 lane shop trips, leaving floaters slightly *richer* at `6m` (`+30g`); (3) linear `rc_m` with `fight_stakes=0.55` in `2..7m` makes shifting the `3,200g` save window into `4..7m` beat saving in `8..15m` (`dJ = +0.0056` `gun_skew`, `+0.0083` `spirit_skew`).
+  - **Audit Harness Note:** `scripts/audit_v9.py` (`rounds=1`, seeded from 800g-stepped `META_BENCHMARKS` + `cultist_basin`) currently reports `0/4` lane-float flags (`775g–1574g`). When starting Phase 2A, add the dossier's mid-lane float sequences as adversarial seeds in `audit_v9.py` so `--strict-lane-float` actively tests the exploit.
