@@ -625,8 +625,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["esc_res_per_shot"] = it.prop("BulletResistPerStack") / 100.0
             stats["esc_res_max"] = it.prop("MaxArmorStacks") / 100.0
         elif nm == "Weighted Shots":
-            stats["enemy_slow_sources"].append(0.55 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.55 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+            # Matches Slowing Bullets identical BuildUpPerShot=0.70 / 5s buildup mechanic
+            stats["enemy_slow_sources"].append(0.18 * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["enemy_dash_red_sources"].append(0.18 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
         elif nm == "Slowing Bullets":
             stats["enemy_slow_sources"].append(0.18 * (abs(it.prop("SlowPercent")) / 100.0))
             stats["enemy_dash_red_sources"].append(0.18 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
