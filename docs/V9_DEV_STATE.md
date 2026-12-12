@@ -29,10 +29,10 @@
 
 ## 4. Ordered Roadmap & Open Issues
 
-### Phase 1: Fast Feedback Loop & Honest Instrumentation (ACTIVE — Zero Physics Changes)
-- [ ] **1A. Lossless compute speedups:** Hoist loop-invariant math & inline `_k1`/`_ds_keep` in `src/heroes/billy.py` (`<1e-12` parity verified against `HEAD`); add normalized `tuple[ShopVisit, ...]` plan memoization in `src/timeline.py`.
-- [ ] **1B. Reporting & measurement parity (`src/solver.py`):** Stop running legacy `evaluate_path_continuous_curves` to re-sort Stage 2's chronological visit list (currently creates contradictory buy orders in console/dossier); update stale `v7.3` labels to `v9.0`; score `META_BENCHMARKS` directly through `ContinuousTimelineEvaluator` (`J`) for apples-to-apples comparison.
-- [ ] **1C. Standalone invariant & discoverability harness (`scripts/audit_v9.py`):** Automates mutated-plan prefix parity, 0 rebuys, legal `8->12` slots, lane-float detector (`>=2,000g` float in `2..7m`), and synthetic buff discoverability suite across 4–5 item families (econ/`Cultist`, melee/`Point Blank`/`Crushing Fists`, spirit/CDR, active utility).
+### Phase 1: Fast Feedback Loop & Honest Instrumentation (DONE — Zero Physics Changes)
+- [x] **1A. Lossless compute speedups:** Hoist loop-invariant math & inline `_k1`/`_ds_keep` in `src/heroes/billy.py` (`<1e-12` parity verified against `HEAD`); add normalized `tuple[ShopVisit, ...]` plan memoization in `src/timeline.py`.
+- [x] **1B. Reporting & measurement parity (`src/solver.py`):** Stop running legacy `evaluate_path_continuous_curves` to re-sort Stage 2's chronological visit list (currently creates contradictory buy orders in console/dossier); update stale `v7.3` labels to `v9.0`; score `META_BENCHMARKS` directly through `ContinuousTimelineEvaluator` (`J`) for apples-to-apples comparison.
+- [x] **1C. Standalone invariant & discoverability harness (`scripts/audit_v9.py`):** Automates mutated-plan prefix parity, 0 rebuys, legal `8->12` slots, lane-float detector (`>=2,000g` float in `2..7m`), and synthetic buff discoverability suite across 4–5 item families (econ/`Cultist`, melee/`Point Blank`/`Crushing Fists`, spirit/CDR, active utility).
 
 ### Phase 2: Objective & Physics Fixes (Ablated Against Train Gate + `audit_v9.py`)
 - [ ] **2A. Fix early-lane `2,400g–3,200g` floating exploit (`src/timeline.py`):** Currently breaks `spirit_skew` (`-28.8%` @ `4.8k`), `gun_skew` (`-35.3%` @ `4.8k`), and `chain_gang_initiator`. Model real 2v2 lane collapse / Guardian pressure when floating unspent gold in `2..8m` and keep draft branches sound through `4.8k`.
