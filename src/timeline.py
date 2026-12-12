@@ -120,8 +120,11 @@ def _item_pve_clear_equiv(it: ShopItem) -> float:
         return min(0.28, ((2.0 * it.prop("DamagePulseAmount")) / cd) / 180.0)
     if nm == "Alchemical Fire":
         cd = max(15.0, it.prop("AbilityCooldown") or 30.0)
-        avg_dps = 0.5 * (it.prop("DPS") + it.prop("DPSMax"))
-        return min(0.30, ((3.0 * avg_dps * 5.0) / cd) / 180.0)
+        dur = max(1.0, it.prop("AbilityDuration") or 5.0)
+        end_dps = min(it.prop("DPSMax"), it.prop("DPS") + it.prop("DPSIncrease") * dur)
+        avg_dps = 0.5 * (it.prop("DPS") + end_dps)
+        npc_mult = max(0.0, 1.0 - it.prop("NonHeroReductionPercent") / 100.0)
+        return min(0.30, ((3.0 * avg_dps * dur * npc_mult) / cd) / 180.0)
     if nm == "Ricochet":
         return min(0.35, 0.30 * (it.prop("RicochetDamagePercent") / 65.0))
     return 0.0

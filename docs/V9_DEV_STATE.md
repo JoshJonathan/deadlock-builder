@@ -2,7 +2,7 @@
 
 ## 1. Hard Engineering Invariants (Never Violate)
 - **Zero Data Leakage:** All calibration and validation stay strictly on Train (`v7_train_calibration.json`, `v9_train_time_curve.json`, `n=5,048` matches). Never touch Vault.
-- **Train OOF Gate Baseline:** `python src\eval_train_gate.py` must stay green (`mean_pcorr = +0.0462` | `15m=+0.0406`, `22m=+0.0418`, `30m=+0.0592`, `cross_14.4k=+0.0469`, `cross_25.6k=+0.0422`).
+- **Train OOF Gate Baseline:** `python src\eval_train_gate.py` must stay green (`mean_pcorr = +0.0469` [up from `+0.0462` pre-Phase 2C] | `15m=+0.0407`, `22m=+0.0432`, `30m=+0.0604`, `cross_14.4k=+0.0470`, `cross_25.6k=+0.0432`).
 - **Parity & Legality:**
   - Any pure performance refactor must pass `<1e-12` numerical parity against pre-edit outputs.
   - Slot legality: `8 -> 9 -> 10 -> 11 -> 12` flex unlocks (Stage 1 checkpoints fixed to `8/8/10/12/12`; Stage 2 enforces exact flex unlock minutes).
@@ -30,7 +30,7 @@
 - `src/timeline.py` — Continuous-time `1..42m` evaluator, action-plan optimizer, and Stage 1 <-> Stage 2 bridge helpers.
 - `src/solver.py` — Stage 1 beam search, 5-worker orchestration, Meta benchmarks, Section 5 swap matrix, dossier & build-editor exports.
 - `src/heroes/billy.py` — 6v6 encounter physics (`BillyCombatModel.evaluate_build`).
-- `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`103` modeled / `144` pool).
+- `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`105` modeled / `144` pool).
 - `src/eval_train_gate.py` — Leak-free 5-fold Train OOF validation gate.
 - `scripts/audit_v9.py` — Standalone v9.0 invariant (prefix parity, legality, export dupes, `2..7m` lane-float detector) & 5-family synthetic buff discoverability harness.
 
@@ -41,14 +41,14 @@
 - [x] **1B. Reporting & measurement parity (`src/solver.py`):** Stop running legacy `evaluate_path_continuous_curves` to re-sort Stage 2's chronological visit list (currently creates contradictory buy orders in console/dossier); update stale `v7.3` labels to `v9.0`; score `META_BENCHMARKS` directly through `ContinuousTimelineEvaluator` (`J`) for apples-to-apples comparison.
 - [x] **1C. Standalone invariant & discoverability harness (`scripts/audit_v9.py`):** Automates mutated-plan prefix parity, 0 rebuys, legal `8->12` slots, lane-float detector (`>=2,000g` float in `2..7m`), and synthetic buff discoverability suite across 4–5 item families (econ/`Cultist`, melee/`Point Blank`/`Crushing Fists`, spirit/CDR, active utility).
 
-### Phase 2: Objective & Physics Fixes (ACTIVE — Ablated Against Train Gate + `audit_v9.py`)
+### Phase 2: Objective & Physics Fixes (DONE -- Ablated Against Train Gate + `audit_v9.py`)
 - [x] **2A. Fix early-lane `2,400g-3,200g` floating exploit (`src/timeline.py`, `src/solver.py`, `scripts/audit_v9.py`):** Smooth `4.8k -> 11.2k` `_LobbyScopedModel` ramp + asymmetric downside lane-collapse SPM (`beta_down_lane=1.00` for `m<=8` tapering to `beta_down_late=0.35` by `m>=16`, `td_neg_floor=-0.50`, upside unchanged at `beta_tempo=0.20`). Validated against Train gate (`mean_pcorr=+0.0462`) and `audit_v9.py --strict-lane-float` with adversarial float seeds (`0/4` flags, `811g-822g` max float, `33/33` prefix parity `0.000e+00`, `5/5` discoverability PASS).
 - [x] **2B. Reconcile `Cultist Sacrifice`, PvE clear speed, and early DPS floor (`timeline.py`, `billy.py`, `items_v4.py`, `solver.py`):**
   - Refined `cultist_rate_at_m` with decaying late uncontested T3 uptime (`0.78 -> 0.40 -> 0.16 -> 0.12`), explicit 2x unsecured-soul drop swing + 5% passive-play tax, and net clear-time saved; aligned Stage 1 `compute_analytical_cultist_dividend` (`+300/+700/+850/+950` early, `+250/+400/+500` late) and closed a `MOVE 4` `InsertUpg` blind spot when `c_low` is already owned (`close_range_duelist` drops late Cultist to `NONE`).
   - Generalized `pve_spm_mult` and `<=11m` wave-clear bonus via `.vdata`-derived `_item_pve_clear_equiv` (`Cold Front`, `Arctic Blast`, `Tesla Bullets`, `Capacitor`, `Torment Pulse`, `Alchemical Fire`, `Ricochet`), and unified the continuous sub-`4.8k` DPS floor (`100*(0.48+0.52*budget/4800)`, `^1.8`) inside `BillyCombatModel.evaluate_build`. Validated: Train gate `mean_pcorr=+0.0462` unchanged; `audit_v9.py --strict-lane-float` `PASS` (`33/33` parity `0.000e+00`, `0/4` lane-float flags, `5/5` discoverability).
-- [ ] **2C. Item coverage & first-principles sweep (`items_v4.py`, `billy.py`):** Audit the 5 `SHOWN` unreferenced non-innate items (`Counterspell`, `Heroic Aura`, `Fury Trance`, `Spirit Rend`, `Ethereal Shift`), scan the 41 unmodeled-passive pool items, and sweep `billy.py`/`items_v4.py` for other harmful deviations vs. benign approximations.
+- [x] **2C. Item coverage & first-principles sweep (`items_v4.py`, `timeline.py`):** Automated AST `.vdata` key audit (`0` silent mismatches) + 17-item one-at-a-time paired-bootstrap Train OOF ablation. Kept only the 5 verified Patch 5044 handlers that improved/held the Train gate (`Alchemical Fire` dwell=2.5s + `50%` NonHero PvE fix, `Fury Trance` active SRes+MS, `Ethereal Shift` stall+exit buffs, `Spirit Rend` 10% spirit lifesteal, `Opening Rounds` >50% HP bonus); lifted Train OOF `mean_pcorr` `+0.0462 -> +0.0469` (`boot_z=+1.43`, `5/5` splits, `4/5` folds) with `audit_v9.py --strict-lane-float` `PASS`.
 
-### Phase 3: Solver Architecture Upgrade
+### Phase 3: Solver Architecture Upgrade (NEXT)
 - [ ] **3A. Slim or replace forward-only Stage 1 beam search (`solver.py`, `timeline.py`):** Remove the `662s` CPU sink polishing discrete checkpoints Stage 2 overwrites; either shrink Stage 1 to a `<25s` multi-basin seeder or seed directly in continuous time (target `<60s` total wall time).
 - [ ] **3B. Re-couple 36-level ability order to Stage 2:** Optimize Unlock + AP steps directly on Stage 2's `1..42m` timeline rather than freezing Stage 1's order. Check if `200g` soul-bucket rounding (`midpoint_err=0.004`) affects final rankings.
 
@@ -62,3 +62,6 @@
   - Three mechanisms enable it: (1) `_LobbyScopedModel` flips to 100% 6v6 skew at `>4,800g`, which triggers at minute 7 (`med_nw=4,816g`), giving a 7m T3 rush full late-lobby credit; (2) clamped symmetric `td` (`[-0.15, +0.15]`, `beta_tempo=0.20` -> max `-3%` SPM) loses less gold than skipping 1–2 lane shop trips, leaving floaters slightly *richer* at `6m` (`+30g`); (3) linear `rc_m` with `fight_stakes=0.55` in `2..7m` makes shifting the `3,200g` save window into `4..7m` beat saving in `8..15m` (`dJ = +0.0056` `gun_skew`, `+0.0083` `spirit_skew`).
   - **Phase 2A Resolution (Verified):** Orthogonal 6-variant ablation (`rounds=2`, adversarial dossier floater seeds) showed smooth lobby alone (`V1`: `3/4` flags) and concave `rc^1.8` utility alone (`V4`: `3/4` flags) failed, while smooth lobby + asymmetric downside SPM (`V3`: `beta_down_lane=1.00`, `beta_down_late=0.35`, `td_neg_floor=-0.50`) achieved `0/4` flags (`758g-1,545g` max float, `4,000g-4,800g` spent by `7m`, `0.00e+00` fast/full parity) with zero utility distortion. Adversarial float seeds are now permanent in `scripts/audit_v9.py` (`--strict-lane-float` `PASS`, `811g-822g`).
 
+- **Phase 2B/2C Ablation Record (Verified):**
+  - **2B (`d239c19`):** `Cultist Sacrifice` late-game buys on `chain_gang_initiator` (`@32m`) were driven by its Boon-scaling combat buff (`+5.03%`) rather than `econ_bonus` (`+0.11%`); decaying late T3 availability + 2x unsecured-soul swing dropped `close_range_duelist`'s `19m` Cultist buy to `NONE`, and adding zero-slot-cost `InsertUpg` to `MOVE 4` closed the already-owned `c_low` discoverability blind spot.
+  - **2C Rejected Candidates (Regressed Train OOF `mean_pcorr` -- Do Not Re-Add Without New Evidence):** `Heroic Aura` (`-0.00024` / `-0.00031`), `Counterspell` (`-0.00029`, `1/5` splits), `Rebuttal` (`-0.00014`), `Suppressor` (`-0.00020`), `Disarming Hex` (`-0.00037`), `Burst Fire` (`-0.00048`), `Rusted Barrel` (`-0.00009`), `Headhunter` (`-0.00004`), `Intensifying Magazine` (`-0.00031`), `Healing Booster` (`-0.00003`), `Boundless Spirit` (`-0.00004`).

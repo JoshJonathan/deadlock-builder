@@ -36,7 +36,7 @@ EXPLICITLY_MODELED_PASSIVES = {
     "Bullet Resist Shredder", "Hunter's Aura", "Juggernaut", "Plated Armor",
     "Colossus", "Spellbreaker", "Healbane", "Decay", "Toxic Bullets", "Inhibitor",
     "Scourge", "Tankbuster", "Berserker", "Active Reload", "Kinetic Dash",
-    "Hollow Point", "Weakening Headshot", "Glass Cannon", "Fury Trance",
+    "Hollow Point", "Weakening Headshot", "Glass Cannon", "Fury Trance", "Alchemical Fire", "Opening Rounds",
     "Blood Tribute", "Metal Skin", "Fortitude", "Grit", "Guardian Ward",
     "Divine Barrier", "Spirit Shielding", "Weapon Shielding", "Weighted Shots",
     "Enduring Speed", "Stamina Mastery", "Extra Stamina", "Mystic Slow",
@@ -712,6 +712,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stack_sh = 1.6 * (abs(it.prop("MagicResistReduction")) / 100.0)
             stats["spirit_shred_sources"].append(dim_stack([0.75 * base_sh, stack_sh]))
             stats["team_spirit_shred_sources"].append(0.55 * base_sh)
+            stats["spirit_lifesteal_sources"].append(0.75 * (it.prop("AbilityLifestealPercentHero") / 100.0))
 
         elif nm == "Spirit Strike":
             stats["proc_spirit_flat_12s"] += 1.2 * it.prop("SpiritDamage")
@@ -947,7 +948,37 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["bonus_move_speed"] += 0.25 * it.prop("BonusMoveSpeed")
         elif nm == "Fury Trance":
             stats["fire_rate_pct"] += 0.25 * (it.prop("ActiveBonusFireRate") / 100.0)
+            sr = it.prop("TechResist") / 100.0
+            stats["temp_s_res_focus"].append(0.32 * sr)
+            stats["temp_s_res_sust"].append(0.22 * sr)
+            stats["bonus_move_speed"] += 0.25 * it.prop("ActiveBonusMoveSpeed")
             stats["utility_penalty"] += 1.50
+        elif nm == "Ethereal Shift":
+            # 4s invulnerability stall (37s CD) + 5s post-exit buffs (+30% Spirit Resist, +3m/s, +20 SP)
+            stats["cheat_death_stall"] = max(stats["cheat_death_stall"], 0.055)
+            sr = it.prop("TechResist") / 100.0
+            stats["temp_s_res_focus"].append(0.28 * sr)
+            stats["temp_s_res_sust"].append(0.18 * sr)
+            stats["bonus_move_speed"] += 0.22 * it.prop("BonusMoveSpeed")
+            stats["spirit_power"] += 0.22 * it.prop("BonusSpirit")
+        elif nm == "Alchemical Fire":
+            # 5s / 30s CD AoE flask (~2.5s effective target dwell): ramping spirit DPS + Bullet Resist shred
+            dwell = 2.5
+            end_dps = min(it.prop("DPSMax"), it.prop("DPS") + it.prop("DPSIncrease") * dwell)
+            avg_dps = 0.5 * (it.prop("DPS") + end_dps)
+            end_sp = min(it.scale("DPSMax"), it.scale("DPS") + it.scale("DPSIncrease") * dwell)
+            avg_sp = 0.5 * (it.scale("DPS") + end_sp)
+            stats["aoe_proc_spirit_flat_12s"] += dwell * avg_dps
+            stats["aoe_proc_spirit_sp_coeff_12s"] += dwell * avg_sp
+            sh = abs(it.prop("BulletArmorReduction")) / 100.0
+            up_sh = min(0.35, dwell / 12.0)
+            stats["bullet_shred_sources"].append(up_sh * sh)
+            stats["team_single_b_shred_sources"].append(min(0.40, up_sh * 1.25) * sh)
+        elif nm == "Opening Rounds":
+            # +25% Weapon Damage vs targets above 50% HP (~0.48 sustained, +0.25 extra in 5s opener)
+            wd = it.prop("BaseAttackDamagePercentBonus") / 100.0
+            stats["weapon_dmg_pct"] += 0.48 * wd
+            stats["weapon_dmg_pct_5s_extra"] += 0.25 * wd
         elif nm == "Metal Skin":
             stats["temp_b_res_focus"].append(0.28)
             stats["temp_b_res_sust"].append(0.14)
