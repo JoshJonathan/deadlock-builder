@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import time
@@ -145,6 +146,7 @@ class ContinuousTimelineEvaluator:
         interp_cp_fn: Any = None,
         ab_at_souls_fn: Any = None,
         time_curve_path: Path = TIME_CURVE_PATH,
+        soul_bucket_g: int = 200,
     ) -> None:
         from solver import ability_levels_at_souls, all_component_classes, interpolate_checkpoint
 
@@ -158,6 +160,8 @@ class ContinuousTimelineEvaluator:
         self._interp_cp = interp_cp_fn or interpolate_checkpoint
         self._ab_at_souls = ab_at_souls_fn or ability_levels_at_souls
         self.level_curve = getattr(model, "level_curve", [])
+        self._lc_golds: list[float] = [float(r[0]) for r in self.level_curve]
+        self.soul_bucket_g: int = int(soul_bucket_g)
 
         # Precompute O(1) integer bitmasks for every shop item & its transitive ancestor/descendant masks
         self._id_to_bit: dict[int, int] = {}
@@ -287,19 +291,47 @@ class ContinuousTimelineEvaluator:
                 net_gpm = (gross_gpm * net_mult + clear_gpm) * rate_scale
                 self.cultist_rate_at_m.append(net_gpm)
 
-        # 100%-lossless owned_mask stat cache + 200g fractional-boon eval cache + ab cache
+        # 100%-lossless owned_mask stat cache + exact level_curve ab cache + configurable boon-bucket eval cache
         self._stat_cache: dict[int, tuple[dict[str, Any], set[str]]] = {}
         self._ab_cache: dict[int, tuple[int, int, int, int] | None] = {}
-        self._eval_cache: dict[tuple[int, int, int], float] = {}
+        self._eval_cache: dict[tuple[int, int, Any, tuple[int, int, int, int] | None], float] = {}
         self._plan_score_cache: dict[tuple[tuple[ShopVisit, ...], bool], float] = {}
         self.baseline_power = [1.0] * self.n_mins
         self.eval_calls = 0
         self.cache_hits = 0
         self.plan_cache_hits = 0
 
+    def set_ability_steps(self, ability_steps: list[tuple[str, int, int, int]] | None) -> None:
+        """Swap active Unlock+AP schedule while preserving warm (owned_mask, m_idx, s_key, ab) caches."""
+        self.ability_steps = ability_steps
+        self._ab_cache.clear()
+        self._plan_score_cache.clear()
+
+    def _ab_at_exact_souls(self, avail_souls: float) -> tuple[int, int, int, int] | None:
+        if not self.ability_steps:
+            return None
+        lc_g = self._lc_golds
+        if lc_g:
+            lvl_i = bisect.bisect_right(lc_g, avail_souls + 1e-6) - 1
+            if lvl_i < 0:
+                lvl_i = 0
+            ab = self._ab_cache.get(lvl_i)
+            if ab is None and lvl_i not in self._ab_cache:
+                ab = self._ab_at_souls(self.level_curve, self.ability_steps, avail_souls)
+                self._ab_cache[lvl_i] = ab
+            return ab
+        return self._ab_at_souls(self.level_curve, self.ability_steps, avail_souls)
+
     def _eval_mask_at_min(self, owned_ids: tuple[int, ...], owned_mask: int, m_idx: int, avail_souls: float) -> float:
-        s_bucket = int(round(avail_souls / 200.0)) * 200
-        key = (owned_mask, m_idx, s_bucket)
+        ab = self._ab_at_exact_souls(avail_souls)
+        sb_g = self.soul_bucket_g
+        if sb_g > 0:
+            s_key: Any = int(round(avail_souls / float(sb_g))) * sb_g
+            s_eval = float(s_key)
+        else:
+            s_key = round(avail_souls, 4)
+            s_eval = float(avail_souls)
+        key = (owned_mask, m_idx, s_key, ab)
         hit = self._eval_cache.get(key)
         if hit is not None:
             self.cache_hits += 1
@@ -316,15 +348,10 @@ class ContinuousTimelineEvaluator:
         else:
             st, nms = st_hit
 
-        ab = self._ab_cache.get(s_bucket)
-        if ab is None and s_bucket not in self._ab_cache:
-            ab = self._ab_at_souls(self.level_curve, self.ability_steps, float(s_bucket))
-            self._ab_cache[s_bucket] = ab
-
         cp_m = self.cp_at_m[m_idx]
         m = self.model.evaluate_build(
             st, nms, cp_m, self.archetype,
-            total_souls=float(s_bucket), ability_levels=ab, need_details=False,
+            total_souls=s_eval, ability_levels=ab, need_details=False,
         )
         sc = m.objective_score
         m_num_ev = m_idx + 1
@@ -1437,7 +1464,7 @@ def project_timeline_to_checkpoints(
     eval_res: TimelineEval,
     checkpoints: list[Checkpoint],
     shop_by_name: dict[str, ShopItem],
-    levels_by_cp: dict[str, tuple[int, int, int, int]],
+    levels_by_cp: dict[str, tuple[int, int, int, int]] | None = None,
 ) -> list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]]:
     """
     Project a continuous-time TimelineEval onto the 5 discrete Checkpoints for Section 5
@@ -1497,13 +1524,18 @@ def project_timeline_to_checkpoints(
         if cult_owned_by_min[m_hit]:
             cult_stage += 1
         st, _, _ = aggregate_build_stats(items_cp)
+        ab_cp = (
+            levels_by_cp.get(cp.name)
+            if levels_by_cp is not None
+            else evl._ab_at_souls(evl.level_curve, evl.ability_steps, float(cp.budget + cdiv_cp))
+        )
         m_cp = evl.model.evaluate_build(
             st,
             {x.name for x in items_cp},
             cp,
             evl.archetype,
             total_souls=float(cp.budget + cdiv_cp),
-            ability_levels=levels_by_cp.get(cp.name),
+            ability_levels=ab_cp,
         )
         projected.append((cp, items_cp, m_cp, closs_cp, cdiv_cp, cult_stage))
     return projected
@@ -1600,6 +1632,193 @@ def format_phase_visits(visits_slice: list[dict[str, Any]]) -> str:
     return " -> ".join(parts)
 
 
+_AB_NAMES = ("Bashdown", "Blasted", "Rising Ram", "Chain Gang")
+_AB_NAME_TO_IDX = {nm: i for i, nm in enumerate(_AB_NAMES)}
+_AB_TIER_STEP_AP = (0, 1, 2, 5)
+_UNLOCK_PERMS_3 = ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0))
+
+
+def _parse_unlock_and_ap_orders(
+    ab_steps: list[tuple[str, int, int, int]],
+) -> tuple[tuple[int, int, int], list[int]]:
+    unlocks = [_AB_NAME_TO_IDX[nm] for nm, t, _, _ in ab_steps if t == 0 and nm != "Chain Gang"]
+    ap_seq = [_AB_NAME_TO_IDX[nm] for nm, t, _, _ in ab_steps if t > 0]
+    if len(unlocks) != 3 or set(unlocks) != {0, 1, 2}:
+        unlocks = [0, 1, 2]
+    if len(ap_seq) != 12:
+        ap_seq = [1, 2, 1, 3, 0, 0, 0, 2, 2, 1, 3, 3]
+    return (unlocks[0], unlocks[1], unlocks[2]), ap_seq
+
+
+def compile_legal_ability_steps(
+    level_curve: list[tuple[int, int, int]],
+    unlock_order_3: tuple[int, int, int],
+    ap_seq_12: list[int],
+) -> list[tuple[str, int, int, int]]:
+    """Compile (basic_unlock_order_3, ap_priority_order_12) into a legal 16-click Patch 5044 sequence."""
+    full_unlocks = (unlock_order_3[0], unlock_order_3[1], unlock_order_3[2], 3)
+    unlocked = [False, False, False, False]
+    tier_of = [-1, -1, -1, -1]
+    u_ptr = 0
+    ap_ptr = 0
+    ap_spent = 0
+    prev_ap = -1
+    out: list[tuple[str, int, int, int]] = []
+
+    for idx_lc, (req_g, _, cum_ap) in enumerate(level_curve):
+        if idx_lc == 0 or cum_ap == prev_ap:
+            if u_ptr < 4:
+                u_ab = full_unlocks[u_ptr]
+                u_ptr += 1
+                unlocked[u_ab] = True
+                tier_of[u_ab] = 0
+                out.append((_AB_NAMES[u_ab], 0, 0, int(req_g)))
+        prev_ap = int(cum_ap)
+        while ap_ptr < len(ap_seq_12):
+            nxt_ab = ap_seq_12[ap_ptr]
+            if not unlocked[nxt_ab]:
+                break
+            nxt_t = tier_of[nxt_ab] + 1
+            cost = _AB_TIER_STEP_AP[nxt_t]
+            if ap_spent + cost > cum_ap:
+                break
+            ap_spent += cost
+            tier_of[nxt_ab] = nxt_t
+            out.append((_AB_NAMES[nxt_ab], nxt_t, cost, ap_spent))
+            ap_ptr += 1
+
+    assert len(out) == 16, f"Incomplete Patch 5044 ability schedule ({len(out)}/16)"
+    return out
+
+
+def optimize_ability_order_continuous(
+    eval_model: Any,
+    shop_by_id: dict[int, ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    visits: list[ShopVisit],
+    seed_ab_steps: list[tuple[str, int, int, int]],
+    extra_ab_seeds: list[list[tuple[str, int, int, int]]] | None = None,
+    config: TimelineConfig | None = None,
+    soul_bucket_g: int = 200,
+    all_comp_fn: Any = None,
+    interp_cp_fn: Any = None,
+    ab_at_souls_fn: Any = None,
+) -> tuple[list[tuple[str, int, int, int]], int, int]:
+    """Closed-loop 36-level Unlock+AP DAG coordinate ascent directly on Stage 2's 1..42m timeline.
+
+    Optimizes unlock permutations, AP relocations, and 2-opt AP swaps directly under closed-loop
+    beta_tempo / beta_down_lane feedback with warm (owned_mask, m_idx, s_key, ab) caching, then
+    guards acceptance against seed_ab_steps under score_plans_shared_baseline.
+    """
+    cfg = config or DEFAULT_V9_CONFIG
+    seed_list = [seed_ab_steps] + (extra_ab_seeds or [])
+    evl = ContinuousTimelineEvaluator(
+        eval_model, shop_by_id, checkpoints, archetype,
+        ability_steps=seed_ab_steps, config=cfg, soul_bucket_g=soul_bucket_g,
+        all_comp_fn=all_comp_fn, interp_cp_fn=interp_cp_fn, ab_at_souls_fn=ab_at_souls_fn,
+    )
+    cfg0 = dc_replace(cfg, beta_tempo=0.0)
+    max_m = [1e-6] * evl.n_mins
+    for ab_s in seed_list:
+        ev0 = ContinuousTimelineEvaluator(
+            eval_model, shop_by_id, checkpoints, archetype,
+            ability_steps=ab_s, config=cfg0, soul_bucket_g=soul_bucket_g,
+            all_comp_fn=all_comp_fn, interp_cp_fn=interp_cp_fn, ab_at_souls_fn=ab_at_souls_fn,
+        )
+        r0 = ev0.evaluate_plan(visits)
+        for i, sc in enumerate(r0.minute_scores):
+            if sc > max_m[i]:
+                max_m[i] = sc
+    evl.baseline_power = max_m
+    lc = evl.level_curve
+
+    u0, ap0 = _parse_unlock_and_ap_orders(seed_ab_steps)
+    all_seeds: list[tuple[tuple[int, int, int], list[int]]] = [(u0, ap0)]
+    for s_ab in (extra_ab_seeds or ()):
+        all_seeds.append(_parse_unlock_and_ap_orders(s_ab))
+    for dap in (
+        [1, 1, 2, 3, 0, 0, 0, 2, 2, 1, 3, 3],
+        [1, 2, 1, 3, 0, 0, 0, 2, 2, 3, 3, 1],
+        [1, 1, 3, 2, 0, 0, 0, 3, 3, 2, 2, 1],
+        [0, 0, 2, 3, 0, 1, 1, 2, 2, 1, 3, 3],
+    ):
+        all_seeds.append((u0, dap))
+
+    seen: dict[tuple[tuple[str, int, int, int], ...], float] = {}
+
+    def _score(steps: list[tuple[str, int, int, int]]) -> float:
+        k = tuple(steps)
+        hit = seen.get(k)
+        if hit is not None:
+            return hit
+        evl.set_ability_steps(steps)
+        sc = evl.evaluate_score_fast(visits)
+        seen[k] = sc
+        return sc
+
+    best_u, best_ap = all_seeds[0]
+    best_steps = compile_legal_ability_steps(lc, best_u, best_ap)
+    best_sc = _score(best_steps)
+    for u_s, ap_s in all_seeds[1:]:
+        st = compile_legal_ability_steps(lc, u_s, ap_s)
+        sc = _score(st)
+        if sc > best_sc + 1e-7:
+            best_sc, best_u, best_ap, best_steps = sc, u_s, list(ap_s), st
+
+    for _rnd in range(6):
+        cand_best: tuple[float, tuple[int, int, int], list[int], list[tuple[str, int, int, int]]] | None = None
+        for u_p in _UNLOCK_PERMS_3:
+            if u_p == best_u:
+                continue
+            st = compile_legal_ability_steps(lc, u_p, best_ap)
+            sc = _score(st)
+            if sc > best_sc + 1e-7 and (cand_best is None or sc > cand_best[0]):
+                cand_best = (sc, u_p, list(best_ap), st)
+
+        n_ap = len(best_ap)
+        for i in range(n_ap):
+            for j in range(n_ap):
+                if i == j or best_ap[i] == best_ap[j]:
+                    continue
+                t_ap = list(best_ap)
+                val = t_ap.pop(i)
+                t_ap.insert(j, val)
+                if t_ap == best_ap:
+                    continue
+                st = compile_legal_ability_steps(lc, best_u, t_ap)
+                sc = _score(st)
+                if sc > best_sc + 1e-7 and (cand_best is None or sc > cand_best[0]):
+                    cand_best = (sc, best_u, t_ap, st)
+
+        for i in range(n_ap - 1):
+            for j in range(i + 1, n_ap):
+                if best_ap[i] == best_ap[j]:
+                    continue
+                t_ap = list(best_ap)
+                t_ap[i], t_ap[j] = t_ap[j], t_ap[i]
+                st = compile_legal_ability_steps(lc, best_u, t_ap)
+                sc = _score(st)
+                if sc > best_sc + 1e-7 and (cand_best is None or sc > cand_best[0]):
+                    cand_best = (sc, best_u, t_ap, st)
+
+        if cand_best is not None:
+            best_sc, best_u, best_ap, best_steps = cand_best
+        else:
+            break
+
+    # Final apples-to-apples shared-baseline guard against seed_ab_steps
+    if best_steps != seed_ab_steps:
+        sh = score_plans_shared_baseline(
+            eval_model, shop_by_id, checkpoints, archetype,
+            [("seed", visits, seed_ab_steps), ("cand", visits, best_steps)],
+            config=cfg, soul_bucket_g=0,
+        )
+        if sh["cand"]["J_42m"] <= sh["seed"]["J_42m"] + 1e-6:
+            return seed_ab_steps, evl.eval_calls, evl.cache_hits
+    return best_steps, evl.eval_calls, evl.cache_hits
+
+
 def score_plans_shared_baseline(
     eval_model: Any,
     shop_by_id: dict[int, ShopItem],
@@ -1608,6 +1827,7 @@ def score_plans_shared_baseline(
     plan_specs: list[tuple[str, list[ShopVisit], list[tuple[str, int, int, int]] | None]],
     config: TimelineConfig | None = None,
     horizon_32m: int = 32,
+    soul_bucket_g: int = 0,
 ) -> dict[str, dict[str, Any]]:
     """Apples-to-apples continuous-time scoring on a single shared baseline_power denominator."""
     cfg_base = config or DEFAULT_V9_CONFIG
@@ -1617,7 +1837,8 @@ def score_plans_shared_baseline(
     for name, visits, ab_steps in plan_specs:
         cfg_i = dc_replace(cfg_base, beta_tempo=0.0)
         evl = ContinuousTimelineEvaluator(
-            eval_model, shop_by_id, checkpoints, archetype, ability_steps=ab_steps, config=cfg_i
+            eval_model, shop_by_id, checkpoints, archetype,
+            ability_steps=ab_steps, config=cfg_i, soul_bucket_g=soul_bucket_g,
         )
         cal_res = evl.evaluate_plan(visits)
         if max_m is None:

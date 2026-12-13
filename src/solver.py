@@ -1023,17 +1023,19 @@ def ability_levels_at_souls(
     has_unlocks = any(t == 0 for _, t, _, _ in ability_steps)
     lvls = [-1, -1, -1, -1] if has_unlocks else [0, 0, 0, 0]
     name_to_idx = {"Bashdown": 0, "Blasted": 1, "Rising Ram": 2, "Chain Gang": 3}
+    ap_blocked = False
     for nm, tier, _, trig in ability_steps:
+        idx = name_to_idx.get(nm)
+        if idx is None:
+            continue
         if tier == 0:
-            if float(trig) <= souls + 1e-6:
-                idx = name_to_idx.get(nm)
-                if idx is not None and lvls[idx] < 0:
-                    lvls[idx] = 0
+            if float(trig) <= souls + 1e-6 and lvls[idx] < 0:
+                lvls[idx] = 0
         else:
-            if trig <= ap_i:
-                idx = name_to_idx.get(nm)
-                if idx is not None and tier > lvls[idx]:
-                    lvls[idx] = tier
+            if not ap_blocked and trig <= ap_i and lvls[idx] == tier - 1:
+                lvls[idx] = tier
+            else:
+                ap_blocked = True
     return (lvls[0], lvls[1], lvls[2], lvls[3])
 
 
@@ -2701,16 +2703,21 @@ def run_stage2_timeline(
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
     list[Any],
     Any,
+    list[tuple[str, int, int, int]],
+    dict[str, tuple[int, int, int, int]],
+    dict[str, int],
     float,
     int,
     int,
 ]:
-    """Stage 2: Continuous-time (1..42m) multi-basin optimizer with lane-anchored baseline & cross-basin finalists."""
+    """Stage 2: Continuous-time (1..42m) multi-basin optimizer with coupled Unlock+AP DAG & guarded re-polish."""
+    from items_v4 import boons_and_ap_at_souls
     from timeline import (
         ContinuousTimelineEvaluator,
         DEFAULT_V9_CONFIG,
         build_cultist_seed,
         build_lane_anchor_plan,
+        optimize_ability_order_continuous,
         optimize_action_plan,
         plan_from_solver_path,
         project_timeline_to_checkpoints,
@@ -2734,14 +2741,17 @@ def run_stage2_timeline(
     vis_cult = build_cultist_seed(shop_by_name)
     seed_plans.append(("cultist_basin", vis_cult))
     cal_plans.append(vis_cult)
+    if lane_anchor and all(lane_anchor != pl for _, pl in seed_plans):
+        seed_plans.append(("lane_anchor", lane_anchor))
 
     evl = ContinuousTimelineEvaluator(
         eff_model, shop_by_id, checkpoints, arch, ability_steps=ab_steps, config=DEFAULT_V9_CONFIG,
+        soul_bucket_g=200,
         all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
     )
     evl.calibrate_baseline(cal_plans)
 
-    # Round-0 multi-basin screen on every distinct seed
+    # Round-0 multi-basin screen on every distinct seed (stage1_best, stage1_alt, cultist_basin, lane_anchor)
     r0_results: list[tuple[str, list[Any]]] = []
     seen_r0: set[tuple[Any, ...]] = set()
     for sn, pl in seed_plans:
@@ -2756,42 +2766,117 @@ def run_stage2_timeline(
             r0_results.append((sn, v_r0))
 
     # Tighten baseline_power monotonically with post-R0 plans to eliminate weak-seed baseline dips
-    evl.calibrate_baseline(cal_plans + [pl for _, pl in r0_results])
+    base_cal = cal_plans + [pl for _, pl in r0_results]
+    evl.calibrate_baseline(base_cal)
 
-    # Cross-basin finalist selection: keep #1 overall + best from opposite basin (stage1_* vs cultist_basin)
+    # Distinct-family finalist selection: keep top 2 distinct basin families (stage1 / cultist / lane_anchor)
+    def _basin_family(seed_name: str) -> str:
+        if seed_name.startswith("stage1"):
+            return "stage1"
+        if "cultist" in seed_name:
+            return "cultist"
+        return seed_name
+
     r0_scored = sorted(
         [(evl.evaluate_plan(pl).total_score, sn, pl) for sn, pl in r0_results],
         key=lambda x: x[0], reverse=True,
     )
-    selected_r0: list[tuple[str, list[Any]]] = [(r0_scored[0][1], r0_scored[0][2])]
-    if len(r0_scored) > 1:
-        top_is_cult = "cultist" in r0_scored[0][1]
-        opp = next((x for x in r0_scored[1:] if ("cultist" in x[1]) != top_is_cult), None)
-        pick2 = opp if opp is not None else r0_scored[1]
-        selected_r0.append((pick2[1], pick2[2]))
+    selected_r0: list[tuple[str, list[Any]]] = []
+    seen_fams: set[str] = set()
+    for _, sn, pl in r0_scored:
+        fam = _basin_family(sn)
+        if fam not in seen_fams:
+            seen_fams.add(fam)
+            selected_r0.append((sn, pl))
+        if len(selected_r0) >= 2:
+            break
 
+    # Coupled coordinate ascent: R0 -> continuous Unlock+AP -> R1-R2 (warm cache) -> Unlock+AP fixed-point check
     rem_rounds = max(1, max_rounds - 1)
-    finalists: list[tuple[str, list[Any], Any]] = []
+    finalists: list[tuple[str, list[Any], list[tuple[str, int, int, int]], bool]] = []
+    extra_eval_calls = 0
+    extra_cache_hits = 0
     for sn, pl in selected_r0:
-        vf, evf, _ = optimize_action_plan(
+        ab_r0, ab0_ev, ab0_hits = optimize_ability_order_continuous(
+            eff_model, shop_by_id, checkpoints, arch, pl, ab_steps,
+            config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+            all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+        )
+        extra_eval_calls += ab0_ev
+        extra_cache_hits += ab0_hits
+
+        evl.set_ability_steps(ab_r0)
+        evl.calibrate_baseline(base_cal)
+        vf, _, _ = optimize_action_plan(
             evl, [(sn, pl)], pool,
             component_chain_fn=component_chain, all_comp_fn=all_component_classes,
             max_rounds=rem_rounds, m3_inner_top_k=32, m4_top_k_r0=6, m4_top_k_later=5,
         )
-        finalists.append((sn, vf, evf))
+        ab_f, ab_ev, ab_hits = optimize_ability_order_continuous(
+            eff_model, shop_by_id, checkpoints, arch, vf, ab_r0,
+            extra_ab_seeds=[ab_steps], config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+            all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+        )
+        extra_eval_calls += ab_ev
+        extra_cache_hits += ab_hits
+        finalists.append((sn, vf, ab_f, ab_f == ab_r0))
 
     if len(finalists) > 1:
         fin_sh = score_plans_shared_baseline(
             eff_model, shop_by_id, checkpoints, arch,
-            [(sn, vf, ab_steps) for sn, vf, _ in finalists],
-            config=DEFAULT_V9_CONFIG,
+            [(sn, vf, ab_f) for sn, vf, ab_f, _ in finalists],
+            config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
         )
-        _, opt_vis, opt_eval = max(finalists, key=lambda x: fin_sh[x[0]]["J_42m"])
+        _, opt_vis, opt_ab, ab_fixed = max(finalists, key=lambda x: fin_sh[x[0]]["J_42m"])
     else:
-        _, opt_vis, opt_eval = finalists[0]
+        _, opt_vis, opt_ab, ab_fixed = finalists[0]
 
-    v9_path = project_timeline_to_checkpoints(evl, opt_eval, checkpoints, shop_by_name, levels_by_cp)
-    return v9_path, opt_vis, opt_eval, time.perf_counter() - t_s2, evl.eval_calls, evl.cache_hits
+    # Guarded warm-cache 1-round item re-polish only if ability order shifted again after R2
+    if not ab_fixed:
+        evl.set_ability_steps(opt_ab)
+        evl.calibrate_baseline(base_cal + [opt_vis])
+        vis_rp, _, _ = optimize_action_plan(
+            evl, [("coupled_repolish", opt_vis)], pool,
+            component_chain_fn=component_chain, all_comp_fn=all_component_classes,
+            max_rounds=1, m3_inner_top_k=32, m4_top_k_r0=6, m4_top_k_later=5,
+        )
+        if vis_rp != opt_vis:
+            ab_rp, ab2_ev, ab2_hits = optimize_ability_order_continuous(
+                eff_model, shop_by_id, checkpoints, arch, vis_rp, opt_ab,
+                extra_ab_seeds=[ab_steps], config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+                all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+            )
+            extra_eval_calls += ab2_ev
+            extra_cache_hits += ab2_hits
+
+            rp_sh = score_plans_shared_baseline(
+                eff_model, shop_by_id, checkpoints, arch,
+                [("pre_repol", opt_vis, opt_ab), ("post_repol", vis_rp, ab_rp)],
+                config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
+            )
+            if rp_sh["post_repol"]["J_42m"] > rp_sh["pre_repol"]["J_42m"] + 1e-6:
+                opt_vis, opt_ab = vis_rp, ab_rp
+
+    # Evaluate final coupled (opt_vis, opt_ab) cleanly on evl with synchronized ability_steps
+    evl.set_ability_steps(opt_ab)
+    evl.calibrate_baseline(base_cal + [opt_vis])
+    opt_eval = evl.evaluate_plan(opt_vis)
+
+    v9_path = project_timeline_to_checkpoints(evl, opt_eval, checkpoints, shop_by_name, levels_by_cp=None)
+    opt_levels_by_cp: dict[str, tuple[int, int, int, int]] = {}
+    opt_ap_by_cp: dict[str, int] = {}
+    lc = getattr(eff_model, "level_curve", [])
+    for cp_i, _, _, _, cdiv_i, _ in v9_path:
+        souls_i = float(cp_i.budget + cdiv_i)
+        _, ap_i = boons_and_ap_at_souls(lc, souls_i)
+        opt_ap_by_cp[cp_i.name] = min(32, max(1, int(ap_i)))
+        lv_i = ability_levels_at_souls(lc, opt_ab, souls_i)
+        opt_levels_by_cp[cp_i.name] = lv_i if lv_i is not None else (0, 0, 0, 0)
+
+    return (
+        v9_path, opt_vis, opt_eval, opt_ab, opt_levels_by_cp, opt_ap_by_cp,
+        time.perf_counter() - t_s2, evl.eval_calls + extra_eval_calls, evl.cache_hits + extra_cache_hits,
+    )
 
 
 def _solve_archetype_worker(args: tuple[str, str | None, bool, int, bool]) -> tuple[
@@ -2832,7 +2917,7 @@ def _solve_archetype_worker(args: tuple[str, str | None, bool, int, bool]) -> tu
     prof = dict(_PROF)
     prof["stage2_s"] = 0.0
     if use_stage2:
-        v9_path, opt_vis, opt_eval, s2_dt, s2_evals, s2_hits = run_stage2_timeline(
+        v9_path, opt_vis, opt_eval, ab_steps, levels_by_cp, ap_by_cp, s2_dt, s2_evals, s2_hits = run_stage2_timeline(
             eff_model, shop_by_id, shop_by_name, pool, checkpoints, arch,
             s1_best, s1_alt, ab_steps, levels_by_cp, max_rounds=3,
         )
