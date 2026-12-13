@@ -807,6 +807,9 @@ def optimize_action_plan(
     component_chain_fn: Any = None,
     all_comp_fn: Any = None,
     max_rounds: int = 3,
+    m3_inner_top_k: int = 32,
+    m4_top_k_r0: int = 10,
+    m4_top_k_later: int = 6,
 ) -> tuple[list[ShopVisit], TimelineEval, list[str]]:
     """Fast, lossless-prefix-resumed full-horizon iterative optimizer on ContinuousTimelineEvaluator."""
     from solver import all_component_classes, component_chain
@@ -1003,6 +1006,7 @@ def optimize_action_plan(
 
         for rnd in range(max_rounds):
             improved_rnd = False
+            cand_m3_best: dict[int, float] = {}
 
             # --- MOVE 0: Cancel any unnecessary explicit sells ---
             for _ in range(3):
@@ -1084,10 +1088,18 @@ def optimize_action_plan(
                 else:
                     break
 
-            # --- MOVE 3: Lifespan single-item swap + drop ---
-            for _ in range(4):
+            # --- MOVE 3: Lifespan single-item swap + drop (pass 0 exhaustive; inner passes top-K screened) ---
+            for m3_it in range(4):
                 best_s = None
                 owned_all = {bid for v in cur_vis for bid in v.buy_ids}
+                base_j = cur_ev.total_score
+                if m3_it == 0 or not cand_m3_best or m3_inner_top_k <= 0 or m3_inner_top_k >= len(pool):
+                    active_pool = pool
+                else:
+                    keep_ids = {
+                        cid for cid, _ in sorted(cand_m3_best.items(), key=lambda kv: kv[1], reverse=True)[:m3_inner_top_k]
+                    }
+                    active_pool = [it for it in pool if it.id in keep_ids or it.id not in cand_m3_best]
                 for vi, v in enumerate(cur_vis):
                     p_st = _prefix_for(vi)
                     later_cm = 0
@@ -1103,11 +1115,11 @@ def optimize_action_plan(
                         t_drop = _strip_rebuys_and_legalize(_replace_at_visit(cur_vis, vi, bi, None))
                         if t_drop:
                             sc_d = evaluator.evaluate_score_fast(t_drop, prefix_state=p_st)
-                            if sc_d > cur_ev.total_score + 1e-6 and (best_s is None or sc_d > best_s[0]):
+                            if sc_d > base_j + 1e-6 and (best_s is None or sc_d > best_s[0]):
                                 best_s = (sc_d, t_drop, f"r{rnd} Drop {old_it.name}")
 
                         # 3b. Swap item over entire lifespan
-                        for cand in pool:
+                        for cand in active_pool:
                             cid = cand.id
                             if cid in owned_all or abs(cand.tier - old_it.tier) > 1:
                                 continue
@@ -1117,7 +1129,10 @@ def optimize_action_plan(
                             if rep is None:
                                 continue
                             sc = evaluator.evaluate_score_fast(rep, prefix_state=p_st)
-                            if sc > cur_ev.total_score + 1e-6 and (best_s is None or sc > best_s[0]):
+                            delta = sc - base_j
+                            if delta > cand_m3_best.get(cid, -1e9):
+                                cand_m3_best[cid] = delta
+                            if sc > base_j + 1e-6 and (best_s is None or sc > best_s[0]):
                                 best_s = (sc, rep, f"r{rnd} Swap {old_it.name} -> {cand.name}")
                 if best_s is not None:
                     _commit(best_s[1], best_s[2])
@@ -1125,14 +1140,31 @@ def optimize_action_plan(
                 else:
                     break
 
-            # --- MOVE 4: Atomic Upgrade-Chain Swap (e.g., Monster Rounds -> Cultist Sacrifice) ---
+            # --- MOVE 4: Atomic Upgrade-Chain Swap (M3-screened top-K unowned chains; owned/Cultist/unscored unconditional) ---
+            top_k_ch = m4_top_k_r0 if rnd == 0 else m4_top_k_later
             for _ in range(2):
                 best_ch = None
                 owned_all = {bid for v in cur_vis for bid in v.buy_ids}
                 early_items = [(vi, bi) for vi, v in enumerate(cur_vis[:6]) for bi in v.buy_ids]
                 mid_late_items = [(vi, bi) for vi, v in enumerate(cur_vis) if vi >= 4 for bi in v.buy_ids]
 
-                for ch in upgrade_chains:
+                if top_k_ch > 0 and top_k_ch < len(upgrade_chains) and cand_m3_best:
+                    active_chains: list[tuple[ShopItem, ...]] = []
+                    unowned_scored: list[tuple[float, tuple[ShopItem, ...]]] = []
+                    for ch in upgrade_chains:
+                        c_low, c_hi = ch[0], ch[-1]
+                        if c_hi.id in owned_all:
+                            continue
+                        if c_low.id in owned_all or c_hi.id == evaluator.cultist_id or c_hi.id not in cand_m3_best:
+                            active_chains.append(ch)
+                        else:
+                            unowned_scored.append((cand_m3_best[c_hi.id], ch))
+                    unowned_scored.sort(key=lambda x: x[0], reverse=True)
+                    active_chains.extend(ch for _, ch in unowned_scored[:top_k_ch])
+                else:
+                    active_chains = upgrade_chains
+
+                for ch in active_chains:
                     c_low, c_hi = ch[0], ch[-1]
                     if c_hi.id in owned_all:
                         continue
@@ -1308,6 +1340,96 @@ def build_cultist_seed(shop_by_name: dict[str, ShopItem]) -> list[ShopVisit]:
     ]
     sells = {14: ["Melee Lifesteal"], 16: ["Bullet Resist Shredder"], 17: ["Battle Vest"]}
     return plan_from_buy_sequence(seq, shop_by_name, sell_schedule=sells)
+
+
+def build_lane_anchor_plan(
+    eval_model: Any,
+    pool: list[ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    ability_steps: list[tuple[str, int, int, int]] | None = None,
+    all_comp_fn: Any = None,
+    interp_cp_fn: Any = None,
+    ab_at_souls_fn: Any = None,
+) -> list[ShopVisit]:
+    """Fast (~0.3s) zero-float greedy spender used to anchor baseline_power in early/mid minutes."""
+    from solver import ability_levels_at_souls, all_component_classes, interpolate_checkpoint
+
+    _comps = all_comp_fn or all_component_classes
+    _interp = interp_cp_fn or interpolate_checkpoint
+    _ab_fn = ab_at_souls_fn or ability_levels_at_souls
+    level_curve = getattr(eval_model, "level_curve", [])
+
+    owned: list[ShopItem] = []
+    owned_ids: set[int] = set()
+    visits: list[ShopVisit] = []
+    spent = 0
+    milestones = (
+        800, 1600, 2400, 3200, 4000, 4800,
+        6400, 8000, 9600, 11200, 12800, 14400,
+        17600, 20800, 24000, 27200, 30400, 33600, 38400, 44800, 51200,
+    )
+    for ms in milestones:
+        max_slots = 8 if ms <= 14400 else (10 if ms <= 25600 else 12)
+        cp_m = _interp(checkpoints, ms, max_slots_override=max_slots)
+        ab_m = _ab_fn(level_curve, ability_steps, float(ms)) if ability_steps else None
+        if owned:
+            st0, _, _ = aggregate_build_stats(owned)
+            base_sc = eval_model.evaluate_build(
+                st0, {x.name for x in owned}, cp_m, archetype,
+                total_souls=float(ms), ability_levels=ab_m, need_details=False,
+            ).objective_score
+        else:
+            base_sc = 0.0
+        best_choice: tuple[float, ShopItem, list[ShopItem], int, list[int]] | None = None
+        for cand in pool:
+            if cand.id in owned_ids:
+                continue
+            if ms <= 4800 and cand.tier > 2:
+                continue
+            if ms <= 12800 and cand.tier > 3:
+                continue
+            if ms >= 20800 and cand.tier == 1:
+                continue
+            if ms >= 33600 and cand.tier <= 2:
+                continue
+            cs = _comps(cand)
+            if any(cand.class_name in _comps(x) for x in owned):
+                continue
+            comp_credit = sum(x.cost for x in owned if x.class_name in cs)
+            net_cost = cand.cost - comp_credit
+            if spent + net_cost > ms + (0 if ms <= 4800 else 800):
+                continue
+            trial = [x for x in owned if x.class_name not in cs] + [cand]
+            sells: list[int] = []
+            sell_loss = 0
+            if len(trial) > max_slots:
+                cands_s = sorted(owned, key=lambda x: (x.tier, x.cost, x.name))
+                d = cands_s[0]
+                if d.class_name in cs:
+                    continue
+                trial = [x for x in trial if x.id != d.id]
+                sells.append(d.id)
+                sell_loss = d.cost // 2
+            if sum(1 for x in trial if x.is_active) > 4:
+                continue
+            st1, _, _ = aggregate_build_stats(trial)
+            sc1 = eval_model.evaluate_build(
+                st1, {x.name for x in trial}, cp_m, archetype,
+                total_souls=float(ms), ability_levels=ab_m, need_details=False,
+            ).objective_score
+            gain = sc1 - base_sc
+            eff_cost = max(800, net_cost + sell_loss)
+            metric = gain / (eff_cost ** 0.80)
+            if best_choice is None or metric > best_choice[0]:
+                best_choice = (metric, cand, trial, net_cost + sell_loss, sells)
+        if best_choice is not None and best_choice[0] > 0.0:
+            _, cand, trial, delta_sp, sells = best_choice
+            owned = trial
+            owned_ids = {x.id for x in owned}
+            spent += delta_sp
+            visits.append(ShopVisit(buy_ids=(cand.id,), sell_ids=tuple(sells)))
+    return visits
 
 
 def project_timeline_to_checkpoints(
