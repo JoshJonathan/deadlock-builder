@@ -5,7 +5,12 @@ import concurrent.futures
 import itertools
 import json
 import random
+import sys
 import time
+
+if __name__ in ("__main__", "__mp_main__"):
+    sys.modules.setdefault("solver", sys.modules[__name__])
+from dataclasses import fields as dc_fields, replace as dc_replace
 from pathlib import Path
 from typing import Any
 
@@ -120,7 +125,7 @@ def load_calibrated_checkpoints(use_empirical_cal: bool = True, include_ultra: b
 
     cps = [
         Checkpoint(
-            "early_4.8k", 4800, 10, 9,
+            "early_4.8k", 4800, 10, 8,
             g("early_4.8k", "enemy_bullet_resist_mean", 0.025),
             g("early_4.8k", "enemy_spirit_resist_mean", 0.010),
             0.90, 0.45, 320.0,
@@ -130,7 +135,7 @@ def load_calibrated_checkpoints(use_empirical_cal: bool = True, include_ultra: b
             hps("early_4.8k", "enemy_tot_hps_p75", 12.5),
         ),
         Checkpoint(
-            "mid_14.4k", 14400, 19, 10,
+            "mid_14.4k", 14400, 19, 8,
             g("mid_14.4k", "enemy_bullet_resist_mean", 0.080),
             g("mid_14.4k", "enemy_spirit_resist_mean", 0.060),
             0.65, 0.45, 620.0,
@@ -856,13 +861,23 @@ DRAFT_BRANCH_SPECS: list[tuple[str, str, str]] = [
 INVESTMENT_MAJOR_BREAKPOINTS: tuple[int, ...] = (4800, 8000, 11200, 16000, 22400, 28800)
 
 
-class _LobbyScopedModel:
-    """Zero-physics-change adapter: keeps 2v2 laning (<=4.8k) balanced and applies 6v6 macro skew at >4.8k."""
+_BM_BLEND_FIELDS: tuple[str, ...] = tuple(f.name for f in dc_fields(BuildMetrics) if f.name != "details")
 
-    def __init__(self, base_model: BillyCombatModel, lobby_override: str, min_macro_budget: int = 4800) -> None:
+
+class _LobbyScopedModel:
+    """Keeps 2v2 laning (<=4.8k) balanced and smoothly ramps 6v6 macro lobby skew from 4.8k to 11.2k."""
+
+    def __init__(
+        self,
+        base_model: BillyCombatModel,
+        lobby_override: str,
+        min_macro_budget: int = 4800,
+        full_macro_budget: int = 11200,
+    ) -> None:
         self.base_model = base_model
         self.lobby_override = lobby_override
         self.min_macro_budget = min_macro_budget
+        self.full_macro_budget = max(min_macro_budget + 1, full_macro_budget)
         self.level_curve = base_model.level_curve
         self.archetypes = base_model.archetypes
 
@@ -876,20 +891,42 @@ class _LobbyScopedModel:
         lobby_override: str | None = None,
         hps_override: float | None = None,
         ability_levels: tuple[int, int, int, int] | None = None,
+        need_details: bool = True,
     ) -> BuildMetrics:
-        eff_lob = lobby_override
-        if eff_lob is None and cp.budget > self.min_macro_budget:
-            eff_lob = self.lobby_override
-        return self.base_model.evaluate_build(
-            stats,
-            item_names,
-            cp,
-            archetype,
-            total_souls=total_souls,
-            lobby_override=eff_lob,
-            hps_override=hps_override,
-            ability_levels=ability_levels,
+        if lobby_override is not None or cp.budget <= self.min_macro_budget:
+            return self.base_model.evaluate_build(
+                stats, item_names, cp, archetype,
+                total_souls=total_souls, lobby_override=lobby_override,
+                hps_override=hps_override, ability_levels=ability_levels,
+                need_details=need_details,
+            )
+        if cp.budget >= self.full_macro_budget:
+            return self.base_model.evaluate_build(
+                stats, item_names, cp, archetype,
+                total_souls=total_souls, lobby_override=self.lobby_override,
+                hps_override=hps_override, ability_levels=ability_levels,
+                need_details=need_details,
+            )
+        w = (cp.budget - self.min_macro_budget) / float(self.full_macro_budget - self.min_macro_budget)
+        w0 = 1.0 - w
+        m0 = self.base_model.evaluate_build(
+            stats, item_names, cp, archetype,
+            total_souls=total_souls, lobby_override=None,
+            hps_override=hps_override, ability_levels=ability_levels,
+            need_details=need_details,
         )
+        m1 = self.base_model.evaluate_build(
+            stats, item_names, cp, archetype,
+            total_souls=total_souls, lobby_override=self.lobby_override,
+            hps_override=hps_override, ability_levels=ability_levels,
+            need_details=need_details,
+        )
+        blended = {}
+        for fn in _BM_BLEND_FIELDS:
+            v0, v1 = getattr(m0, fn), getattr(m1, fn)
+            if isinstance(v0, (int, float)) and isinstance(v1, (int, float)):
+                blended[fn] = w0 * v0 + w * v1
+        return dc_replace(m1, **blended)
 
 
 PHASE_SOUL_GRIDS: dict[str, tuple[int, ...]] = {
@@ -986,17 +1023,19 @@ def ability_levels_at_souls(
     has_unlocks = any(t == 0 for _, t, _, _ in ability_steps)
     lvls = [-1, -1, -1, -1] if has_unlocks else [0, 0, 0, 0]
     name_to_idx = {"Bashdown": 0, "Blasted": 1, "Rising Ram": 2, "Chain Gang": 3}
+    ap_blocked = False
     for nm, tier, _, trig in ability_steps:
+        idx = name_to_idx.get(nm)
+        if idx is None:
+            continue
         if tier == 0:
-            if float(trig) <= souls + 1e-6:
-                idx = name_to_idx.get(nm)
-                if idx is not None and lvls[idx] < 0:
-                    lvls[idx] = 0
+            if float(trig) <= souls + 1e-6 and lvls[idx] < 0:
+                lvls[idx] = 0
         else:
-            if trig <= ap_i:
-                idx = name_to_idx.get(nm)
-                if idx is not None and tier > lvls[idx]:
-                    lvls[idx] = tier
+            if not ap_blocked and trig <= ap_i and lvls[idx] == tier - 1:
+                lvls[idx] = tier
+            else:
+                ap_blocked = True
     return (lvls[0], lvls[1], lvls[2], lvls[3])
 
 
@@ -1083,13 +1122,6 @@ def optimize_transition_buy_order(
             total_souls=avail_s, ability_levels=ab_at_s[s],
         )
         sc = m.objective_score
-        # BillyCombatModel applies the 4.8k-calibrated 100-DPS lane floor to any cp.budget <= 4800;
-        # rescale that floor proportionally at s < 4800 so 800g-3200g builds don't hit an artificial DPS^2.16 cliff.
-        if s < 4800 and m.skirmish_dps < 100.0:
-            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-            scaled_floor = 100.0 * (0.48 + 0.52 * (s / 4800.0))
-            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
         local_cache[ck] = sc
         return sc
 
@@ -2191,13 +2223,7 @@ def optimize_ability_order(
     def _eval_at_level(lvl_i: int, s: tuple[int, int, int, int]) -> float:
         st_vec, names, cp_i, avail_s, req_g = lvl_ctx[lvl_i]
         m = model.evaluate_build(st_vec, names, cp_i, archetype, total_souls=avail_s, ability_levels=s)
-        sc = m.objective_score
-        if req_g < 4800.0 and m.skirmish_dps < 100.0:
-            raw_floor_fac = (max(40.0, m.skirmish_dps) / 100.0) ** 1.8
-            scaled_floor = 100.0 * (0.48 + 0.52 * (req_g / 4800.0))
-            new_floor_fac = (max(40.0, m.skirmish_dps) / scaled_floor) ** 1.8 if m.skirmish_dps < scaled_floor else 1.0
-            sc = sc * (new_floor_fac / max(raw_floor_fac, 1e-6))
-        return sc
+        return m.objective_score
 
     # Forward exact DP across levels 0..n_lvl-1.
     # At each level i: apply mandatory unlock (if kind=="unlock"), then optionally spend any available
@@ -2385,7 +2411,475 @@ def solve_joint_trajectory(
     return best_path, alt_path, ab_steps2, levels_by_cp2, ap_by_cp2
 
 
-def _solve_archetype_worker(args: tuple[str, str | None, bool, int]) -> tuple[
+def slim_beam_search_trajectory(
+    model: HeroCombatModel,
+    pool: list[ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    beam_width: int = 4,
+    restarts: int = 14,
+    steps: int = 100,
+    early_restarts: int = 28,
+    early_steps: int = 130,
+    early_polish_seeds: int = 3,
+    use_lookahead: bool = True,
+    beam_per_layer: int = 10,
+    ability_levels_by_cp: dict[str, tuple[int, int, int, int]] | None = None,
+    ability_steps: list[tuple[str, int, int, int]] | None = None,
+    shared_cp_caches: dict[tuple[str, tuple[int, int, int, int] | None], dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] | None = None,
+) -> tuple[
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
+]:
+    """Phase 3A lean Stage 1 seeder: removes redundant 2x2 & discrete trajectory polish overwritten by Stage 2."""
+    cp_weight = TRAJECTORY_CP_WEIGHTS
+    if shared_cp_caches is not None:
+        cp_eval_caches = {
+            cp.name: shared_cp_caches.setdefault(
+                (cp.name, ability_levels_by_cp.get(cp.name) if ability_levels_by_cp else None), {}
+            )
+            for cp in checkpoints
+        }
+    else:
+        cp_eval_caches = {cp.name: {} for cp in checkpoints}
+    curve_eval_cache: dict[tuple[frozenset[int], int, int], float] = {}
+
+    early_prefix_pool: list[ShopItem] = []
+    if use_lookahead:
+        mid_late_end_cls: set[str] = set()
+        for target_idx in (1, 2, 3):
+            if target_idx >= len(checkpoints):
+                continue
+            tcp = checkpoints[target_idx]
+            t_cands = optimize_checkpoint(
+                model=model, pool=pool, cp=tcp, archetype=archetype,
+                prev_build=None, prior_cum_loss=0, prev_cultist_stage=0,
+                restarts=10, steps=90, rng_seed=9100 + target_idx * 37,
+                eval_cache=cp_eval_caches[tcp.name], polish_seeds=1,
+                ability_levels=(ability_levels_by_cp.get(tcp.name) if ability_levels_by_cp else None),
+                enable_2x2=False,
+            )
+            for items, _, _, _, _, _ in t_cands[:5]:
+                for it in items:
+                    mid_late_end_cls.add(it.class_name)
+                    mid_late_end_cls.update(all_component_classes(it))
+        early_prefix_pool = [it for it in pool if it.class_name in mid_late_end_cls]
+
+    def _compounded_traj_score(rel_curves: list[float]) -> float:
+        tot = 0.0
+        lead = 0.0
+        for idx_r, rc in enumerate(rel_curves):
+            mult = max(0.92, min(1.08, 1.0 + lead))
+            tot += cp_weight[checkpoints[idx_r].name] * rc * mult
+            lead = 0.50 * lead + 0.15 * (rc - 1.0)
+        return tot
+
+    beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = [(0.0, [], [])]
+    for cp_idx, cp in enumerate(checkpoints):
+        cp_eval_cache = cp_eval_caches[cp.name]
+        grid = PHASE_SOUL_GRIDS.get(cp.name) or (cp.budget,)
+        raw_expansions: list[tuple[list[float], list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], float, dict[int, float]]] = []
+        trans_cache: dict[tuple[frozenset[int], frozenset[int], int, int, int], dict[str, Any]] = {}
+        ab_lv = ability_levels_by_cp.get(cp.name) if ability_levels_by_cp else None
+
+        def _append_exp(
+            prev_rels: list[float],
+            base_path: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+            prev_it: list[ShopItem] | None,
+            p_loss: int,
+            p_div: int,
+            cand_items: list[ShopItem],
+            cand_m: BuildMetrics,
+            cand_closs: int,
+            cand_cdiv: int,
+            cand_cstage: int,
+        ) -> None:
+            tk = (
+                frozenset(x.id for x in (prev_it or ())),
+                frozenset(x.id for x in cand_items),
+                p_loss,
+                p_div,
+                cand_cdiv,
+            )
+            cres = trans_cache.get(tk)
+            if cres is None:
+                cres = optimize_transition_buy_order(
+                    model=model, prev_build=prev_it, next_build=cand_items,
+                    checkpoints=checkpoints, cp_idx=cp_idx, archetype=archetype,
+                    prev_loss=p_loss, prev_div=p_div, next_div=cand_cdiv,
+                    ability_steps=ability_steps, curve_cache=curve_eval_cache,
+                    beam_per_layer=beam_per_layer,
+                )
+                trans_cache[tk] = cres
+            tot_cost = sum(x.cost for x in cand_items)
+            unspent_div = min(cand_cdiv, max(0, (cp.budget + cand_cdiv) - (tot_cost + cand_closs)))
+            div_carry = 1.0 + 0.55 * (unspent_div / max(cp.budget, 1))
+            raw_expansions.append((
+                prev_rels,
+                base_path + [(cp, cand_items, cand_m, cand_closs, cand_cdiv, cand_cstage)],
+                div_carry,
+                cres["grid_scores"],
+            ))
+
+        for b_idx, (_, path, prev_rels) in enumerate(beams):
+            prev_items = path[-1][1] if path else None
+            prev_loss = path[-1][3] if path else 0
+            prev_div = path[-1][4] if path else 0
+            prev_cstage = path[-1][5] if path else 0
+            cands = optimize_checkpoint(
+                model=model, pool=pool, cp=cp, archetype=archetype,
+                prev_build=prev_items, prior_cum_loss=prev_loss, prev_cultist_stage=prev_cstage,
+                restarts=early_restarts if cp_idx == 0 else restarts,
+                steps=early_steps if cp_idx == 0 else steps,
+                rng_seed=500 + cp_idx * 43 + b_idx * 17,
+                eval_cache=cp_eval_cache,
+                polish_seeds=early_polish_seeds if cp_idx == 0 else 1,
+                ability_levels=ab_lv, enable_2x2=False,
+            )
+            take_w = 4 if use_lookahead else 3
+            chosen_keys: set[frozenset[int]] = set()
+            for items, m, cum_loss, cdiv, cstage, _ in cands[:take_w]:
+                k_it = frozenset(x.id for x in items)
+                if k_it not in chosen_keys:
+                    chosen_keys.add(k_it)
+                    _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+            if use_lookahead:
+                for items, m, cum_loss, cdiv, cstage, _ in cands[take_w:]:
+                    if cum_loss == prev_loss:
+                        k_it = frozenset(x.id for x in items)
+                        if k_it not in chosen_keys:
+                            chosen_keys.add(k_it)
+                            _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+
+            if use_lookahead and cp_idx == 0 and len(early_prefix_pool) >= 6:
+                p_cands = optimize_checkpoint(
+                    model=model, pool=early_prefix_pool, cp=cp, archetype=archetype,
+                    prev_build=None, prior_cum_loss=0, prev_cultist_stage=0,
+                    restarts=20, steps=120, rng_seed=7100 + b_idx * 17,
+                    eval_cache=cp_eval_cache, polish_seeds=2,
+                    ability_levels=ab_lv, enable_2x2=False,
+                )
+                for items, m, cum_loss, cdiv, cstage, _ in p_cands[:4]:
+                    k_it = frozenset(x.id for x in items)
+                    if k_it not in chosen_keys:
+                        chosen_keys.add(k_it)
+                        _append_exp(prev_rels, path, prev_items, prev_loss, prev_div, items, m, cum_loss, cdiv, cstage)
+
+        max_at_s = {s: max((gs.get(s, 1e-6) for _, _, _, gs in raw_expansions), default=1.0) for s in grid}
+        next_beams: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = []
+        for prev_rels, new_path, div_carry, gs in raw_expansions:
+            rel_curve = (sum(gs.get(s, 0.0) / max(max_at_s[s], 1e-6) for s in grid) / len(grid)) * div_carry
+            new_rels = prev_rels + [rel_curve]
+            next_beams.append((_compounded_traj_score(new_rels), new_path, new_rels))
+        next_beams.sort(key=lambda x: x[0], reverse=True)
+
+        keep_w = (max(beam_width, 6) if use_lookahead else beam_width) if cp_idx == 0 else beam_width
+        pruned: list[tuple[float, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[float]]] = []
+        if use_lookahead and cp_idx == 0:
+            prefix_id_set = {x.id for x in early_prefix_pool}
+            for cand in next_beams:
+                c_ids = {x.id for x in cand[1][-1][1]}
+                if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                    pruned.append(cand)
+                if len(pruned) >= keep_w // 2:
+                    break
+            for cand in next_beams:
+                c_ids = {x.id for x in cand[1][-1][1]}
+                if not c_ids.issubset(prefix_id_set):
+                    continue
+                if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                    pruned.append(cand)
+                if len(pruned) >= keep_w:
+                    break
+        elif use_lookahead and cp_idx in (1, 2):
+            for cand in next_beams:
+                c_ids = {x.id for x in cand[1][-1][1]}
+                if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                    pruned.append(cand)
+                if len(pruned) >= keep_w - 2:
+                    break
+            if next_beams:
+                min_loss = min(c[1][-1][3] for c in next_beams)
+                for cand in next_beams:
+                    if len(pruned) >= keep_w:
+                        break
+                    if cand[1][-1][3] > min_loss + 400:
+                        continue
+                    c_ids = {x.id for x in cand[1][-1][1]}
+                    if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                        pruned.append(cand)
+                        break
+                for cand in sorted(next_beams, key=lambda c: c[1][-1][2].objective_score, reverse=True):
+                    if len(pruned) >= keep_w:
+                        break
+                    c_ids = {x.id for x in cand[1][-1][1]}
+                    if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                        pruned.append(cand)
+                        break
+        for cand in next_beams:
+            if len(pruned) >= keep_w:
+                break
+            c_ids = {x.id for x in cand[1][-1][1]}
+            if all(len(c_ids ^ {x.id for x in kept[1][-1][1]}) >= 2 for kept in pruned):
+                pruned.append(cand)
+        pruned.sort(key=lambda x: x[0], reverse=True)
+        beams = pruned
+
+    best_path = beams[0][1]
+    alt_path = None
+    best_end = {x.id for x in best_path[-2][1]}
+    for _, p, _ in beams[1:]:
+        if len(best_end ^ {x.id for x in p[-2][1]}) >= 3:
+            alt_path = p
+            break
+    if alt_path is None and len(beams) > 1:
+        alt_path = beams[1][1]
+    return best_path, alt_path
+
+
+def solve_slim_stage1_trajectory(
+    model: Any,
+    shop_by_id: dict[int, ShopItem],
+    shop_by_name: dict[str, ShopItem],
+    pool: list[ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+) -> tuple[
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
+    list[tuple[str, int, int, int]],
+    dict[str, tuple[int, int, int, int]],
+    dict[str, int],
+]:
+    """Phase 3A fast 2-pass Stage 1 seeder (~15s/worker) with continuous-time ab1/ab2 tie-break."""
+    from timeline import DEFAULT_V9_CONFIG, plan_from_solver_path, score_plans_shared_baseline
+
+    shared_cp_caches: dict[tuple[str, tuple[int, int, int, int] | None], dict[tuple[frozenset[int], int], tuple[BuildMetrics, int]]] = {}
+    # Pass 1: ultra-lean warm-up (~2.5s) -> clean ability order ab1/lv1
+    p1_best, _ = slim_beam_search_trajectory(
+        model, pool, checkpoints, archetype,
+        beam_width=2, restarts=6, steps=60, early_restarts=10, early_steps=80, early_polish_seeds=1,
+        use_lookahead=False, beam_per_layer=8,
+        ability_levels_by_cp=None, ability_steps=None, shared_cp_caches=shared_cp_caches,
+    )
+    ab1, lv1, ap1 = optimize_ability_order(model, p1_best, archetype, checkpoints=checkpoints)
+
+    # Pass 2: ability-conditioned guided slim beam (~10s) -> s1_best, s1_alt, ab2
+    best_path, alt_path = slim_beam_search_trajectory(
+        model, pool, checkpoints, archetype,
+        beam_width=4, restarts=14, steps=100, early_restarts=28, early_steps=130, early_polish_seeds=3,
+        use_lookahead=True, beam_per_layer=10,
+        ability_levels_by_cp=lv1, ability_steps=ab1, shared_cp_caches=shared_cp_caches,
+    )
+    ab2, lv2, ap2 = optimize_ability_order(model, best_path, archetype, checkpoints=checkpoints, ability_steps_hint=ab1)
+
+    ab_steps, levels_by_cp, ap_by_cp = ab2, lv2, ap2
+    if ab2 != ab1:
+        c1_tmp = evaluate_path_continuous_curves(model, best_path, checkpoints, archetype, ability_steps=ab2)
+        vis_b_tmp = plan_from_solver_path(c1_tmp, shop_by_name, shop_by_id)
+        ab_sh = score_plans_shared_baseline(
+            model, shop_by_id, checkpoints, archetype,
+            [("ab1", vis_b_tmp, ab1), ("ab2", vis_b_tmp, ab2)],
+            config=DEFAULT_V9_CONFIG,
+        )
+        if ab_sh["ab1"]["J_42m"] > ab_sh["ab2"]["J_42m"] + 1e-6:
+            ab_steps, levels_by_cp, ap_by_cp = ab1, lv1, ap1
+    return best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp
+
+
+def run_stage2_timeline(
+    eff_model: Any,
+    shop_by_id: dict[int, ShopItem],
+    shop_by_name: dict[str, ShopItem],
+    pool: list[ShopItem],
+    checkpoints: list[Checkpoint],
+    arch: str,
+    s1_best: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    s1_alt: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
+    ab_steps: list[tuple[str, int, int, int]],
+    levels_by_cp: dict[str, tuple[int, int, int, int]],
+    max_rounds: int = 3,
+) -> tuple[
+    list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
+    list[Any],
+    Any,
+    list[tuple[str, int, int, int]],
+    dict[str, tuple[int, int, int, int]],
+    dict[str, int],
+    float,
+    int,
+    int,
+]:
+    """Stage 2: Continuous-time (1..42m) multi-basin optimizer with coupled Unlock+AP DAG & guarded re-polish."""
+    from items_v4 import boons_and_ap_at_souls
+    from timeline import (
+        ContinuousTimelineEvaluator,
+        DEFAULT_V9_CONFIG,
+        build_cultist_seed,
+        build_lane_anchor_plan,
+        optimize_ability_order_continuous,
+        optimize_action_plan,
+        plan_from_solver_path,
+        project_timeline_to_checkpoints,
+        score_plans_shared_baseline,
+    )
+    t_s2 = time.perf_counter()
+    c1 = evaluate_path_continuous_curves(eff_model, s1_best, checkpoints, arch, ability_steps=ab_steps)
+    vis_b = plan_from_solver_path(c1, shop_by_name, shop_by_id)
+    seed_plans: list[tuple[str, list[Any]]] = [("stage1_best", vis_b)]
+    lane_anchor = build_lane_anchor_plan(
+        eff_model, pool, checkpoints, arch, ability_steps=ab_steps,
+        all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+    )
+    cal_plans: list[list[Any]] = [vis_b, lane_anchor]
+    if s1_alt is not None:
+        c2 = evaluate_path_continuous_curves(eff_model, s1_alt, checkpoints, arch, ability_steps=ab_steps)
+        alt_vis = plan_from_solver_path(c2, shop_by_name, shop_by_id)
+        if alt_vis and alt_vis != vis_b:
+            seed_plans.append(("stage1_alt", alt_vis))
+            cal_plans.append(alt_vis)
+    vis_cult = build_cultist_seed(shop_by_name)
+    seed_plans.append(("cultist_basin", vis_cult))
+    cal_plans.append(vis_cult)
+    if lane_anchor and all(lane_anchor != pl for _, pl in seed_plans):
+        seed_plans.append(("lane_anchor", lane_anchor))
+
+    evl = ContinuousTimelineEvaluator(
+        eff_model, shop_by_id, checkpoints, arch, ability_steps=ab_steps, config=DEFAULT_V9_CONFIG,
+        soul_bucket_g=200,
+        all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+    )
+    evl.calibrate_baseline(cal_plans)
+
+    # Round-0 multi-basin screen on every distinct seed (stage1_best, stage1_alt, cultist_basin, lane_anchor)
+    r0_results: list[tuple[str, list[Any]]] = []
+    seen_r0: set[tuple[Any, ...]] = set()
+    for sn, pl in seed_plans:
+        v_r0, _, _ = optimize_action_plan(
+            evl, [(sn, pl)], pool,
+            component_chain_fn=component_chain, all_comp_fn=all_component_classes,
+            max_rounds=1, m3_inner_top_k=32, m4_top_k_r0=10, m4_top_k_later=5,
+        )
+        tk = tuple(v_r0)
+        if tk not in seen_r0:
+            seen_r0.add(tk)
+            r0_results.append((sn, v_r0))
+
+    # Tighten baseline_power monotonically with post-R0 plans to eliminate weak-seed baseline dips
+    base_cal = cal_plans + [pl for _, pl in r0_results]
+    evl.calibrate_baseline(base_cal)
+
+    # Distinct-family finalist selection: keep top 2 distinct basin families (stage1 / cultist / lane_anchor)
+    def _basin_family(seed_name: str) -> str:
+        if seed_name.startswith("stage1"):
+            return "stage1"
+        if "cultist" in seed_name:
+            return "cultist"
+        return seed_name
+
+    r0_scored = sorted(
+        [(evl.evaluate_plan(pl).total_score, sn, pl) for sn, pl in r0_results],
+        key=lambda x: x[0], reverse=True,
+    )
+    selected_r0: list[tuple[str, list[Any]]] = []
+    seen_fams: set[str] = set()
+    for _, sn, pl in r0_scored:
+        fam = _basin_family(sn)
+        if fam not in seen_fams:
+            seen_fams.add(fam)
+            selected_r0.append((sn, pl))
+        if len(selected_r0) >= 2:
+            break
+
+    # Coupled coordinate ascent: R0 -> continuous Unlock+AP -> R1-R2 (warm cache) -> Unlock+AP fixed-point check
+    rem_rounds = max(1, max_rounds - 1)
+    finalists: list[tuple[str, list[Any], list[tuple[str, int, int, int]], bool]] = []
+    extra_eval_calls = 0
+    extra_cache_hits = 0
+    for sn, pl in selected_r0:
+        ab_r0, ab0_ev, ab0_hits = optimize_ability_order_continuous(
+            eff_model, shop_by_id, checkpoints, arch, pl, ab_steps,
+            config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+            all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+        )
+        extra_eval_calls += ab0_ev
+        extra_cache_hits += ab0_hits
+
+        evl.set_ability_steps(ab_r0)
+        evl.calibrate_baseline(base_cal)
+        vf, _, _ = optimize_action_plan(
+            evl, [(sn, pl)], pool,
+            component_chain_fn=component_chain, all_comp_fn=all_component_classes,
+            max_rounds=rem_rounds, m3_inner_top_k=32, m4_top_k_r0=6, m4_top_k_later=5,
+        )
+        ab_f, ab_ev, ab_hits = optimize_ability_order_continuous(
+            eff_model, shop_by_id, checkpoints, arch, vf, ab_r0,
+            extra_ab_seeds=[ab_steps], config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+            all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+        )
+        extra_eval_calls += ab_ev
+        extra_cache_hits += ab_hits
+        finalists.append((sn, vf, ab_f, ab_f == ab_r0))
+
+    if len(finalists) > 1:
+        fin_sh = score_plans_shared_baseline(
+            eff_model, shop_by_id, checkpoints, arch,
+            [(sn, vf, ab_f) for sn, vf, ab_f, _ in finalists],
+            config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
+        )
+        _, opt_vis, opt_ab, ab_fixed = max(finalists, key=lambda x: fin_sh[x[0]]["J_42m"])
+    else:
+        _, opt_vis, opt_ab, ab_fixed = finalists[0]
+
+    # Guarded warm-cache 1-round item re-polish only if ability order shifted again after R2
+    if not ab_fixed:
+        evl.set_ability_steps(opt_ab)
+        evl.calibrate_baseline(base_cal + [opt_vis])
+        vis_rp, _, _ = optimize_action_plan(
+            evl, [("coupled_repolish", opt_vis)], pool,
+            component_chain_fn=component_chain, all_comp_fn=all_component_classes,
+            max_rounds=1, m3_inner_top_k=32, m4_top_k_r0=6, m4_top_k_later=5,
+        )
+        if vis_rp != opt_vis:
+            ab_rp, ab2_ev, ab2_hits = optimize_ability_order_continuous(
+                eff_model, shop_by_id, checkpoints, arch, vis_rp, opt_ab,
+                extra_ab_seeds=[ab_steps], config=DEFAULT_V9_CONFIG, soul_bucket_g=200,
+                all_comp_fn=all_component_classes, interp_cp_fn=interpolate_checkpoint, ab_at_souls_fn=ability_levels_at_souls,
+            )
+            extra_eval_calls += ab2_ev
+            extra_cache_hits += ab2_hits
+
+            rp_sh = score_plans_shared_baseline(
+                eff_model, shop_by_id, checkpoints, arch,
+                [("pre_repol", opt_vis, opt_ab), ("post_repol", vis_rp, ab_rp)],
+                config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
+            )
+            if rp_sh["post_repol"]["J_42m"] > rp_sh["pre_repol"]["J_42m"] + 1e-6:
+                opt_vis, opt_ab = vis_rp, ab_rp
+
+    # Evaluate final coupled (opt_vis, opt_ab) cleanly on evl with synchronized ability_steps
+    evl.set_ability_steps(opt_ab)
+    evl.calibrate_baseline(base_cal + [opt_vis])
+    opt_eval = evl.evaluate_plan(opt_vis)
+
+    v9_path = project_timeline_to_checkpoints(evl, opt_eval, checkpoints, shop_by_name, levels_by_cp=None)
+    opt_levels_by_cp: dict[str, tuple[int, int, int, int]] = {}
+    opt_ap_by_cp: dict[str, int] = {}
+    lc = getattr(eff_model, "level_curve", [])
+    for cp_i, _, _, _, cdiv_i, _ in v9_path:
+        souls_i = float(cp_i.budget + cdiv_i)
+        _, ap_i = boons_and_ap_at_souls(lc, souls_i)
+        opt_ap_by_cp[cp_i.name] = min(32, max(1, int(ap_i)))
+        lv_i = ability_levels_at_souls(lc, opt_ab, souls_i)
+        opt_levels_by_cp[cp_i.name] = lv_i if lv_i is not None else (0, 0, 0, 0)
+
+    return (
+        v9_path, opt_vis, opt_eval, opt_ab, opt_levels_by_cp, opt_ap_by_cp,
+        time.perf_counter() - t_s2, evl.eval_calls + extra_eval_calls, evl.cache_hits + extra_cache_hits,
+    )
+
+
+def _solve_archetype_worker(args: tuple[str, str | None, bool, int, bool]) -> tuple[
     str,
     str | None,
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
@@ -2393,23 +2887,49 @@ def _solve_archetype_worker(args: tuple[str, str | None, bool, int]) -> tuple[
     list[tuple[str, int, int, int]],
     dict[str, tuple[int, int, int, int]],
     dict[str, int],
+    list[Any] | None,
+    Any | None,
     dict[str, float | int],
     float,
 ]:
-    """Windows spawn-safe top-level worker for parallel joint ability+item beam search (core or draft-branch)."""
-    arch, lobby_override, use_empirical_cal, beam_width = args
+    """Windows spawn-safe top-level worker for parallel Two-Stage (Slim Stage 1 + Continuous Stage 2)."""
+    arch, lobby_override, use_empirical_cal, beam_width, use_stage2 = args
     t0 = time.perf_counter()
     for _k in _PROF:
         _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
-    shop_by_id, _, hero_json, kit_items = load_shop_and_hero(72)
+    shop_by_id, shop_by_name, hero_json, kit_items = load_shop_and_hero(72)
     checkpoints = load_calibrated_checkpoints(use_empirical_cal=use_empirical_cal, include_ultra=True)
     base_model = BillyCombatModel(hero_json, kit_items)
     eff_model: Any = _LobbyScopedModel(base_model, lobby_override) if lobby_override else base_model
     pool = build_candidate_pool(shop_by_id)
-    best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp = solve_joint_trajectory(
-        eff_model, pool, checkpoints, arch, beam_width=beam_width
+    if use_stage2:
+        s1_best, s1_alt, ab_steps, levels_by_cp, ap_by_cp = solve_slim_stage1_trajectory(
+            eff_model, shop_by_id, shop_by_name, pool, checkpoints, arch
+        )
+    else:
+        s1_best, s1_alt, ab_steps, levels_by_cp, ap_by_cp = solve_joint_trajectory(
+            eff_model, pool, checkpoints, arch, beam_width=beam_width
+        )
+    opt_vis = None
+    opt_eval = None
+    best_path = s1_best
+    alt_path = s1_alt
+    prof = dict(_PROF)
+    prof["stage2_s"] = 0.0
+    if use_stage2:
+        v9_path, opt_vis, opt_eval, ab_steps, levels_by_cp, ap_by_cp, s2_dt, s2_evals, s2_hits = run_stage2_timeline(
+            eff_model, shop_by_id, shop_by_name, pool, checkpoints, arch,
+            s1_best, s1_alt, ab_steps, levels_by_cp, max_rounds=3,
+        )
+        best_path = v9_path
+        alt_path = s1_best
+        prof["stage2_s"] = s2_dt
+        prof["evals"] = int(prof["evals"]) + s2_evals
+        prof["cache_hits"] = int(prof["cache_hits"]) + s2_hits
+    return (
+        arch, lobby_override, best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp,
+        opt_vis, opt_eval, prof, time.perf_counter() - t0,
     )
-    return arch, lobby_override, best_path, alt_path, ab_steps, levels_by_cp, ap_by_cp, dict(_PROF), time.perf_counter() - t0
 
 
 def _bp_tier(spend: int) -> int:
@@ -2658,6 +3178,346 @@ INGAME_BUILDS_PATH = DOSSIER_PATH.parent / "billy_ingame_builds.md"
 KNOWN_TRAP_ITEMS: set[str] = {"Warp Stone", "Metal Skin", "Return Fire", "Counterspell", "Fleetfoot", "Heroic Aura"}
 
 
+class _HighSustainScopedModel:
+    """Wrapper applying Section 5's high-sustain enemy HPS stress test on ContinuousTimelineEvaluator."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.level_curve = getattr(inner, "level_curve", [])
+
+    def evaluate_build(
+        self,
+        stats: dict[str, Any],
+        item_names: set[str],
+        cp: Checkpoint,
+        archetype: str,
+        total_souls: float | None = None,
+        lobby_override: str | None = None,
+        hps_override: float | None = None,
+        ability_levels: tuple[int, int, int, int] | None = None,
+        need_details: bool = True,
+    ) -> BuildMetrics:
+        eff_hps = max(cp.enemy_target_hps_p75 * 1.45, 55.0)
+        return self.inner.evaluate_build(
+            stats,
+            item_names,
+            cp,
+            archetype,
+            total_souls=total_souls,
+            lobby_override=lobby_override,
+            hps_override=eff_hps,
+            ability_levels=ability_levels,
+            need_details=need_details,
+        )
+
+
+def analyze_continuous_flex_swaps(
+    base_model: BillyCombatModel,
+    native_model: Any,
+    shop_by_name: dict[str, ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    tag: str,
+    base_visits: list[Any],
+    ab_steps: list[tuple[str, int, int, int]],
+    flex_requests: list[tuple[int, str]],
+) -> dict[tuple[int, str], dict[str, Any]]:
+    """Price Build Editor Optional Flex swaps directly on the 1..42m continuous timeline (0g exact).
+
+    Eliminates static-checkpoint phantom fillers, catches zero-slot upgrade 12-slot overflows,
+    enforces hard <= 4 active-slot legality at every minute, and measures unbiased post-swap delta.
+    """
+    from dataclasses import replace as dc_replace
+    from timeline import ContinuousTimelineEvaluator, DEFAULT_V9_CONFIG, ShopVisit
+
+    shop_by_id = {it.id: it for it in shop_by_name.values()}
+    trig_catalog = {nm: tk for nm, tk, _ in BINARY_UTILITY_CATALOG}
+
+    anc_ids = {
+        iid: {oid for oid, oit in shop_by_id.items() if oit.class_name in all_component_classes(it)}
+        for iid, it in shop_by_id.items()
+    }
+    desc_ids = {
+        iid: {oid for oid, oit in shop_by_id.items() if it.class_name in all_component_classes(oit)}
+        for iid, it in shop_by_id.items()
+    }
+
+    def _make_anchored_evl(ev_model: Any) -> tuple[ContinuousTimelineEvaluator, Any]:
+        cfg_cal = dc_replace(DEFAULT_V9_CONFIG, beta_tempo=0.0)
+        evl = ContinuousTimelineEvaluator(
+            ev_model,
+            shop_by_id,
+            checkpoints,
+            archetype,
+            ability_steps=ab_steps,
+            config=cfg_cal,
+            all_comp_fn=all_component_classes,
+            interp_cp_fn=interpolate_checkpoint,
+            ab_at_souls_fn=ability_levels_at_souls,
+            soul_bucket_g=0,
+        )
+        cal_res = evl.evaluate_plan(base_visits)
+        evl.baseline_power = [max(1e-6, sc) for sc in cal_res.minute_scores]
+        evl.cfg.beta_tempo = DEFAULT_V9_CONFIG.beta_tempo
+        evl._plan_score_cache.clear()
+        base_res = evl.evaluate_plan(base_visits)
+        return evl, base_res
+
+    evl_nat, ev_base_nat = _make_anchored_evl(native_model)
+    n_exec_base = len(ev_base_nat.visit_log)
+    if n_exec_base < len(base_visits):
+        base_visits = list(base_visits[:n_exec_base])
+        evl_nat, ev_base_nat = _make_anchored_evl(native_model)
+    base_loss = int(ev_base_nat.total_sell_loss)
+
+    trig_evls: dict[str, tuple[ContinuousTimelineEvaluator, Any]] = {}
+
+    def _get_trig_evl(trig_key: str) -> tuple[ContinuousTimelineEvaluator, Any]:
+        if trig_key not in trig_evls:
+            if trig_key == "spirit_heavy":
+                m_tr: Any = native_model if tag == "spirit_skew" else _LobbyScopedModel(base_model, "spirit_skew")
+            elif trig_key == "gun_heavy":
+                m_tr = native_model if tag == "gun_skew" else _LobbyScopedModel(base_model, "gun_skew")
+            else:
+                m_tr = _HighSustainScopedModel(native_model)
+            trig_evls[trig_key] = _make_anchored_evl(m_tr)
+        return trig_evls[trig_key]
+
+    core_meta: list[dict[str, Any]] = []
+    for vi, v in enumerate(ev_base_nat.visit_log):
+        for b_nm in v["buys"]:
+            b_it = shop_by_name[b_nm]
+            b_upgs = [x for x in v["upgrades"] if shop_by_name[x].class_name in all_component_classes(b_it)]
+            core_meta.append({
+                "vi": vi,
+                "name": b_nm,
+                "id": b_it.id,
+                "cost": b_it.cost,
+                "tier": b_it.tier,
+                "min": int(v["min"]),
+                "nw": int(v["nw"]),
+                "slots": int(v["slots"]),
+                "upgs": b_upgs,
+            })
+
+    last_slot_add: dict[str, Any] | None = None
+    prev_sl = 0
+    for cm in core_meta:
+        if cm["slots"] > prev_sl:
+            last_slot_add = cm
+        prev_sl = cm["slots"]
+    buy_min_by_nm = {cm["name"]: cm["min"] for cm in core_meta}
+
+    def _build_mutated(u_id: int, target_ids: tuple[int, ...], sell_on_swap: tuple[int, ...] = (), drop_ids: tuple[int, ...] = ()) -> list[Any]:
+        u_anc = anc_ids[u_id]
+        t_set = set(target_ids)
+        t_descs: set[int] = set()
+        for tid in t_set:
+            t_descs |= desc_ids[tid]
+        d_set = set(drop_ids)
+        for did in list(d_set):
+            d_set |= desc_ids[did]
+        placed = False
+        out_v: list[Any] = []
+        for v in base_visits:
+            sells = [s for s in v.sell_ids if s not in t_set and s not in d_set and s not in u_anc]
+            buys: list[int] = []
+            extra_sells: list[int] = []
+            for b in v.buy_ids:
+                if b in t_set:
+                    if not placed:
+                        buys.append(u_id)
+                        extra_sells.extend(sell_on_swap)
+                        placed = True
+                elif b in d_set or b in t_descs:
+                    continue
+                elif placed and (b == u_id or b in u_anc or bool(anc_ids[b] & u_anc)):
+                    continue
+                else:
+                    buys.append(b)
+            if buys:
+                out_v.append(ShopVisit(buy_ids=tuple(buys), sell_ids=tuple(sells + extra_sells)))
+        return out_v
+
+    def _inspect(ev_s: Any, u_name: str) -> tuple[bool, int | None, int, int, list[str]]:
+        owned: set[str] = set()
+        sold_ever: set[str] = set()
+        sell_loss = n_rebuys = max_act = max_sl = 0
+        u_min: int | None = None
+        u_upg: list[str] = []
+        u_comps_cls = all_component_classes(shop_by_name[u_name])
+        for v in ev_s.visit_log:
+            for s in v["sells"]:
+                owned.discard(s)
+                sold_ever.add(s)
+                sell_loss += shop_by_name[s].cost // 2
+            for u in v["upgrades"]:
+                owned.discard(u)
+            for b in v["buys"]:
+                if b in sold_ever:
+                    n_rebuys += 1
+                owned.add(b)
+                if b == u_name:
+                    u_min = int(v["min"])
+                    u_upg = [x for x in v["upgrades"] if shop_by_name[x].class_name in u_comps_cls]
+            max_act = max(max_act, sum(1 for nm in owned if shop_by_name[nm].is_active))
+            max_sl = max(max_sl, len(owned))
+        ok = (u_min is not None) and (n_rebuys == 0) and (max_act <= 4) and (max_sl <= 12)
+        return ok, u_min, max_act, sell_loss, u_upg
+
+    def _post_delta_pct(ev_b: Any, ev_s: Any, m0: int) -> float:
+        i0 = max(0, m0 - 1)
+        b_sum = sum(ev_b.minute_eff_terms[i0:])
+        s_sum = sum(ev_s.minute_eff_terms[i0:])
+        return ((s_sum - b_sum) / max(b_sum, 1e-9)) * 100.0
+
+    results: dict[tuple[int, str], dict[str, Any]] = {}
+    for phase_idx, u_name in flex_requests:
+        u_it = shop_by_name.get(u_name)
+        if u_it is None:
+            continue
+        u_id = u_it.id
+        u_anc = anc_ids[u_id]
+
+        if phase_idx == 1:
+            # Prefer Row 2 items (4.8k..14.4k); fallback slightly into early Row 3 only if none eligible
+            eligible = [cm for cm in core_meta if 4800 < cm["nw"] <= 14400]
+            if not eligible:
+                eligible = [cm for cm in core_meta if 4800 < cm["nw"] <= 18500]
+            arr_lo, arr_hi = 7, 21
+        elif phase_idx == 2:
+            # Prefer Row 3 items (14.4k..25.6k); for T4 Late Flex (e.g. Plated Armor), include up to 36k if needed
+            eligible = [cm for cm in core_meta if 14400 < cm["nw"] <= 25600]
+            if u_it.tier >= 4:
+                eligible = [cm for cm in core_meta if 14400 < cm["nw"] <= 36000 and cm["cost"] >= 3200]
+                arr_lo, arr_hi = 15, 34
+            else:
+                if not any(cm["cost"] >= 1600 for cm in eligible):
+                    eligible = [cm for cm in core_meta if 13000 <= cm["nw"] <= 29500]
+                arr_lo, arr_hi = 15, 29
+        else:
+            # Row 4 Endgame Flex: arrive by 39m so counters come online before match end
+            eligible = [cm for cm in core_meta if cm["nw"] > 25600 and cm["min"] <= 39]
+            if not eligible:
+                eligible = [cm for cm in core_meta if cm["nw"] > 24000]
+            arr_lo, arr_hi = 23, 39
+
+        cands: list[tuple[str, list[Any], int]] = []
+        for cm in eligible:
+            t_nm, t_id = cm["name"], cm["id"]
+            has_later_upg = any(
+                shop_by_name[t_nm].class_name in all_component_classes(shop_by_name[o["name"]])
+                for o in core_meta
+                if o["vi"] > cm["vi"]
+            )
+            if has_later_upg or t_id in u_anc:
+                continue
+            if u_it.tier >= 4 and cm["cost"] < 3200:
+                continue
+
+            short_step = [
+                up for up in cm["upgs"]
+                if buy_min_by_nm.get(up, -99) >= cm["min"] - 3 and shop_by_name[up].id not in u_anc
+            ]
+            if short_step:
+                drop_ids = tuple(shop_by_name[x].id for x in short_step)
+                lbl = f"{t_nm} (skip {'+'.join(short_step)})"
+                cands.append((lbl, _build_mutated(u_id, (t_id,), drop_ids=drop_ids), cm["min"]))
+            else:
+                cands.append((t_nm, _build_mutated(u_id, (t_id,)), cm["min"]))
+                old_upgs = [up for up in cm["upgs"] if shop_by_name[up].id not in u_anc]
+                if old_upgs and not ({x["id"] for x in core_meta if x["vi"] < cm["vi"]} & u_anc):
+                    for up in old_upgs:
+                        cands.append((
+                            f"{t_nm} (SELL {up})",
+                            _build_mutated(u_id, (t_id,), sell_on_swap=(shop_by_name[up].id,)),
+                            cm["min"],
+                        ))
+                    if last_slot_add is not None and last_slot_add["vi"] > cm["vi"]:
+                        sk_nm = last_slot_add["name"]
+                        sk_descs = [
+                            o["name"] for o in core_meta
+                            if shop_by_name[sk_nm].class_name in all_component_classes(shop_by_name[o["name"]])
+                        ]
+                        sk_lbl = f"{sk_nm}/{sk_descs[-1]}" if sk_descs else sk_nm
+                        cands.append((
+                            f"{t_nm} (skip {sk_lbl})",
+                            _build_mutated(u_id, (t_id,), drop_ids=(last_slot_add["id"],)),
+                            cm["min"],
+                        ))
+
+        if u_it.cost >= 3200:
+            elig_cheap = [
+                cm for cm in eligible
+                if cm["cost"] < u_it.cost and not cm["upgs"] and cm["id"] not in u_anc
+                and not any(
+                    shop_by_name[cm["name"]].class_name in all_component_classes(shop_by_name[o["name"]])
+                    for o in core_meta if o["vi"] > cm["vi"]
+                )
+            ]
+            for i_c in range(len(elig_cheap)):
+                for j_c in range(i_c + 1, len(elig_cheap)):
+                    c1, c2 = elig_cheap[i_c], elig_cheap[j_c]
+                    if c1["cost"] + c2["cost"] <= u_it.cost and abs(c1["min"] - c2["min"]) <= 5:
+                        lbl = f"{c1['name']} + {c2['name']}"
+                        cands.append((lbl, _build_mutated(u_id, (c1["id"], c2["id"])), min(c1["min"], c2["min"])))
+
+        seen_lbl: set[str] = set()
+        uniq_cands: list[tuple[str, list[Any], int]] = []
+        for lbl, mv, om in cands:
+            if lbl not in seen_lbl:
+                seen_lbl.add(lbl)
+                uniq_cands.append((lbl, mv, om))
+
+        trig_key = trig_catalog.get(u_name)
+        trig_pfx = {"spirit_heavy": "Spi", "gun_heavy": "Gun", "high_sustain": "Sus"}.get(trig_key or "")
+        evl_tr, ev_base_tr = _get_trig_evl(trig_key) if trig_key else (None, None)
+
+        best_rec: dict[str, Any] | None = None
+        for lbl, mut_visits, orig_min in uniq_cands:
+            ev_s = evl_nat.evaluate_plan(mut_visits)
+            ok, u_min, max_act, sloss, u_upg = _inspect(ev_s, u_name)
+            if not ok or u_min is None or not (arr_lo <= u_min <= arr_hi):
+                continue
+            if len(ev_s.visit_log) < len(mut_visits):
+                continue
+            m0 = min(u_min, orig_min)
+            nat_post = _post_delta_pct(ev_base_nat, ev_s, m0)
+            trig_post: float | None = None
+            if evl_tr is not None and ev_base_tr is not None:
+                ev_tr_s = evl_tr.evaluate_plan(mut_visits)
+                trig_post = _post_delta_pct(ev_base_tr, ev_tr_s, m0)
+
+            notes: list[str] = []
+            if u_upg:
+                notes.append(f"UPG {'+'.join(u_upg)}")
+            final_buys = {b for v in ev_s.visit_log for b in v["buys"]}
+            extra_dropped = [cm["name"] for cm in core_meta if cm["name"] not in final_buys and cm["name"] not in lbl]
+            if extra_dropped:
+                notes.append(f"skip {'+'.join(extra_dropped)}")
+            disp_lbl = f"{lbl} [{'; '.join(notes)}]" if notes else lbl
+
+            rank_val = trig_post if trig_post is not None else nat_post
+            cand_rec = {
+                "drop": disp_lbl,
+                "u_min": u_min,
+                "max_act": max_act,
+                "score_delta_pct": nat_post,
+                "trig_delta_pct": trig_post,
+                "trig_pfx": trig_pfx,
+                "extra_loss": sloss - base_loss,
+                "_rank": (rank_val, nat_post),
+            }
+            if best_rec is None or cand_rec["_rank"] > best_rec["_rank"]:
+                best_rec = cand_rec
+
+        if best_rec is not None:
+            best_rec.pop("_rank", None)
+            results[(phase_idx, u_name)] = best_rec
+
+    return results
+
+
 def export_ingame_builds(
     model: BillyCombatModel,
     shop_by_name: dict[str, ShopItem],
@@ -2672,12 +3532,14 @@ def export_ingame_builds(
         dict[str, int],
     ]],
     swap_tables: dict[tuple[str, int], list[dict[str, Any]]],
+    timeline_evals: dict[str, Any] | None = None,
+    timeline_visits: dict[str, list[Any]] | None = None,
 ) -> None:
     """Export separate, Build-Editor-legal Deadlock builds with strict zero-duplicate-item verification."""
     specs: list[tuple[str, str, str, Any, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[tuple[str, int, int, int]], str]] = [
         (
-            "Billy v8.4.1 - Balanced (Bashdown Tempo)",
-            "Default balanced/mixed enemy draft. 2v2 lane -> 6v6 tempo brawler spine.",
+            "Billy v9.0 - Balanced (Bashdown Tempo)",
+            "Default balanced/mixed enemy draft. Continuous-time 1..42m action-plan spine (8->12 legal slots, 0 rebuys).",
             "bashdown_tempo",
             model,
             best_paths["bashdown_tempo"],
@@ -2685,7 +3547,7 @@ def export_ingame_builds(
             "balanced",
         ),
         (
-            "Billy v8.4.1 - vs 4+ Spirit (Macro Pivot @ 4.8k)",
+            "Billy v9.0 - vs 4+ Spirit (Macro Pivot @ 4.8k)",
             "Enemy draft >=4 heavy spirit threats. Keeps 2v2 lane sound (0-4.8k), then pivots hard into Spirit defense @ 4.8k+.",
             "bashdown_tempo",
             _LobbyScopedModel(model, "spirit_skew"),
@@ -2694,7 +3556,7 @@ def export_ingame_builds(
             "spirit_skew",
         ),
         (
-            "Billy v8.4.1 - vs 4+ Gun/Melee (Macro Pivot @ 4.8k)",
+            "Billy v9.0 - vs 4+ Gun/Melee (Macro Pivot @ 4.8k)",
             "Enemy draft >=4 gun/melee carries. Keeps 2v2 lane sound (0-4.8k), then pivots into Bullet Armor + Shred @ 4.8k+.",
             "bashdown_tempo",
             _LobbyScopedModel(model, "gun_skew"),
@@ -2703,7 +3565,7 @@ def export_ingame_builds(
             "gun_skew",
         ),
         (
-            "Billy v8.4.1 - Chain Gang Initiator",
+            "Billy v9.0 - Chain Gang Initiator",
             "Primary engage comp when your backline has DPS and team needs 22m+ multi-hero Chain Gang lockdown.",
             "chain_gang_initiator",
             model,
@@ -2720,18 +3582,17 @@ def export_ingame_builds(
         ("4. Endgame & Ultra (25.6k -> 51.2k)", "Endgame Flex (Optional)"),
     ]
 
-    # Phase-appropriate optional utility candidates (priority order; filtered by swap matrix & zero-duplicate guard)
     opt_by_phase: dict[int, list[tuple[str, str]]] = {
         0: [
-            ("Melee Lifesteal", "Heavy poke/harass 2v2 lane -> early lane sustain (optional -> Lifestrike if low enemy anti-heal)."),
-            ("Enchanter's Emblem", "Vs double-spirit 2v2 lane -> rush over Battle Vest at 3.2k-4.8k."),
+            ("Melee Lifesteal", "Core lane prioritizes zero-loss shove over combat sustain -> grab early vs double-poke 2v2 lanes (optional -> Lifestrike if low enemy anti-heal)."),
+            ("Enchanter's Emblem", "Vs double-spirit 2v2 lane -> rush over Battle Vest at 4.8k-5.6k."),
             ("Battle Vest", "Vs double-gun/melee 2v2 lane -> rush for lane armor."),
             ("Extra Health", "Vs burst 2v2 lane -> cheap upfront HP buffer."),
         ],
         1: [
-            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv) -> swap per Section 5."),
+            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv)."),
             ("Slowing Hex", "Vs high-mobility dashers (Pocket/Yamato/Calico) -> trap inside Chain Gang."),
-            ("Debuff Reducer", "If behind with no safe T3 camps for Cultist Sacrifice, or vs heavy early CC/anti-heal."),
+            ("Debuff Reducer", "Vs heavy early CC/anti-heal (bridges into Spellbreaker/Unstoppable later)."),
             ("Lifestrike", "Only if enemy team skips anti-heal in scrappy 2v2/3v3 skirmishes."),
         ],
         2: [
@@ -2750,70 +3611,194 @@ def export_ingame_builds(
         ],
     }
 
+    shop_by_cls = {it.class_name: it for it in shop_by_name.values()}
+    t4_upgrades_by_comp: dict[str, list[str]] = {}
+    for it in shop_by_name.values():
+        if it.tier == 4:
+            for c_cls in all_component_classes(it):
+                c_it = shop_by_cls.get(c_cls)
+                if c_it is not None:
+                    t4_upgrades_by_comp.setdefault(c_it.name, []).append(it.name)
+
+    nat_lbl_by_tag = {
+        "balanced": "Neut",
+        "initiator": "Neut",
+        "spirit_skew": "SpiBase",
+        "gun_skew": "GunBase",
+    }
+
     out: list[str] = [
-        "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v8.4.1)",
+        "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v9.0 Continuous Timeline)",
         "",
-        "> **Zero-Duplicate Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
+        "> **Zero-Duplicate & `<=4` Active Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
         "Swap between Balanced / vs 4+ Spirit / vs 4+ Gun on the zipline at `0:00` (or at `4.8k` after laning). "
-        "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right, and every item appears **at most once** per build.",
+        "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right on exact checkpoint boundaries (`4.8k / 14.4k / 25.6k / 51.2k`), "
+        "and all Mid/Late/Endgame Flex swaps are priced directly on the `1..42m` continuous timeline (`0g` exact, post-swap `dJ`, zero phantom fillers).",
         "",
     ]
 
     for b_title, b_desc, arch, eval_m, path, ab_steps, tag in specs:
-        curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
         used_items: set[str] = set()
         core_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+        core_actives_list: list[str] = []
+        core_sells_count = 0
+        core_sell_loss = 0
 
-        # Build Core Rows 1..4 (merging ultra_51.2k into Row 4 with [51.2k] prefix)
-        for p_idx in range(len(path)):
-            row_idx = min(3, p_idx)
-            tag_51 = "[51.2k] " if p_idx == 4 else ""
-            for step in curves[p_idx]["buy_steps"]:
-                nm = step["item"]
-                if nm in used_items:
-                    continue
-                used_items.add(nm)
-                bits = [f"{tag_51}@{step['at_souls']/1000:.1f}k (+{step['jump']:,}g)"]
-                if step["is_intermediate"]:
-                    bits.append("stepping stone")
-                if step["upgraded_from"]:
-                    bits.append(f"UPG: {'+'.join(step['upgraded_from'])}")
-                if step["sold"]:
-                    bits.append(f"SELL: {'+'.join(step['sold'])}")
-                core_rows[row_idx].append((nm, " | ".join(bits)))
+        t_ev = (timeline_evals or {}).get(tag)
+        t_vis = (timeline_visits or {}).get(tag)
+        if t_ev is not None and getattr(t_ev, "visit_log", None):
+            owned_live: set[str] = set()
+            max_core_act = 0
+            last_v_idx = len(t_ev.visit_log)
+            for v_idx, v in enumerate(t_ev.visit_log, 1):
+                nw_v = int(v["nw"])
+                row_idx = 0 if nw_v <= 4800 else (1 if nw_v <= 14400 else (2 if nw_v <= 25600 else 3))
+                for s_nm in v["sells"]:
+                    owned_live.discard(s_nm)
+                    core_sells_count += 1
+                    core_sell_loss += shop_by_name[s_nm].cost // 2
+                for u_nm in v["upgrades"]:
+                    owned_live.discard(u_nm)
+                n_buys_v = len(v["buys"])
+                for b_i, nm in enumerate(v["buys"]):
+                    owned_live.add(nm)
+                    if nm in used_items:
+                        continue
+                    used_items.add(nm)
+                    it_obj = shop_by_name[nm]
+                    if it_obj.is_active and nm not in core_actives_list:
+                        core_actives_list.append(nm)
+                    bits = [f"V{v_idx:02d} @{v['min']}m / {nw_v/1000:.1f}k (sl={v['slots']})"]
+                    item_upgs = [x for x in v["upgrades"] if shop_by_name[x].class_name in all_component_classes(it_obj)]
+                    if n_buys_v == 1:
+                        bits.append(f"+{v['cash_jump']:,}g")
+                        if item_upgs:
+                            bits.append(f"UPG: {'+'.join(item_upgs)}")
+                        if v["sells"]:
+                            bits.append(f"SELL: {'+'.join(v['sells'])}")
+                    else:
+                        item_cost = it_obj.cost - sum(shop_by_name[x].cost for x in item_upgs)
+                        if b_i == 0:
+                            bundle_meta = f"bundle net +{v['cash_jump']:,}g"
+                            if v["sells"]:
+                                bundle_meta += f" | SELL: {'+'.join(v['sells'])}"
+                            bits.append(f"+{item_cost:,}g ({bundle_meta})")
+                        else:
+                            bits.append(f"+{item_cost:,}g (bundled w/ V{v_idx:02d})")
+                        if item_upgs:
+                            bits.append(f"UPG: {'+'.join(item_upgs)}")
+                    if not item_upgs and it_obj.tier == 2 and int(v["min"]) <= 9:
+                        t1_comps = [
+                            shop_by_cls[c_cls].name
+                            for c_cls in all_component_classes(it_obj)
+                            if c_cls in shop_by_cls and shop_by_cls[c_cls].tier == 1
+                        ]
+                        if t1_comps:
+                            bits.append(f"raw buy (grab {t1_comps[0]} on any lane-shop pass)")
+                    if v_idx == last_v_idx and int(v["slots"]) == 12 and int(v["min"]) >= 38 and it_obj.tier <= 2:
+                        bridges = sorted(t4_upgrades_by_comp.get(nm, []))
+                        if bridges:
+                            bits.append(f"slot-12 cap -> {'/'.join(bridges)} @45m+")
+                    core_rows[row_idx].append((nm, " | ".join(bits)))
+                max_core_act = max(max_core_act, sum(1 for x_nm in owned_live if shop_by_name[x_nm].is_active))
+            assert max_core_act <= 4, f"Core build {b_title} exceeded 4 actives ({max_core_act})!"
+        else:
+            curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
+            for p_idx in range(len(path)):
+                row_idx = min(3, p_idx)
+                tag_51 = "[51.2k] " if p_idx == 4 else ""
+                for step in curves[p_idx]["buy_steps"]:
+                    nm = step["item"]
+                    if nm in used_items:
+                        continue
+                    used_items.add(nm)
+                    if shop_by_name[nm].is_active and nm not in core_actives_list:
+                        core_actives_list.append(nm)
+                    bits = [f"{tag_51}@{step['at_souls']/1000:.1f}k (+{step['jump']:,}g)"]
+                    if step["is_intermediate"]:
+                        bits.append("stepping stone")
+                    if step["upgraded_from"]:
+                        bits.append(f"UPG: {'+'.join(step['upgraded_from'])}")
+                    if step["sold"]:
+                        bits.append(f"SELL: {'+'.join(step['sold'])}")
+                    core_rows[row_idx].append((nm, " | ".join(bits)))
 
-        # Populate phase-matched Optional Flex boxes (strictly disjoint from Core & earlier Optional rows)
-        opt_rows: list[list[tuple[str, str]]] = [[], [], [], []]
-        swap_lookup: dict[tuple[int, str], dict[str, Any]] = {}
-        for cp_i in (1, 2, 3):
-            rows_br = swap_tables.get((tag, cp_i)) or swap_tables.get((arch, cp_i), [])
-            for r in rows_br:
-                if r.get("status") != "ALREADY_IN_CORE":
-                    swap_lookup[(cp_i, r["item"])] = r
-
+        planned_opt: list[list[tuple[str, str]]] = [[], [], [], []]
+        cont_requests: list[tuple[int, str]] = []
         for r_idx in range(4):
             for nm, default_note in opt_by_phase[r_idx]:
                 if nm in used_items or nm in KNOWN_TRAP_ITEMS or nm not in shop_by_name:
                     continue
-                sw = swap_lookup.get((r_idx, nm))
-                if sw is not None:
-                    note = f"Swap `{sw['drop']}` ({sw['trig_str']}, Neut {sw['score_delta_pct']:+.1f}%, +{sw['extra_loss']}g loss). {default_note}"
-                else:
-                    note = default_note
-                opt_rows[r_idx].append((nm, note))
+                planned_opt[r_idx].append((nm, default_note))
                 used_items.add(nm)
+                if r_idx >= 1 and nm != "Lifestrike":
+                    cont_requests.append((r_idx, nm))
 
-        # Hard zero-duplicate assertion across the entire build
+        cont_swaps: dict[tuple[int, str], dict[str, Any]] = {}
+        if t_vis:
+            cont_swaps = analyze_continuous_flex_swaps(
+                base_model=model,
+                native_model=eval_m,
+                shop_by_name=shop_by_name,
+                checkpoints=checkpoints,
+                archetype=arch,
+                tag=tag,
+                base_visits=t_vis,
+                ab_steps=ab_steps,
+                flex_requests=cont_requests,
+            )
+
+        static_lookup: dict[tuple[int, str], dict[str, Any]] = {}
+        for cp_i in (1, 2, 3):
+            rows_br = swap_tables.get((tag, cp_i)) or swap_tables.get((arch, cp_i), [])
+            for r in rows_br:
+                if r.get("status") != "ALREADY_IN_CORE":
+                    static_lookup[(cp_i, r["item"])] = r
+
+        nat_lbl = nat_lbl_by_tag.get(tag, "Neut")
+        opt_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+        for r_idx in range(4):
+            for nm, default_note in planned_opt[r_idx]:
+                csw = cont_swaps.get((r_idx, nm))
+                if csw is not None:
+                    tr_pfx = csw.get("trig_pfx")
+                    tr_val = csw.get("trig_delta_pct")
+                    same_lobby = (tag == "spirit_skew" and tr_pfx == "Spi") or (tag == "gun_skew" and tr_pfx == "Gun")
+                    if tr_val is not None and tr_pfx and not same_lobby:
+                        tr_part = f"{tr_pfx}:{tr_val:+.1f}%, "
+                    elif tr_val is None:
+                        tr_part = "binary, "
+                    else:
+                        tr_part = ""
+                    eloss = int(csw["extra_loss"])
+                    loss_part = f"{eloss:+d}g loss" if eloss != 0 else "+0g loss"
+                    note = (
+                        f"Swap `{csw['drop']}` (@{csw['u_min']}m, act<={csw['max_act']}, "
+                        f"{tr_part}{nat_lbl} {csw['score_delta_pct']:+.1f}%, {loss_part}). {default_note}"
+                    )
+                else:
+                    sw = static_lookup.get((r_idx, nm))
+                    if sw is not None:
+                        note = f"Swap `{sw['drop']}` ({sw['trig_str']}, {nat_lbl} {sw['score_delta_pct']:+.1f}%, +{sw['extra_loss']}g loss). {default_note}"
+                    else:
+                        note = default_note
+                opt_rows[r_idx].append((nm, note))
+
         all_build_items = [nm for row in (core_rows + opt_rows) for nm, _ in row]
         assert len(all_build_items) == len(set(all_build_items)), f"Duplicate item in exported build {b_title}!"
 
-        out.append(f"---")
+        act_str = ", ".join(core_actives_list) if core_actives_list else "none"
+        free_act = 4 - len(core_actives_list)
+        out.append("---")
         out.append(f"## {b_title}")
         out.append(f"- **Build Description:** `{b_desc}`")
-        out.append(f"- **Total Unique Items:** `{len(all_build_items)}` (0 duplicates verified)")
+        out.append(
+            f"- **Total Unique Items:** `{len(all_build_items)}` (0 duplicates verified) | "
+            f"**Core Actives:** `{len(core_actives_list)}/4` ({act_str}; `{free_act}` free for Flex) | "
+            f"**Core Sells:** `{core_sells_count}` (`{core_sell_loss:,}g` loss)"
+        )
         out.append("")
         out.append("### Ability Upgrade Bar (Exact 16 Clicks, Left -> Right)")
-        # Detect if 200g AP is banked past 500g Unlock #2
         first_ap_idx = next((i for i, (_, t, _, _) in enumerate(ab_steps) if t > 0), 99)
         unlock2_idx = next((i for i, (_, t, _, trig) in enumerate(ab_steps) if t == 0 and trig == 500), -1)
         for k_i, (nm, t, _, trig) in enumerate(ab_steps, 1):
@@ -2839,12 +3824,13 @@ def export_ingame_builds(
     print(f"Saved zero-duplicate Deadlock Build Editor layouts to {INGAME_BUILDS_PATH} ({INGAME_BUILDS_PATH.stat().st_size:,} bytes)")
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Deadlock v7.2 Fast 6v6 Physics Build Solver")
+    parser = argparse.ArgumentParser(description="Deadlock v9.0 Continuous-Time 6v6 Physics Build Solver")
     parser.add_argument("--day0", action="store_true", help="Pure Patch-Day-0 mode (ignores match calibration JSON)")
     parser.add_argument("--serial", action="store_true", help="Disable multiprocessing (run archetypes serially)")
+    parser.add_argument("--stage1-only", action="store_true", help="Skip Stage 2 continuous-time action-plan optimizer")
     args = parser.parse_args()
 
-    timer = StageTimer("SOLVER v7.3 RUNTIME PROFILE")
+    timer = StageTimer("SOLVER v9.0 RUNTIME PROFILE")
     for _k in _PROF:
         _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
 
@@ -2854,19 +3840,19 @@ def main() -> None:
         model = BillyCombatModel(hero_json, kit_items)
         pool = build_candidate_pool(shop_by_id)
 
-    mode_tag = "v7.3 DAY-0 ANALYTICAL" if args.day0 else "v7.3 PRO-PARITY 6v6 + 10-SLOT WALKER + ZERO-LEAK ENGINE"
+    mode_tag = "v9.0 DAY-0 ANALYTICAL" if args.day0 else "v9.0 CONTINUOUS-TIME 6v6 + FLEX-SLOT + ZERO-LEAK ENGINE"
     d14, _ = cultist_budget_dividend("mid_14.4k", True, 0)
     d25, _ = cultist_budget_dividend("late_25.6k", True, 1)
     d38, _ = cultist_budget_dividend("end_38.4k", True, 2)
     print(f"Loaded {len(shop_by_id)} T1-T4 shop items ({mode_tag}); Modeled={len(EXPLICITLY_MODELED_PASSIVES)} | Pool={len(pool)} | Cultist Div=+{d14}/+{d25}/+{d38}.\n")
 
     lines: list[str] = [
-        f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v8.4 — {mode_tag})",
+        f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v9.0 -- {mode_tag})",
         "",
-        "## 1. v8.4.1 Physics & Continuous-Progression Architecture (True 6v6 + Component-Stepped Buy Curves)",
-        "- **True 6v6 Encounter Matrix & CC Physics:** Models `1v1 / 3v3 / 6v6` (5 allies / 6 enemies) with 6v6 CC-lock mitigated by Status Resistance, sub-linear LoS *Chain Gang* radius scaling, parsed `175s` ult cooldown, telegraphed-active baiting on `Colossus`/`Guardian Ward`, and realistic *Bashdown* charge ceilings.",
-        "- **Continuous Soul-Curve & Component-Stepping Optimization:** Evaluates every phase transition across exact intermediate soul grids (`800g..51.2k`) via precedence-DAG buy-order DP with automatic zero-sell-loss intermediate component stepping (`*`) and universal sawtooth cash-float accounting, eliminating 5-checkpoint teleportation blind spots.",
-        "- **Leak-Free Train-Only Calibration & 51.2k Horizon:** Calibrated strictly on Train (`v7_train_calibration.json`), with exact `heroes.json` `level_info` Boons/AP and empirical match-reach phase weights.",
+        "## 1. v9.0 Two-Stage Continuous-Time Architecture (1..42m Action-Plan Engine + True 6v6 Physics)",
+        "- **Stage 1 (Global Multi-Phase Seeding):** 5-checkpoint (`8/8/10/12/12` legal slots) joint ability+item beam search across 3 core archetypes and 2 draft branches, producing diverse basin seeds alongside a `Monster Rounds -> Cultist Sacrifice` econ seed.",
+        "- **Stage 2 (Continuous-Time Action-Plan Optimizer, `src/timeline.py`):** Simulates exact minute-by-minute matches (`1..42m`) with empirical SPM (`v9_train_time_curve.json`), real `8 -> 9 -> 10 -> 11 -> 12` flex-slot unlock schedule, non-double-counted shop-trip detour time (`farm_loss` + `presence_loss`), PvE wave-clear & trooper-trading coupling, first-principles `Cultist Sacrifice` economics (rising T3 bounty + clear time saved - unsecured-soul death risk), and zero-rebuy legality.",
+        "- **Leak-Free Train-Only Physics:** Calibrated strictly on Train (`v7_train_calibration.json` + `v9_train_time_curve.json`) with exact `heroes.json` `level_info` Boons/AP and match-stakes x `P(reach)` weighting.",
         "",
         "## 2. Phantom+ Meta Benchmarks Scored on Identical Physics",
     ]
@@ -2912,13 +3898,24 @@ def main() -> None:
             print(out)
             lines.append(f"- **{bname} (`bashdown_tempo`):** {format_build_line(b_items, m, 0, cdiv)}")
 
+    from timeline import (
+        ContinuousTimelineEvaluator,
+        DEFAULT_V9_CONFIG,
+        format_phase_visits,
+        format_timeline_lines,
+        plan_from_solver_path,
+        score_plans_shared_baseline,
+        slice_visit_log_by_checkpoints,
+    )
     meta_curves: dict[str, list[dict[str, Any]]] = {}
+    meta_visits: dict[str, list[Any]] = {}
     lines.append("\n### Continuous Progression Curves (`0 -> 38.4k`, Component-Stepped Buy Order, Optimal AP)")
     for bname, mpath in meta_paths.items():
         mcurves = evaluate_path_continuous_curves(
             model, mpath, checkpoints[:4], "bashdown_tempo", ability_steps=meta_ab_steps[bname]
         )
         meta_curves[bname] = mcurves
+        meta_visits[bname] = plan_from_solver_path(mcurves, shop_by_name, shop_by_id)
         w_sum = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
         w_curve = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum
         phase_str = " | ".join(
@@ -2946,97 +3943,182 @@ def main() -> None:
         dict[str, tuple[int, int, int, int]],
         dict[str, int],
     ]] = {}
+    best_timeline_visits: dict[str, list[Any]] = {}
+    best_timeline_evals: dict[str, Any] = {}
+    branch_timeline_visits: dict[tuple[str, str], list[Any]] = {}
+    branch_timeline_evals: dict[tuple[str, str], Any] = {}
     tot_evals = tot_hits = 0
-    tot_rst_s = tot_pol_s = tot_cur_s = 0.0
+    tot_rst_s = tot_pol_s = tot_cur_s = tot_s2_s = 0.0
+    use_stage2 = not args.stage1_only
 
     _t_beam_wall = time.perf_counter()
     if args.serial:
         for arch in model.archetypes:
-            for _k in _PROF:
-                _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
-            with timer.stage(f"2. Joint ability+item beam search: {arch}"):
-                bp, ap, abs_s, abl_cp, abap_cp = solve_joint_trajectory(model, pool, checkpoints, arch, beam_width=5)
+            _, _, bp, ap, abs_s, abl_cp, abap_cp, o_vis, o_ev, w_prof, w_dt = _solve_archetype_worker(
+                (arch, None, not args.day0, 5, use_stage2)
+            )
             best_paths[arch], alt_paths[arch] = bp, ap
             best_ab_steps[arch], best_ab_levels[arch], best_ab_aps[arch] = abs_s, abl_cp, abap_cp
-            tot_evals += int(_PROF["evals"])
-            tot_hits += int(_PROF["cache_hits"])
-            tot_rst_s += float(_PROF["restarts_s"])
-            tot_pol_s += float(_PROF["polish_s"])
-            tot_cur_s += float(_PROF["curve_s"])
-        for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS:
-            for _k in _PROF:
-                _PROF[_k] = 0 if isinstance(_PROF[_k], int) else 0.0
-            scoped: Any = _LobbyScopedModel(model, br_lob)
-            with timer.stage(f"2b. Draft branch search: {br_arch}@{br_lob}"):
-                bp, _, abs_s, abl_cp, abap_cp = solve_joint_trajectory(scoped, pool, checkpoints, br_arch, beam_width=5)
-            branch_results[(br_arch, br_lob)] = (bp, abs_s, abl_cp, abap_cp)
-            tot_evals += int(_PROF["evals"])
-            tot_hits += int(_PROF["cache_hits"])
-            tot_rst_s += float(_PROF["restarts_s"])
-            tot_pol_s += float(_PROF["polish_s"])
-            tot_cur_s += float(_PROF["curve_s"])
-    else:
-        worker_args: list[tuple[str, str | None, bool, int]] = [
-            (arch, None, not args.day0, 5) for arch in model.archetypes
-        ] + [
-            (br_arch, br_lob, not args.day0, 5) for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS
-        ]
-        with concurrent.futures.ProcessPoolExecutor(max_workers=len(worker_args)) as ex:
-            results = list(ex.map(_solve_archetype_worker, worker_args))
-        timer.add_time("2. Parallel joint ability+item beam search (5 workers wall)", time.perf_counter() - _t_beam_wall)
-        for arch, lob_ov, bp, ap, abs_s, abl_cp, abap_cp, w_prof, w_dt in results:
-            if lob_ov is None:
-                best_paths[arch], alt_paths[arch] = bp, ap
-                best_ab_steps[arch], best_ab_levels[arch], best_ab_aps[arch] = abs_s, abl_cp, abap_cp
-                timer.add_time(f"  [worker CPU] {arch}", w_dt)
-            else:
-                branch_results[(arch, lob_ov)] = (bp, abs_s, abl_cp, abap_cp)
-                timer.add_time(f"  [worker CPU] {arch}@{lob_ov}", w_dt)
+            if o_vis is not None and o_ev is not None:
+                best_timeline_visits[arch] = o_vis
+                best_timeline_evals[arch] = o_ev
+            timer.add_time(f"2. Two-stage solve: {arch}", w_dt)
             tot_evals += int(w_prof["evals"])
             tot_hits += int(w_prof["cache_hits"])
             tot_rst_s += float(w_prof["restarts_s"])
             tot_pol_s += float(w_prof["polish_s"])
             tot_cur_s += float(w_prof.get("curve_s", 0.0))
+            tot_s2_s += float(w_prof.get("stage2_s", 0.0))
+        for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS:
+            _, _, bp, _, abs_s, abl_cp, abap_cp, o_vis, o_ev, w_prof, w_dt = _solve_archetype_worker(
+                (br_arch, br_lob, not args.day0, 5, use_stage2)
+            )
+            branch_results[(br_arch, br_lob)] = (bp, abs_s, abl_cp, abap_cp)
+            if o_vis is not None and o_ev is not None:
+                branch_timeline_visits[(br_arch, br_lob)] = o_vis
+                branch_timeline_evals[(br_arch, br_lob)] = o_ev
+            timer.add_time(f"2b. Draft branch solve: {br_arch}@{br_lob}", w_dt)
+            tot_evals += int(w_prof["evals"])
+            tot_hits += int(w_prof["cache_hits"])
+            tot_rst_s += float(w_prof["restarts_s"])
+            tot_pol_s += float(w_prof["polish_s"])
+            tot_cur_s += float(w_prof.get("curve_s", 0.0))
+            tot_s2_s += float(w_prof.get("stage2_s", 0.0))
+    else:
+        worker_args: list[tuple[str, str | None, bool, int, bool]] = [
+            (arch, None, not args.day0, 5, use_stage2) for arch in model.archetypes
+        ] + [
+            (br_arch, br_lob, not args.day0, 5, use_stage2) for br_arch, br_lob, _ in DRAFT_BRANCH_SPECS
+        ]
+        with concurrent.futures.ProcessPoolExecutor(max_workers=len(worker_args)) as ex:
+            results = list(ex.map(_solve_archetype_worker, worker_args))
+        timer.add_time("2. Parallel two-stage solve (Stage 1 Beam + Stage 2 Timeline, 5 workers wall)", time.perf_counter() - _t_beam_wall)
+        for arch, lob_ov, bp, ap, abs_s, abl_cp, abap_cp, o_vis, o_ev, w_prof, w_dt in results:
+            if lob_ov is None:
+                best_paths[arch], alt_paths[arch] = bp, ap
+                best_ab_steps[arch], best_ab_levels[arch], best_ab_aps[arch] = abs_s, abl_cp, abap_cp
+                if o_vis is not None and o_ev is not None:
+                    best_timeline_visits[arch] = o_vis
+                    best_timeline_evals[arch] = o_ev
+                timer.add_time(f"  [worker CPU] {arch} (s2={w_prof.get('stage2_s', 0.0):.1f}s)", w_dt)
+            else:
+                branch_results[(arch, lob_ov)] = (bp, abs_s, abl_cp, abap_cp)
+                if o_vis is not None and o_ev is not None:
+                    branch_timeline_visits[(arch, lob_ov)] = o_vis
+                    branch_timeline_evals[(arch, lob_ov)] = o_ev
+                timer.add_time(f"  [worker CPU] {arch}@{lob_ov} (s2={w_prof.get('stage2_s', 0.0):.1f}s)", w_dt)
+            tot_evals += int(w_prof["evals"])
+            tot_hits += int(w_prof["cache_hits"])
+            tot_rst_s += float(w_prof["restarts_s"])
+            tot_pol_s += float(w_prof["polish_s"])
+            tot_cur_s += float(w_prof.get("curve_s", 0.0))
+            tot_s2_s += float(w_prof.get("stage2_s", 0.0))
 
-    best_curves: dict[str, list[dict[str, Any]]] = {}
     for arch in model.archetypes:
         ab_str = format_ability_order(best_ab_steps[arch])
         best_path = best_paths[arch]
         alt_path = alt_paths[arch]
-        arch_curves = evaluate_path_continuous_curves(model, best_path, checkpoints, arch, ability_steps=best_ab_steps[arch])
-        best_curves[arch] = arch_curves
-        w_sum4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
-        w_curve4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * arch_curves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
-        pro_cmp_str = ""
-        if arch == "bashdown_tempo":
-            cmp_parts = []
-            for bname, mcurves in meta_curves.items():
-                mw = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
-                delta_pct = ((w_curve4 - mw) / max(mw, 1e-6)) * 100.0
-                cmp_parts.append(f"{delta_pct:+.1f}% vs {bname}")
-            pro_cmp_str = " (" + ", ".join(cmp_parts) + ")"
+        t_ev_a = best_timeline_evals.get(arch)
+        t_vis_a = best_timeline_visits.get(arch)
 
-        print(f"\n>>> ARCHETYPE: {arch.upper()} (CONTINUOUS-CURVE JOINT ABILITY + ITEM BEAM SEARCH) <<<")
+        print(f"\n>>> ARCHETYPE: {arch.upper()} (v9.0 CONTINUOUS-TIME ACTION-PLAN SOLVER) <<<")
         print(f"  Optimal Ability Order (Exact 36-Level Unlock+AP DAG): {ab_str}")
-        print(f"  Continuous 0-38.4k Weighted Curve: {w_curve4:.4f}{pro_cmp_str}")
         lines.append(f"\n### Archetype: `{arch}`")
         lines.append(f"- **Optimal Ability Order (Exact 36-Level Unlock+AP DAG):** {ab_str}")
-        lines.append(f"- **Continuous 0-38.4k Weighted Curve (`*` = zero-loss intermediate component step):** `{w_curve4:.4f}`{pro_cmp_str}")
-        for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
-            sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
-            crv = arch_curves[idx]
-            buy_str = format_buy_steps(crv["buy_steps"])
-            print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
-            print("   ", format_build_line(items, m, closs, cdiv))
-            print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
-            lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
-                _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
-                if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
-                    print(f"  [{cp.name}] TRAJ #2 (ALT):")
-                    print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
-                    lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
+
+        if t_ev_a is not None and t_vis_a is not None:
+            if arch == "bashdown_tempo":
+                meta_specs = [("v9.0 bashdown_tempo", t_vis_a, best_ab_steps[arch])] + [
+                    (bname, meta_visits[bname], meta_ab_steps[bname]) for bname in META_BENCHMARKS
+                ]
+                shared_cmp = score_plans_shared_baseline(
+                    model, shop_by_id, checkpoints, arch, meta_specs, config=DEFAULT_V9_CONFIG
+                )
+                v9_j32 = shared_cmp["v9.0 bashdown_tempo"]["J_32m"]
+                v9_j42 = shared_cmp["v9.0 bashdown_tempo"]["J_42m"]
+                cmp_parts = []
+                for bname in META_BENCHMARKS:
+                    mj32 = shared_cmp[bname]["J_32m"]
+                    mj42 = shared_cmp[bname]["J_42m"]
+                    d32 = ((v9_j32 - mj32) / max(mj32, 1e-6)) * 100.0
+                    d42 = ((v9_j42 - mj42) / max(mj42, 1e-6)) * 100.0
+                    cmp_parts.append(f"{d32:+.1f}% J_32m / {d42:+.1f}% J_42m vs {bname}")
+                cmp_line = f"J_32m={v9_j32:.4f}, J_42m={v9_j42:.4f} (" + "; ".join(cmp_parts) + ")"
+                print(f"  [Apples-to-Apples Continuous J vs Meta] {cmp_line}")
+                lines.append(f"- **Apples-to-Apples Continuous `J` vs Phantom+ Meta (Shared Baseline):** `{cmp_line}`")
+                for bname in META_BENCHMARKS:
+                    mev = shared_cmp[bname]["eval"]
+                    m_ln = (
+                        f"{bname}: J_32m={shared_cmp[bname]['J_32m']:.4f}, J_42m={shared_cmp[bname]['J_42m']:.4f} | "
+                        f"trips={mev.total_trips} {mev.trips_by_phase} | farm_loss={mev.farm_loss_souls:.0f}g | "
+                        f"sell_loss={mev.total_sell_loss}g (sells={mev.true_sells}, rebuys={mev.rebuy_count})"
+                    )
+                    print(f"    [META J] {m_ln}")
+                    lines.append(f"  - `{m_ln}`")
+
+            summary_tl = (
+                f"J={t_ev_a.total_score:.4f} (raw={t_ev_a.raw_power_integral:.4f}, pres=-{t_ev_a.presence_loss:.4f}) | "
+                f"trips={t_ev_a.total_trips} {t_ev_a.trips_by_phase} | farm_loss={t_ev_a.farm_loss_souls:.0f}g | "
+                f"sell_loss={t_ev_a.total_sell_loss}g (sells={t_ev_a.true_sells}, rebuys={t_ev_a.rebuy_count}) | "
+                f"cult_div={t_ev_a.cultist_dividend_total:.0f}g | 4.8k={t_ev_a.first_48k_nws}"
+            )
+            print(f"  [v9.0 Continuous Timeline 1..42m] {summary_tl}")
+            lines.append(f"- **v9.0 Continuous Timeline (`1..42m`):** `{summary_tl}`")
+            for tl_ln in format_timeline_lines(t_ev_a):
+                print(f"    {tl_ln}")
+                lines.append(f"  - `{tl_ln}`")
+
+            evl_slice = ContinuousTimelineEvaluator(
+                model, shop_by_id, checkpoints, arch, ability_steps=best_ab_steps[arch], config=DEFAULT_V9_CONFIG
+            )
+            phase_slices, overflow_vis = slice_visit_log_by_checkpoints(evl_slice, t_ev_a, checkpoints, shop_by_name)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
+                sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
+                buy_str = format_phase_visits(phase_slices[idx])
+                print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Stage 2 Visits: {buy_str}")
+                lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Stage 2 Visits: {buy_str}")
+                if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
+                    _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
+                    if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
+                        print(f"  [{cp.name}] STAGE-1 ALT:")
+                        print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
+                        lines.append(f"- **`{cp.name}` Stage-1 Alt:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
+            if overflow_vis:
+                ov_str = format_phase_visits(overflow_vis)
+                print(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+                lines.append(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+        else:
+            arch_curves = evaluate_path_continuous_curves(model, best_path, checkpoints, arch, ability_steps=best_ab_steps[arch])
+            w_sum4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] for i in range(4))
+            w_curve4 = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * arch_curves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
+            pro_cmp_str = ""
+            if arch == "bashdown_tempo":
+                cmp_parts = []
+                for bname, mcurves in meta_curves.items():
+                    mw = sum(TRAJECTORY_CP_WEIGHTS[checkpoints[i].name] * mcurves[i]["norm_curve_avg"] for i in range(4)) / w_sum4
+                    delta_pct = ((w_curve4 - mw) / max(mw, 1e-6)) * 100.0
+                    cmp_parts.append(f"{delta_pct:+.1f}% vs {bname}")
+                pro_cmp_str = " (" + ", ".join(cmp_parts) + ")"
+            print(f"  Continuous 0-38.4k Weighted Curve (Stage-1 Only): {w_curve4:.4f}{pro_cmp_str}")
+            lines.append(f"- **Continuous 0-38.4k Weighted Curve (Stage-1 Only):** `{w_curve4:.4f}`{pro_cmp_str}")
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(best_path):
+                sk_tag = format_skill_tag(best_ab_levels[arch][cp.name], best_ab_aps[arch][cp.name])
+                crv = arch_curves[idx]
+                buy_str = format_buy_steps(crv["buy_steps"])
+                print(f"\n  [{cp.name}] TRAJ #1 ({sk_tag}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                lines.append(f"- **`{cp.name}` Traj #1 ({sk_tag}):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                if alt_path and cp.name in ("late_25.6k", "end_38.4k"):
+                    _, a_items, a_m, a_closs, a_cdiv, _ = alt_path[idx]
+                    if len({x.name for x in items} ^ {x.name for x in a_items}) >= 2:
+                        print(f"  [{cp.name}] TRAJ #2 (ALT):")
+                        print("   ", format_build_line(a_items, a_m, a_closs, a_cdiv))
+                        lines.append(f"- **`{cp.name}` Traj #2:** {format_build_line(a_items, a_m, a_closs, a_cdiv)}")
 
     print("\n" + "=" * 98)
     print("B2. DRAFT-AWARE CONDITIONAL TRAJECTORIES (0:00 ENEMY DRAFT ADAPTATION)")
@@ -3049,33 +4131,82 @@ def main() -> None:
         blind_ab_lvls = best_ab_levels[br_arch]
         blind_ab_steps = best_ab_steps[br_arch]
         scoped_eval: Any = _LobbyScopedModel(model, br_lob)
-        br_curves = evaluate_path_continuous_curves(scoped_eval, br_path, checkpoints, br_arch, ability_steps=br_ab_steps)
-        blind_in_lob_curves = evaluate_path_continuous_curves(scoped_eval, blind_path, checkpoints, br_arch, ability_steps=blind_ab_steps)
         ab_str = format_ability_order(br_ab_steps)
         print(f"\n>>> DRAFT BRANCH: {br_arch.upper()} @ {br_lob.upper()} ({br_desc}) <<<")
         print(f"  Optimal Ability Order: {ab_str}")
         lines.append(f"\n### Draft Branch: `{br_arch}` @ `{br_lob}`")
         lines.append(f"- **Trigger:** {br_desc}")
         lines.append(f"- **Optimal Ability Order:** {ab_str}")
-        for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
-            _, b_items, _, _, b_cdiv, _ = blind_path[idx]
-            bst, _, _ = aggregate_build_stats(b_items)
-            bm_lob = scoped_eval.evaluate_build(
-                bst, {x.name for x in b_items}, cp, br_arch,
-                total_souls=cp.budget + b_cdiv,
-                ability_levels=blind_ab_lvls[cp.name],
+        t_ev_b = branch_timeline_evals.get((br_arch, br_lob))
+        t_vis_b = branch_timeline_visits.get((br_arch, br_lob))
+        blind_vis = best_timeline_visits.get(br_arch)
+
+        if t_ev_b is not None and t_vis_b is not None and blind_vis is not None:
+            br_cmp = score_plans_shared_baseline(
+                scoped_eval, shop_by_id, checkpoints, br_arch,
+                [("branch", t_vis_b, br_ab_steps), ("blind", blind_vis, blind_ab_steps)],
+                config=DEFAULT_V9_CONFIG,
             )
-            gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
-            crv = br_curves[idx]
-            b_crv = blind_in_lob_curves[idx]
-            crv_gain_pct = ((crv["norm_curve_avg"] - b_crv["norm_curve_avg"]) / max(b_crv["norm_curve_avg"], 1e-6)) * 100.0
-            buy_str = format_buy_steps(crv["buy_steps"])
-            sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
-            print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in {br_lob}):")
-            print("   ", format_build_line(items, m, closs, cdiv))
-            print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
-            lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
-            lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+            dj32 = ((br_cmp["branch"]["J_32m"] - br_cmp["blind"]["J_32m"]) / max(br_cmp["blind"]["J_32m"], 1e-6)) * 100.0
+            dj42 = ((br_cmp["branch"]["J_42m"] - br_cmp["blind"]["J_42m"]) / max(br_cmp["blind"]["J_42m"], 1e-6)) * 100.0
+            summary_br = (
+                f"J={t_ev_b.total_score:.4f} (vs Blind in {br_lob}: {dj32:+.1f}% J_32m / {dj42:+.1f}% J_42m) | "
+                f"trips={t_ev_b.total_trips} {t_ev_b.trips_by_phase} | farm_loss={t_ev_b.farm_loss_souls:.0f}g | "
+                f"sell_loss={t_ev_b.total_sell_loss}g (sells={t_ev_b.true_sells}, rebuys={t_ev_b.rebuy_count}) | "
+                f"4.8k={t_ev_b.first_48k_nws}"
+            )
+            print(f"  [v9.0 Continuous Timeline 1..42m] {summary_br}")
+            lines.append(f"- **v9.0 Continuous Timeline (`1..42m`):** `{summary_br}`")
+            for tl_ln in format_timeline_lines(t_ev_b):
+                print(f"    {tl_ln}")
+                lines.append(f"  - `{tl_ln}`")
+
+            evl_br_sl = ContinuousTimelineEvaluator(
+                scoped_eval, shop_by_id, checkpoints, br_arch, ability_steps=br_ab_steps, config=DEFAULT_V9_CONFIG
+            )
+            br_slices, br_overflow = slice_visit_log_by_checkpoints(evl_br_sl, t_ev_b, checkpoints, shop_by_name)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
+                _, b_items, _, _, b_cdiv, _ = blind_path[idx]
+                bst, _, _ = aggregate_build_stats(b_items)
+                bm_lob = scoped_eval.evaluate_build(
+                    bst, {x.name for x in b_items}, cp, br_arch,
+                    total_souls=cp.budget + b_cdiv,
+                    ability_levels=blind_ab_lvls[cp.name],
+                )
+                gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
+                buy_str = format_phase_visits(br_slices[idx])
+                sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
+                print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end vs Blind in {br_lob}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Stage 2 Visits: {buy_str}")
+                lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Stage 2 Visits: {buy_str}")
+            if br_overflow:
+                ov_str = format_phase_visits(br_overflow)
+                print(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+                lines.append(f"    Post-51.2k Stage 2 Visits: {ov_str}")
+        else:
+            br_curves = evaluate_path_continuous_curves(scoped_eval, br_path, checkpoints, br_arch, ability_steps=br_ab_steps)
+            blind_in_lob_curves = evaluate_path_continuous_curves(scoped_eval, blind_path, checkpoints, br_arch, ability_steps=blind_ab_steps)
+            for idx, (cp, items, m, closs, cdiv, _) in enumerate(br_path):
+                _, b_items, _, _, b_cdiv, _ = blind_path[idx]
+                bst, _, _ = aggregate_build_stats(b_items)
+                bm_lob = scoped_eval.evaluate_build(
+                    bst, {x.name for x in b_items}, cp, br_arch,
+                    total_souls=cp.budget + b_cdiv,
+                    ability_levels=blind_ab_lvls[cp.name],
+                )
+                gain_pct = ((m.objective_score - bm_lob.objective_score) / max(bm_lob.objective_score, 1e-6)) * 100.0
+                crv = br_curves[idx]
+                b_crv = blind_in_lob_curves[idx]
+                crv_gain_pct = ((crv["norm_curve_avg"] - b_crv["norm_curve_avg"]) / max(b_crv["norm_curve_avg"], 1e-6)) * 100.0
+                buy_str = format_buy_steps(crv["buy_steps"])
+                sk_tag = format_skill_tag(br_ab_lvls[cp.name], br_ab_aps[cp.name])
+                print(f"  [{cp.name}] BRANCH ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in {br_lob}):")
+                print("   ", format_build_line(items, m, closs, cdiv))
+                print(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
+                lines.append(f"- **`{cp.name}` Branch ({sk_tag}, {gain_pct:+.1f}% end / {crv_gain_pct:+.1f}% curve vs Blind in `{br_lob}`):** {format_build_line(items, m, closs, cdiv)}")
+                lines.append(f"    Buy Order (Curve={crv['norm_curve_avg']:.4f}, AvgFloat={crv['avg_float']:.0f}g): {buy_str}")
 
     _t_swap = time.perf_counter()
     print("\n" + "=" * 116)
@@ -3125,7 +4256,8 @@ def main() -> None:
     timer.add_time("  [sub CPU] optimize_checkpoint: restarts", tot_rst_s)
     timer.add_time("  [sub CPU] optimize_checkpoint: polish_local", tot_pol_s)
     timer.add_time("  [sub CPU] continuous buy-order DP", tot_cur_s)
-    cpu_beam_s = max(1e-6, tot_rst_s + tot_pol_s + tot_cur_s)
+    timer.add_time("  [sub CPU] stage 2 continuous timeline", tot_s2_s)
+    cpu_beam_s = max(1e-6, tot_rst_s + tot_pol_s + tot_cur_s + tot_s2_s)
     timer.note(
         f"Unique evals: {tot_evals:,} ({tot_evals / cpu_beam_s:,.0f} evals/CPU-s) | "
         f"Cache hits: {tot_hits:,} ({(100.0 * tot_hits / max(1, tot_evals + tot_hits)):.1f}%)"
@@ -3153,7 +4285,20 @@ def main() -> None:
             )
 
     DOSSIER_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"\nSaved v8.4.1 Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
+    print(f"\nSaved v9.0 Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
+    export_tl_evals = {
+        "balanced": best_timeline_evals.get("bashdown_tempo"),
+        "initiator": best_timeline_evals.get("chain_gang_initiator"),
+        "spirit_skew": branch_timeline_evals.get(("bashdown_tempo", "spirit_skew")),
+        "gun_skew": branch_timeline_evals.get(("bashdown_tempo", "gun_skew")),
+    }
+    export_tl_visits = {
+        "balanced": best_timeline_visits.get("bashdown_tempo"),
+        "initiator": best_timeline_visits.get("chain_gang_initiator"),
+        "spirit_skew": branch_timeline_visits.get(("bashdown_tempo", "spirit_skew")),
+        "gun_skew": branch_timeline_visits.get(("bashdown_tempo", "gun_skew")),
+    }
+    _t_exp = time.perf_counter()
     export_ingame_builds(
         model=model,
         shop_by_name=shop_by_name,
@@ -3163,7 +4308,10 @@ def main() -> None:
         best_ab_levels=best_ab_levels,
         branch_results=branch_results,
         swap_tables=export_swap_tables,
+        timeline_evals=export_tl_evals,
+        timeline_visits=export_tl_visits,
     )
+    timer.add_time("4. Build-Editor export + continuous Flex swaps", time.perf_counter() - _t_exp)
     timer.report()
 
 
