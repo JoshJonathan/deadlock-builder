@@ -3178,6 +3178,346 @@ INGAME_BUILDS_PATH = DOSSIER_PATH.parent / "billy_ingame_builds.md"
 KNOWN_TRAP_ITEMS: set[str] = {"Warp Stone", "Metal Skin", "Return Fire", "Counterspell", "Fleetfoot", "Heroic Aura"}
 
 
+class _HighSustainScopedModel:
+    """Wrapper applying Section 5's high-sustain enemy HPS stress test on ContinuousTimelineEvaluator."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.level_curve = getattr(inner, "level_curve", [])
+
+    def evaluate_build(
+        self,
+        stats: dict[str, Any],
+        item_names: set[str],
+        cp: Checkpoint,
+        archetype: str,
+        total_souls: float | None = None,
+        lobby_override: str | None = None,
+        hps_override: float | None = None,
+        ability_levels: tuple[int, int, int, int] | None = None,
+        need_details: bool = True,
+    ) -> BuildMetrics:
+        eff_hps = max(cp.enemy_target_hps_p75 * 1.45, 55.0)
+        return self.inner.evaluate_build(
+            stats,
+            item_names,
+            cp,
+            archetype,
+            total_souls=total_souls,
+            lobby_override=lobby_override,
+            hps_override=eff_hps,
+            ability_levels=ability_levels,
+            need_details=need_details,
+        )
+
+
+def analyze_continuous_flex_swaps(
+    base_model: BillyCombatModel,
+    native_model: Any,
+    shop_by_name: dict[str, ShopItem],
+    checkpoints: list[Checkpoint],
+    archetype: str,
+    tag: str,
+    base_visits: list[Any],
+    ab_steps: list[tuple[str, int, int, int]],
+    flex_requests: list[tuple[int, str]],
+) -> dict[tuple[int, str], dict[str, Any]]:
+    """Price Build Editor Optional Flex swaps directly on the 1..42m continuous timeline (0g exact).
+
+    Eliminates static-checkpoint phantom fillers, catches zero-slot upgrade 12-slot overflows,
+    enforces hard <= 4 active-slot legality at every minute, and measures unbiased post-swap delta.
+    """
+    from dataclasses import replace as dc_replace
+    from timeline import ContinuousTimelineEvaluator, DEFAULT_V9_CONFIG, ShopVisit
+
+    shop_by_id = {it.id: it for it in shop_by_name.values()}
+    trig_catalog = {nm: tk for nm, tk, _ in BINARY_UTILITY_CATALOG}
+
+    anc_ids = {
+        iid: {oid for oid, oit in shop_by_id.items() if oit.class_name in all_component_classes(it)}
+        for iid, it in shop_by_id.items()
+    }
+    desc_ids = {
+        iid: {oid for oid, oit in shop_by_id.items() if it.class_name in all_component_classes(oit)}
+        for iid, it in shop_by_id.items()
+    }
+
+    def _make_anchored_evl(ev_model: Any) -> tuple[ContinuousTimelineEvaluator, Any]:
+        cfg_cal = dc_replace(DEFAULT_V9_CONFIG, beta_tempo=0.0)
+        evl = ContinuousTimelineEvaluator(
+            ev_model,
+            shop_by_id,
+            checkpoints,
+            archetype,
+            ability_steps=ab_steps,
+            config=cfg_cal,
+            all_comp_fn=all_component_classes,
+            interp_cp_fn=interpolate_checkpoint,
+            ab_at_souls_fn=ability_levels_at_souls,
+            soul_bucket_g=0,
+        )
+        cal_res = evl.evaluate_plan(base_visits)
+        evl.baseline_power = [max(1e-6, sc) for sc in cal_res.minute_scores]
+        evl.cfg.beta_tempo = DEFAULT_V9_CONFIG.beta_tempo
+        evl._plan_score_cache.clear()
+        base_res = evl.evaluate_plan(base_visits)
+        return evl, base_res
+
+    evl_nat, ev_base_nat = _make_anchored_evl(native_model)
+    n_exec_base = len(ev_base_nat.visit_log)
+    if n_exec_base < len(base_visits):
+        base_visits = list(base_visits[:n_exec_base])
+        evl_nat, ev_base_nat = _make_anchored_evl(native_model)
+    base_loss = int(ev_base_nat.total_sell_loss)
+
+    trig_evls: dict[str, tuple[ContinuousTimelineEvaluator, Any]] = {}
+
+    def _get_trig_evl(trig_key: str) -> tuple[ContinuousTimelineEvaluator, Any]:
+        if trig_key not in trig_evls:
+            if trig_key == "spirit_heavy":
+                m_tr: Any = native_model if tag == "spirit_skew" else _LobbyScopedModel(base_model, "spirit_skew")
+            elif trig_key == "gun_heavy":
+                m_tr = native_model if tag == "gun_skew" else _LobbyScopedModel(base_model, "gun_skew")
+            else:
+                m_tr = _HighSustainScopedModel(native_model)
+            trig_evls[trig_key] = _make_anchored_evl(m_tr)
+        return trig_evls[trig_key]
+
+    core_meta: list[dict[str, Any]] = []
+    for vi, v in enumerate(ev_base_nat.visit_log):
+        for b_nm in v["buys"]:
+            b_it = shop_by_name[b_nm]
+            b_upgs = [x for x in v["upgrades"] if shop_by_name[x].class_name in all_component_classes(b_it)]
+            core_meta.append({
+                "vi": vi,
+                "name": b_nm,
+                "id": b_it.id,
+                "cost": b_it.cost,
+                "tier": b_it.tier,
+                "min": int(v["min"]),
+                "nw": int(v["nw"]),
+                "slots": int(v["slots"]),
+                "upgs": b_upgs,
+            })
+
+    last_slot_add: dict[str, Any] | None = None
+    prev_sl = 0
+    for cm in core_meta:
+        if cm["slots"] > prev_sl:
+            last_slot_add = cm
+        prev_sl = cm["slots"]
+    buy_min_by_nm = {cm["name"]: cm["min"] for cm in core_meta}
+
+    def _build_mutated(u_id: int, target_ids: tuple[int, ...], sell_on_swap: tuple[int, ...] = (), drop_ids: tuple[int, ...] = ()) -> list[Any]:
+        u_anc = anc_ids[u_id]
+        t_set = set(target_ids)
+        t_descs: set[int] = set()
+        for tid in t_set:
+            t_descs |= desc_ids[tid]
+        d_set = set(drop_ids)
+        for did in list(d_set):
+            d_set |= desc_ids[did]
+        placed = False
+        out_v: list[Any] = []
+        for v in base_visits:
+            sells = [s for s in v.sell_ids if s not in t_set and s not in d_set and s not in u_anc]
+            buys: list[int] = []
+            extra_sells: list[int] = []
+            for b in v.buy_ids:
+                if b in t_set:
+                    if not placed:
+                        buys.append(u_id)
+                        extra_sells.extend(sell_on_swap)
+                        placed = True
+                elif b in d_set or b in t_descs:
+                    continue
+                elif placed and (b == u_id or b in u_anc or bool(anc_ids[b] & u_anc)):
+                    continue
+                else:
+                    buys.append(b)
+            if buys:
+                out_v.append(ShopVisit(buy_ids=tuple(buys), sell_ids=tuple(sells + extra_sells)))
+        return out_v
+
+    def _inspect(ev_s: Any, u_name: str) -> tuple[bool, int | None, int, int, list[str]]:
+        owned: set[str] = set()
+        sold_ever: set[str] = set()
+        sell_loss = n_rebuys = max_act = max_sl = 0
+        u_min: int | None = None
+        u_upg: list[str] = []
+        u_comps_cls = all_component_classes(shop_by_name[u_name])
+        for v in ev_s.visit_log:
+            for s in v["sells"]:
+                owned.discard(s)
+                sold_ever.add(s)
+                sell_loss += shop_by_name[s].cost // 2
+            for u in v["upgrades"]:
+                owned.discard(u)
+            for b in v["buys"]:
+                if b in sold_ever:
+                    n_rebuys += 1
+                owned.add(b)
+                if b == u_name:
+                    u_min = int(v["min"])
+                    u_upg = [x for x in v["upgrades"] if shop_by_name[x].class_name in u_comps_cls]
+            max_act = max(max_act, sum(1 for nm in owned if shop_by_name[nm].is_active))
+            max_sl = max(max_sl, len(owned))
+        ok = (u_min is not None) and (n_rebuys == 0) and (max_act <= 4) and (max_sl <= 12)
+        return ok, u_min, max_act, sell_loss, u_upg
+
+    def _post_delta_pct(ev_b: Any, ev_s: Any, m0: int) -> float:
+        i0 = max(0, m0 - 1)
+        b_sum = sum(ev_b.minute_eff_terms[i0:])
+        s_sum = sum(ev_s.minute_eff_terms[i0:])
+        return ((s_sum - b_sum) / max(b_sum, 1e-9)) * 100.0
+
+    results: dict[tuple[int, str], dict[str, Any]] = {}
+    for phase_idx, u_name in flex_requests:
+        u_it = shop_by_name.get(u_name)
+        if u_it is None:
+            continue
+        u_id = u_it.id
+        u_anc = anc_ids[u_id]
+
+        if phase_idx == 1:
+            # Prefer Row 2 items (4.8k..14.4k); fallback slightly into early Row 3 only if none eligible
+            eligible = [cm for cm in core_meta if 4800 < cm["nw"] <= 14400]
+            if not eligible:
+                eligible = [cm for cm in core_meta if 4800 < cm["nw"] <= 18500]
+            arr_lo, arr_hi = 7, 21
+        elif phase_idx == 2:
+            # Prefer Row 3 items (14.4k..25.6k); for T4 Late Flex (e.g. Plated Armor), include up to 36k if needed
+            eligible = [cm for cm in core_meta if 14400 < cm["nw"] <= 25600]
+            if u_it.tier >= 4:
+                eligible = [cm for cm in core_meta if 14400 < cm["nw"] <= 36000 and cm["cost"] >= 3200]
+                arr_lo, arr_hi = 15, 34
+            else:
+                if not any(cm["cost"] >= 1600 for cm in eligible):
+                    eligible = [cm for cm in core_meta if 13000 <= cm["nw"] <= 29500]
+                arr_lo, arr_hi = 15, 29
+        else:
+            # Row 4 Endgame Flex: arrive by 39m so counters come online before match end
+            eligible = [cm for cm in core_meta if cm["nw"] > 25600 and cm["min"] <= 39]
+            if not eligible:
+                eligible = [cm for cm in core_meta if cm["nw"] > 24000]
+            arr_lo, arr_hi = 23, 39
+
+        cands: list[tuple[str, list[Any], int]] = []
+        for cm in eligible:
+            t_nm, t_id = cm["name"], cm["id"]
+            has_later_upg = any(
+                shop_by_name[t_nm].class_name in all_component_classes(shop_by_name[o["name"]])
+                for o in core_meta
+                if o["vi"] > cm["vi"]
+            )
+            if has_later_upg or t_id in u_anc:
+                continue
+            if u_it.tier >= 4 and cm["cost"] < 3200:
+                continue
+
+            short_step = [
+                up for up in cm["upgs"]
+                if buy_min_by_nm.get(up, -99) >= cm["min"] - 3 and shop_by_name[up].id not in u_anc
+            ]
+            if short_step:
+                drop_ids = tuple(shop_by_name[x].id for x in short_step)
+                lbl = f"{t_nm} (skip {'+'.join(short_step)})"
+                cands.append((lbl, _build_mutated(u_id, (t_id,), drop_ids=drop_ids), cm["min"]))
+            else:
+                cands.append((t_nm, _build_mutated(u_id, (t_id,)), cm["min"]))
+                old_upgs = [up for up in cm["upgs"] if shop_by_name[up].id not in u_anc]
+                if old_upgs and not ({x["id"] for x in core_meta if x["vi"] < cm["vi"]} & u_anc):
+                    for up in old_upgs:
+                        cands.append((
+                            f"{t_nm} (SELL {up})",
+                            _build_mutated(u_id, (t_id,), sell_on_swap=(shop_by_name[up].id,)),
+                            cm["min"],
+                        ))
+                    if last_slot_add is not None and last_slot_add["vi"] > cm["vi"]:
+                        sk_nm = last_slot_add["name"]
+                        sk_descs = [
+                            o["name"] for o in core_meta
+                            if shop_by_name[sk_nm].class_name in all_component_classes(shop_by_name[o["name"]])
+                        ]
+                        sk_lbl = f"{sk_nm}/{sk_descs[-1]}" if sk_descs else sk_nm
+                        cands.append((
+                            f"{t_nm} (skip {sk_lbl})",
+                            _build_mutated(u_id, (t_id,), drop_ids=(last_slot_add["id"],)),
+                            cm["min"],
+                        ))
+
+        if u_it.cost >= 3200:
+            elig_cheap = [
+                cm for cm in eligible
+                if cm["cost"] < u_it.cost and not cm["upgs"] and cm["id"] not in u_anc
+                and not any(
+                    shop_by_name[cm["name"]].class_name in all_component_classes(shop_by_name[o["name"]])
+                    for o in core_meta if o["vi"] > cm["vi"]
+                )
+            ]
+            for i_c in range(len(elig_cheap)):
+                for j_c in range(i_c + 1, len(elig_cheap)):
+                    c1, c2 = elig_cheap[i_c], elig_cheap[j_c]
+                    if c1["cost"] + c2["cost"] <= u_it.cost and abs(c1["min"] - c2["min"]) <= 5:
+                        lbl = f"{c1['name']} + {c2['name']}"
+                        cands.append((lbl, _build_mutated(u_id, (c1["id"], c2["id"])), min(c1["min"], c2["min"])))
+
+        seen_lbl: set[str] = set()
+        uniq_cands: list[tuple[str, list[Any], int]] = []
+        for lbl, mv, om in cands:
+            if lbl not in seen_lbl:
+                seen_lbl.add(lbl)
+                uniq_cands.append((lbl, mv, om))
+
+        trig_key = trig_catalog.get(u_name)
+        trig_pfx = {"spirit_heavy": "Spi", "gun_heavy": "Gun", "high_sustain": "Sus"}.get(trig_key or "")
+        evl_tr, ev_base_tr = _get_trig_evl(trig_key) if trig_key else (None, None)
+
+        best_rec: dict[str, Any] | None = None
+        for lbl, mut_visits, orig_min in uniq_cands:
+            ev_s = evl_nat.evaluate_plan(mut_visits)
+            ok, u_min, max_act, sloss, u_upg = _inspect(ev_s, u_name)
+            if not ok or u_min is None or not (arr_lo <= u_min <= arr_hi):
+                continue
+            if len(ev_s.visit_log) < len(mut_visits):
+                continue
+            m0 = min(u_min, orig_min)
+            nat_post = _post_delta_pct(ev_base_nat, ev_s, m0)
+            trig_post: float | None = None
+            if evl_tr is not None and ev_base_tr is not None:
+                ev_tr_s = evl_tr.evaluate_plan(mut_visits)
+                trig_post = _post_delta_pct(ev_base_tr, ev_tr_s, m0)
+
+            notes: list[str] = []
+            if u_upg:
+                notes.append(f"UPG {'+'.join(u_upg)}")
+            final_buys = {b for v in ev_s.visit_log for b in v["buys"]}
+            extra_dropped = [cm["name"] for cm in core_meta if cm["name"] not in final_buys and cm["name"] not in lbl]
+            if extra_dropped:
+                notes.append(f"skip {'+'.join(extra_dropped)}")
+            disp_lbl = f"{lbl} [{'; '.join(notes)}]" if notes else lbl
+
+            rank_val = trig_post if trig_post is not None else nat_post
+            cand_rec = {
+                "drop": disp_lbl,
+                "u_min": u_min,
+                "max_act": max_act,
+                "score_delta_pct": nat_post,
+                "trig_delta_pct": trig_post,
+                "trig_pfx": trig_pfx,
+                "extra_loss": sloss - base_loss,
+                "_rank": (rank_val, nat_post),
+            }
+            if best_rec is None or cand_rec["_rank"] > best_rec["_rank"]:
+                best_rec = cand_rec
+
+        if best_rec is not None:
+            best_rec.pop("_rank", None)
+            results[(phase_idx, u_name)] = best_rec
+
+    return results
+
+
 def export_ingame_builds(
     model: BillyCombatModel,
     shop_by_name: dict[str, ShopItem],
@@ -3193,6 +3533,7 @@ def export_ingame_builds(
     ]],
     swap_tables: dict[tuple[str, int], list[dict[str, Any]]],
     timeline_evals: dict[str, Any] | None = None,
+    timeline_visits: dict[str, list[Any]] | None = None,
 ) -> None:
     """Export separate, Build-Editor-legal Deadlock builds with strict zero-duplicate-item verification."""
     specs: list[tuple[str, str, str, Any, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[tuple[str, int, int, int]], str]] = [
@@ -3241,18 +3582,17 @@ def export_ingame_builds(
         ("4. Endgame & Ultra (25.6k -> 51.2k)", "Endgame Flex (Optional)"),
     ]
 
-    # Phase-appropriate optional utility candidates (priority order; filtered by swap matrix & zero-duplicate guard)
     opt_by_phase: dict[int, list[tuple[str, str]]] = {
         0: [
-            ("Melee Lifesteal", "Heavy poke/harass 2v2 lane -> early lane sustain (optional -> Lifestrike if low enemy anti-heal)."),
-            ("Enchanter's Emblem", "Vs double-spirit 2v2 lane -> rush over Battle Vest at 3.2k-4.8k."),
+            ("Melee Lifesteal", "Core lane prioritizes zero-loss shove over combat sustain -> grab early vs double-poke 2v2 lanes (optional -> Lifestrike if low enemy anti-heal)."),
+            ("Enchanter's Emblem", "Vs double-spirit 2v2 lane -> rush over Battle Vest at 4.8k-5.6k."),
             ("Battle Vest", "Vs double-gun/melee 2v2 lane -> rush for lane armor."),
             ("Extra Health", "Vs burst 2v2 lane -> cheap upfront HP buffer."),
         ],
         1: [
-            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv) -> swap per Section 5."),
+            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv)."),
             ("Slowing Hex", "Vs high-mobility dashers (Pocket/Yamato/Calico) -> trap inside Chain Gang."),
-            ("Debuff Reducer", "If behind with no safe T3 camps for Cultist Sacrifice, or vs heavy early CC/anti-heal."),
+            ("Debuff Reducer", "Vs heavy early CC/anti-heal (bridges into Spellbreaker/Unstoppable later)."),
             ("Lifestrike", "Only if enemy team skips anti-heal in scrappy 2v2/3v3 skirmishes."),
         ],
         2: [
@@ -3271,37 +3611,97 @@ def export_ingame_builds(
         ],
     }
 
+    shop_by_cls = {it.class_name: it for it in shop_by_name.values()}
+    t4_upgrades_by_comp: dict[str, list[str]] = {}
+    for it in shop_by_name.values():
+        if it.tier == 4:
+            for c_cls in all_component_classes(it):
+                c_it = shop_by_cls.get(c_cls)
+                if c_it is not None:
+                    t4_upgrades_by_comp.setdefault(c_it.name, []).append(it.name)
+
+    nat_lbl_by_tag = {
+        "balanced": "Neut",
+        "initiator": "Neut",
+        "spirit_skew": "SpiBase",
+        "gun_skew": "GunBase",
+    }
+
     out: list[str] = [
         "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v9.0 Continuous Timeline)",
         "",
-        "> **Zero-Duplicate Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
+        "> **Zero-Duplicate & `<=4` Active Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
         "Swap between Balanced / vs 4+ Spirit / vs 4+ Gun on the zipline at `0:00` (or at `4.8k` after laning). "
-        "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right, and every item appears **at most once** per build.",
+        "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right on exact checkpoint boundaries (`4.8k / 14.4k / 25.6k / 51.2k`), "
+        "and all Mid/Late/Endgame Flex swaps are priced directly on the `1..42m` continuous timeline (`0g` exact, post-swap `dJ`, zero phantom fillers).",
         "",
     ]
 
     for b_title, b_desc, arch, eval_m, path, ab_steps, tag in specs:
         used_items: set[str] = set()
         core_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+        core_actives_list: list[str] = []
+        core_sells_count = 0
+        core_sell_loss = 0
 
-        # Build Core Rows 1..4 from continuous-time visit_log when available (fallback: Stage-1 curves)
         t_ev = (timeline_evals or {}).get(tag)
+        t_vis = (timeline_visits or {}).get(tag)
         if t_ev is not None and getattr(t_ev, "visit_log", None):
+            owned_live: set[str] = set()
+            max_core_act = 0
+            last_v_idx = len(t_ev.visit_log)
             for v_idx, v in enumerate(t_ev.visit_log, 1):
                 nw_v = int(v["nw"])
-                row_idx = 0 if nw_v <= 6000 else (1 if nw_v <= 15500 else (2 if nw_v <= 27500 else 3))
+                row_idx = 0 if nw_v <= 4800 else (1 if nw_v <= 14400 else (2 if nw_v <= 25600 else 3))
+                for s_nm in v["sells"]:
+                    owned_live.discard(s_nm)
+                    core_sells_count += 1
+                    core_sell_loss += shop_by_name[s_nm].cost // 2
+                for u_nm in v["upgrades"]:
+                    owned_live.discard(u_nm)
+                n_buys_v = len(v["buys"])
                 for b_i, nm in enumerate(v["buys"]):
+                    owned_live.add(nm)
                     if nm in used_items:
                         continue
                     used_items.add(nm)
+                    it_obj = shop_by_name[nm]
+                    if it_obj.is_active and nm not in core_actives_list:
+                        core_actives_list.append(nm)
                     bits = [f"V{v_idx:02d} @{v['min']}m / {nw_v/1000:.1f}k (sl={v['slots']})"]
-                    if b_i == 0:
+                    item_upgs = [x for x in v["upgrades"] if shop_by_name[x].class_name in all_component_classes(it_obj)]
+                    if n_buys_v == 1:
                         bits.append(f"+{v['cash_jump']:,}g")
-                    if b_i == 0 and v["upgrades"]:
-                        bits.append(f"UPG: {'+'.join(v['upgrades'])}")
-                    if b_i == 0 and v["sells"]:
-                        bits.append(f"SELL: {'+'.join(v['sells'])}")
+                        if item_upgs:
+                            bits.append(f"UPG: {'+'.join(item_upgs)}")
+                        if v["sells"]:
+                            bits.append(f"SELL: {'+'.join(v['sells'])}")
+                    else:
+                        item_cost = it_obj.cost - sum(shop_by_name[x].cost for x in item_upgs)
+                        if b_i == 0:
+                            bundle_meta = f"bundle net +{v['cash_jump']:,}g"
+                            if v["sells"]:
+                                bundle_meta += f" | SELL: {'+'.join(v['sells'])}"
+                            bits.append(f"+{item_cost:,}g ({bundle_meta})")
+                        else:
+                            bits.append(f"+{item_cost:,}g (bundled w/ V{v_idx:02d})")
+                        if item_upgs:
+                            bits.append(f"UPG: {'+'.join(item_upgs)}")
+                    if not item_upgs and it_obj.tier == 2 and int(v["min"]) <= 9:
+                        t1_comps = [
+                            shop_by_cls[c_cls].name
+                            for c_cls in all_component_classes(it_obj)
+                            if c_cls in shop_by_cls and shop_by_cls[c_cls].tier == 1
+                        ]
+                        if t1_comps:
+                            bits.append(f"raw buy (grab {t1_comps[0]} on any lane-shop pass)")
+                    if v_idx == last_v_idx and int(v["slots"]) == 12 and int(v["min"]) >= 38 and it_obj.tier <= 2:
+                        bridges = sorted(t4_upgrades_by_comp.get(nm, []))
+                        if bridges:
+                            bits.append(f"slot-12 cap -> {'/'.join(bridges)} @45m+")
                     core_rows[row_idx].append((nm, " | ".join(bits)))
+                max_core_act = max(max_core_act, sum(1 for x_nm in owned_live if shop_by_name[x_nm].is_active))
+            assert max_core_act <= 4, f"Core build {b_title} exceeded 4 actives ({max_core_act})!"
         else:
             curves = evaluate_path_continuous_curves(eval_m, path, checkpoints, arch, ability_steps=ab_steps)
             for p_idx in range(len(path)):
@@ -3312,6 +3712,8 @@ def export_ingame_builds(
                     if nm in used_items:
                         continue
                     used_items.add(nm)
+                    if shop_by_name[nm].is_active and nm not in core_actives_list:
+                        core_actives_list.append(nm)
                     bits = [f"{tag_51}@{step['at_souls']/1000:.1f}k (+{step['jump']:,}g)"]
                     if step["is_intermediate"]:
                         bits.append("stepping stone")
@@ -3321,38 +3723,82 @@ def export_ingame_builds(
                         bits.append(f"SELL: {'+'.join(step['sold'])}")
                     core_rows[row_idx].append((nm, " | ".join(bits)))
 
-        # Populate phase-matched Optional Flex boxes (strictly disjoint from Core & earlier Optional rows)
-        opt_rows: list[list[tuple[str, str]]] = [[], [], [], []]
-        swap_lookup: dict[tuple[int, str], dict[str, Any]] = {}
-        for cp_i in (1, 2, 3):
-            rows_br = swap_tables.get((tag, cp_i)) or swap_tables.get((arch, cp_i), [])
-            for r in rows_br:
-                if r.get("status") != "ALREADY_IN_CORE":
-                    swap_lookup[(cp_i, r["item"])] = r
-
+        planned_opt: list[list[tuple[str, str]]] = [[], [], [], []]
+        cont_requests: list[tuple[int, str]] = []
         for r_idx in range(4):
             for nm, default_note in opt_by_phase[r_idx]:
                 if nm in used_items or nm in KNOWN_TRAP_ITEMS or nm not in shop_by_name:
                     continue
-                sw = swap_lookup.get((r_idx, nm))
-                if sw is not None:
-                    note = f"Swap `{sw['drop']}` ({sw['trig_str']}, Neut {sw['score_delta_pct']:+.1f}%, +{sw['extra_loss']}g loss). {default_note}"
-                else:
-                    note = default_note
-                opt_rows[r_idx].append((nm, note))
+                planned_opt[r_idx].append((nm, default_note))
                 used_items.add(nm)
+                if r_idx >= 1 and nm != "Lifestrike":
+                    cont_requests.append((r_idx, nm))
 
-        # Hard zero-duplicate assertion across the entire build
+        cont_swaps: dict[tuple[int, str], dict[str, Any]] = {}
+        if t_vis:
+            cont_swaps = analyze_continuous_flex_swaps(
+                base_model=model,
+                native_model=eval_m,
+                shop_by_name=shop_by_name,
+                checkpoints=checkpoints,
+                archetype=arch,
+                tag=tag,
+                base_visits=t_vis,
+                ab_steps=ab_steps,
+                flex_requests=cont_requests,
+            )
+
+        static_lookup: dict[tuple[int, str], dict[str, Any]] = {}
+        for cp_i in (1, 2, 3):
+            rows_br = swap_tables.get((tag, cp_i)) or swap_tables.get((arch, cp_i), [])
+            for r in rows_br:
+                if r.get("status") != "ALREADY_IN_CORE":
+                    static_lookup[(cp_i, r["item"])] = r
+
+        nat_lbl = nat_lbl_by_tag.get(tag, "Neut")
+        opt_rows: list[list[tuple[str, str]]] = [[], [], [], []]
+        for r_idx in range(4):
+            for nm, default_note in planned_opt[r_idx]:
+                csw = cont_swaps.get((r_idx, nm))
+                if csw is not None:
+                    tr_pfx = csw.get("trig_pfx")
+                    tr_val = csw.get("trig_delta_pct")
+                    same_lobby = (tag == "spirit_skew" and tr_pfx == "Spi") or (tag == "gun_skew" and tr_pfx == "Gun")
+                    if tr_val is not None and tr_pfx and not same_lobby:
+                        tr_part = f"{tr_pfx}:{tr_val:+.1f}%, "
+                    elif tr_val is None:
+                        tr_part = "binary, "
+                    else:
+                        tr_part = ""
+                    eloss = int(csw["extra_loss"])
+                    loss_part = f"{eloss:+d}g loss" if eloss != 0 else "+0g loss"
+                    note = (
+                        f"Swap `{csw['drop']}` (@{csw['u_min']}m, act<={csw['max_act']}, "
+                        f"{tr_part}{nat_lbl} {csw['score_delta_pct']:+.1f}%, {loss_part}). {default_note}"
+                    )
+                else:
+                    sw = static_lookup.get((r_idx, nm))
+                    if sw is not None:
+                        note = f"Swap `{sw['drop']}` ({sw['trig_str']}, {nat_lbl} {sw['score_delta_pct']:+.1f}%, +{sw['extra_loss']}g loss). {default_note}"
+                    else:
+                        note = default_note
+                opt_rows[r_idx].append((nm, note))
+
         all_build_items = [nm for row in (core_rows + opt_rows) for nm, _ in row]
         assert len(all_build_items) == len(set(all_build_items)), f"Duplicate item in exported build {b_title}!"
 
-        out.append(f"---")
+        act_str = ", ".join(core_actives_list) if core_actives_list else "none"
+        free_act = 4 - len(core_actives_list)
+        out.append("---")
         out.append(f"## {b_title}")
         out.append(f"- **Build Description:** `{b_desc}`")
-        out.append(f"- **Total Unique Items:** `{len(all_build_items)}` (0 duplicates verified)")
+        out.append(
+            f"- **Total Unique Items:** `{len(all_build_items)}` (0 duplicates verified) | "
+            f"**Core Actives:** `{len(core_actives_list)}/4` ({act_str}; `{free_act}` free for Flex) | "
+            f"**Core Sells:** `{core_sells_count}` (`{core_sell_loss:,}g` loss)"
+        )
         out.append("")
         out.append("### Ability Upgrade Bar (Exact 16 Clicks, Left -> Right)")
-        # Detect if 200g AP is banked past 500g Unlock #2
         first_ap_idx = next((i for i, (_, t, _, _) in enumerate(ab_steps) if t > 0), 99)
         unlock2_idx = next((i for i, (_, t, _, trig) in enumerate(ab_steps) if t == 0 and trig == 500), -1)
         for k_i, (nm, t, _, trig) in enumerate(ab_steps, 1):
@@ -3846,6 +4292,13 @@ def main() -> None:
         "spirit_skew": branch_timeline_evals.get(("bashdown_tempo", "spirit_skew")),
         "gun_skew": branch_timeline_evals.get(("bashdown_tempo", "gun_skew")),
     }
+    export_tl_visits = {
+        "balanced": best_timeline_visits.get("bashdown_tempo"),
+        "initiator": best_timeline_visits.get("chain_gang_initiator"),
+        "spirit_skew": branch_timeline_visits.get(("bashdown_tempo", "spirit_skew")),
+        "gun_skew": branch_timeline_visits.get(("bashdown_tempo", "gun_skew")),
+    }
+    _t_exp = time.perf_counter()
     export_ingame_builds(
         model=model,
         shop_by_name=shop_by_name,
@@ -3856,7 +4309,9 @@ def main() -> None:
         branch_results=branch_results,
         swap_tables=export_swap_tables,
         timeline_evals=export_tl_evals,
+        timeline_visits=export_tl_visits,
     )
+    timer.add_time("4. Build-Editor export + continuous Flex swaps", time.perf_counter() - _t_exp)
     timer.report()
 
 
