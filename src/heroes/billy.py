@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import math
 import re
@@ -8,6 +8,13 @@ from items_v4 import boons_and_ap_at_souls, dim_stack, parse_level_curve
 from .base import BuildMetrics, Checkpoint, EncounterRegime, HeroCombatModel, LobbyRegime
 
 _EXP = math.exp
+
+# P3.2 Escalating Resilience entry animation-lock delay & close-brawl hero-hit velocity
+ER_FOCUS_WINDOW_S = 3.5
+ER_SUST_WINDOW_S = 12.0
+ER_ENTRY_DELAY_CAP_S = 2.5
+ER_HERO_HIT_RATE_FOCUS = 0.52
+ER_HERO_HIT_RATE_SUST = 0.55
 
 
 def _ds_keep(values: list[float]) -> float:
@@ -1529,14 +1536,32 @@ class BillyCombatModel(HeroCombatModel):
                     melee_s_5_raw = eff_bash_5s * bash_spirit_raw + ram_dmg_raw + 0.4 * proc_spirit_all_raw
 
                     if has_er:
-                        shots_f = rps_5 * firing_5s * 0.65 * 0.68
-                        shots_s = rps_12 * firing_12s * 0.68
-                        if shots_f < 0.0:
-                            shots_f = 0.0
-                        if shots_s < 0.0:
-                            shots_s = 0.0
-                        er_focus = er_ps * (0.5 * shots_f if shots_f <= er_n_cap else er_n_cap * (1.0 - 0.5 * er_n_cap / shots_f))
-                        er_sust = er_ps * (0.5 * shots_s if shots_s <= er_n_cap else er_n_cap * (1.0 - 0.5 * er_n_cap / shots_s))
+                        _er_delay = (
+                            ram_lock_5
+                            + bl_lock
+                            + (self_bash_anim_lock if bash_unlocked else 0.0)
+                            + eff_ult_cast_prob * ult_phase_w * self_ult_anim_lock
+                        )
+                        if _er_delay > ER_ENTRY_DELAY_CAP_S:
+                            _er_delay = ER_ENTRY_DELAY_CAP_S
+                        _t_post_f = ER_FOCUS_WINDOW_S - _er_delay
+                        if _t_post_f > 0.0:
+                            _tf_er = _t_post_f * shoot_mult_5
+                            if _tf_er > firing_5s:
+                                _tf_er = firing_5s
+                            shots_f = rps_5 * _tf_er * ER_HERO_HIT_RATE_FOCUS
+                            _er_f_act = er_ps * (0.5 * shots_f if shots_f <= er_n_cap else er_n_cap * (1.0 - 0.5 * er_n_cap / shots_f))
+                            er_focus = _er_f_act * (_t_post_f / ER_FOCUS_WINDOW_S)
+                        else:
+                            er_focus = 0.0
+                        _t_post_s = ER_SUST_WINDOW_S - _er_delay
+                        if _t_post_s > 0.0:
+                            _ts_er = firing_12s if firing_12s < _t_post_s else _t_post_s
+                            shots_s = rps_12 * _ts_er * ER_HERO_HIT_RATE_SUST
+                            _er_s_act = er_ps * (0.5 * shots_s if shots_s <= er_n_cap else er_n_cap * (1.0 - 0.5 * er_n_cap / shots_s))
+                            er_sust = _er_s_act * (_t_post_s / ER_SUST_WINDOW_S)
+                        else:
+                            er_sust = 0.0
                         b_pos_sust_eff = (1.0 - b_pos_sust_k * (0.10 if er_sust >= 0.90 else 1.0 - er_sust)) if er_sust > 0.0 else b_pos_sust
                         b_pos_focus_eff = (1.0 - b_pos_focus_k * (0.10 if er_focus >= 0.90 else 1.0 - er_focus)) if er_focus > 0.0 else b_pos_focus
                     else:

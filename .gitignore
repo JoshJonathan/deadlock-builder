@@ -11,3 +11,4 @@ _agy_test.py
 *.tmp
 *.prof
 .pytest_cache/
+*.npz

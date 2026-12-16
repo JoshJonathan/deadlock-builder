@@ -28,6 +28,12 @@ INVESTMENT_SPIRIT_FLAT = [
     (16000, 66.0), (22400, 75.0), (28800, 100.0),
 ]
 
+# P3.1 Scourge active uptime & 10m aura dwell parameters (.vdata 10s/35s parity with Colossus & Torment Pulse)
+SCOURGE_FIGHT_CADENCE_S = 25.0
+SCOURGE_DEF_KITE_FOCUS = 0.60
+SCOURGE_DEF_KITE_SUST = 0.50
+SCOURGE_AURA_DWELL_FRAC = 0.50
+
 EXPLICITLY_MODELED_PASSIVES = {
     "Close Quarters", "Point Blank", "Monster Rounds", "Cultist Sacrifice",
     "Stalker", "Spirit Strike", "Spirit Snatch", "Melee Lifesteal", "Lifestrike",
@@ -751,8 +757,6 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["enemy_slow_sources"].append(0.45 * (abs(it.prop("SlowPercent")) / 100.0))
             stats["control_proc_util"] += 0.45
         elif nm == "Focus Lens":
-            if it.non_innate("BonusFireRate") > 0:
-                stats["fire_rate_pct"] += it.non_innate("BonusFireRate") / 100.0
             s_sh = 0.55 * (abs(it.prop("MagicResistReduction")) / 100.0)
             stats["spirit_shred_sources"].append(s_sh)
             stats["team_spirit_shred_sources"].append(0.60 * s_sh)
@@ -779,10 +783,6 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["s_res_low_thresh"] = max(stats["s_res_low_thresh"], it.prop("HealthThreshold") / 100.0)
             stats["s_res_low_bonus"] = max(stats["s_res_low_bonus"], it.prop("TechResistBelowThreshold") / 100.0)
         elif nm == "Witchmail":
-            if it.non_innate("TechPower") > 0:
-                stats["spirit_power"] += it.non_innate("TechPower")
-            if it.non_innate("TechResist") > 0:
-                stats["perm_s_res_sources"].append(it.non_innate("TechResist") / 100.0)
             if it.non_innate("CooldownReduction") > 0:
                 stats["global_cdr_sources"].append(it.non_innate("CooldownReduction") / 100.0)
             stats["witchmail_cd_per_hit"] = it.prop("CooldownReductionPerHit")
@@ -793,14 +793,6 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["kevlar_sp"] = it.prop("TechPower")
         elif nm == "Siphon Bullets":
             stats["siphon_hp_pct"] = it.prop("HealthStealPctHero") / 100.0
-        elif nm == "Leech":
-            stats["bonus_health"] += it.non_innate("BonusHealth")
-            stats["weapon_dmg_pct"] += it.non_innate("BaseAttackDamagePercent") / 100.0
-            stats["spirit_power"] += it.non_innate("TechPower")
-            if it.non_innate("BulletLifestealPercent") > 0:
-                stats["bullet_lifesteal_sources"].append(it.non_innate("BulletLifestealPercent") / 100.0)
-            if it.non_innate("AbilityLifestealPercentHero") > 0:
-                stats["spirit_lifesteal_sources"].append(it.non_innate("AbilityLifestealPercentHero") / 100.0)
         elif nm == "Vampiric Burst":
             stats["fire_rate_pct"] += 0.25 * (it.prop("ActiveBonusFireRate") / 100.0)
             stats["fire_rate_pct_5s_extra"] += 0.35 * (it.prop("ActiveBonusFireRate") / 100.0)
@@ -909,12 +901,18 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["proc_enemy_hp_pct_12s"] += 4.2 * (it.prop("DotHealthPercent") / 100.0)
             stats["proc_enemy_hp_sp_coeff_12s"] += 4.2 * (it.scale("DotHealthPercent") / 100.0)
         elif nm == "Scourge":
+            dur = max(1.0, it.prop("AbilityDuration"))
+            cd = max(10.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, SCOURGE_FIGHT_CADENCE_S / cd)
+            f_up = avail * min(1.0, dur / 5.0) * SCOURGE_DEF_KITE_FOCUS
+            s_up = avail * min(1.0, dur / 12.0) * SCOURGE_DEF_KITE_SUST
             sr = it.prop("TechResist") / 100.0
-            stats["temp_s_res_focus"].append(0.65 * sr)
-            stats["temp_s_res_sust"].append(0.48 * sr)
-            stats["status_resist_sources"].append(0.55 * (it.prop("StatusResistancePercent") / 100.0))
-            stats["aoe_proc_enemy_hp_pct_12s"] += 7.5 * (it.prop("MaxHealthPercentAsDPS") / 100.0)
-            stats["aoe_proc_enemy_hp_sp_coeff_12s"] += 7.5 * (it.scale("MaxHealthPercentAsDPS") / 100.0)
+            stats["temp_s_res_focus"].append(f_up * sr)
+            stats["temp_s_res_sust"].append(s_up * sr)
+            stats["status_resist_sources"].append(0.5 * (f_up + s_up) * (it.prop("StatusResistancePercent") / 100.0))
+            aura_dwell_s = min(12.0, dur) * avail * SCOURGE_AURA_DWELL_FRAC
+            stats["aoe_proc_enemy_hp_pct_12s"] += aura_dwell_s * (it.prop("MaxHealthPercentAsDPS") / 100.0)
+            stats["aoe_proc_enemy_hp_sp_coeff_12s"] += aura_dwell_s * (it.scale("MaxHealthPercentAsDPS") / 100.0)
         elif nm == "Tankbuster":
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
             stats["proc_enemy_hp_pct_12s"] += 0.72 * (it.prop("CurrentHealthDamage") / 100.0)
