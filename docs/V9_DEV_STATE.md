@@ -56,12 +56,25 @@
   - **Gates on Phase 4A:** `eval_train_gate.py` exact `mean_pcorr=+0.0469` (`0.046906`, `5.6s`); `audit_v9.py --strict-lane-float` `PASS` (`19.3s`; `33/33` prefix parity `0.000e+00`, `4` exported builds `0` dupes, `0/4` lane-float flags, `5/5` discoverability).
 
 ## 3. Repo Map
-- `src/timeline.py` — Continuous-time `1..42m` evaluator, action-plan optimizer, and Stage 1 <-> Stage 2 bridge helpers.
-- `src/solver.py` — Stage 1 beam search, 5-worker orchestration, Meta benchmarks, Section 5 swap matrix, dossier & build-editor exports.
-- `src/heroes/billy.py` — 6v6 encounter physics (`BillyCombatModel.evaluate_build`).
-- `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`105` modeled / `144` pool).
-- `src/eval_train_gate.py` — Leak-free 5-fold Train OOF validation gate.
-- `scripts/audit_v9.py` — Standalone v9.0 invariant (prefix parity, legality, export dupes, `2..7m` lane-float detector) & 5-family synthetic buff discoverability harness.
+- **Core v9.0 Engine (`src/` & `scripts/`):**
+  - `src/timeline.py` — Continuous-time `1..42m` evaluator, action-plan optimizer, and Stage 1 <-> Stage 2 bridge helpers.
+  - `src/solver.py` — Stage 1 beam search, 5-worker orchestration, Meta benchmarks, Section 5 swap matrix, dossier & build-editor exports.
+  - `src/timing.py` — `StageTimer` instrumentation helper imported by `src/solver.py`.
+  - `src/heroes/base.py`, `src/heroes/billy.py` — Hero base interface and 6v6 encounter physics (`BillyCombatModel.evaluate_build`).
+  - `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`105` modeled / `144` pool).
+  - `src/eval_train_gate.py` — Leak-free 5-fold Train OOF validation gate.
+  - `scripts/audit_v9.py` — Standalone v9.0 invariant (prefix parity, legality, export dupes, `2..7m` lane-float detector) & 5-family synthetic buff discoverability harness.
+- **Data Ingestion & Profiling (`src/`):**
+  - `src/ingest.py` — Match and asset ingestion pipeline.
+  - `src/check_vdata_and_patches.py` — Patch & `.vdata` verification checks.
+  - `src/env_profiler.py` — Match dataset extraction & environment/calibration profiler.
+- **Data, Calibration & Exports (`data/`):**
+  - `data/v7_train_calibration.json`, `data/v9_train_time_curve.json`, `data/billy_empirical_audit.json`, `data/manifest.json` — Tracked Train calibration, time curves, empirical audit, and dataset manifest.
+  - `data/billy_decision_dossier.md`, `data/billy_ingame_builds.md` — Active v9.0 decision dossier and Build-Editor exports.
+  - `data/phantom_billy_matches.parquet`, `data/assets/` — Local ignored match dataset and Patch 5044 game assets.
+- **Docs & Archive (`docs/`, `archive/`):**
+  - `docs/V9_DEV_STATE.md`, `docs/EXPERIMENT_LOG.md` — Active v9.0 dev state/roadmap and historical experiment log.
+  - `archive/` — Unreferenced legacy reference tools preserved off the active path (`validate_v7.py`, `audit_v7_stats.py`, `audit_v7_2_stress.py`, `bias_audit.py`, `auto_audit.py`, `audit_schema.json`, `theorycrafter.md`).
 
 ## 4. Ordered Roadmap & Open Issues
 

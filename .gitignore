@@ -7,3 +7,7 @@ data/assets/
 data/audit_logs/
 scripts/_diag_*.py
 _agy_test.py
+*.log
+*.tmp
+*.prof
+.pytest_cache/
