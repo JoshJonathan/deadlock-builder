@@ -1,9 +1,10 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import argparse
 import json
 import re
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
@@ -25,6 +26,7 @@ BILLY_HERO_ID = 72
 PHANTOM_I_BADGE = 91
 CUTOFF_DATE_UTC = "2026-11-26 00:00:00+00"
 MINOR_PATCH_UTC = "2026-11-30 00:00:00+00"
+DEFAULT_TRAIN_CUTOFF_UTC = "2026-12-10T00:00:00Z"
 
 COUNTER_ITEM_KEYWORDS = [
     "Healbane",
@@ -42,6 +44,23 @@ COUNTER_ITEM_KEYWORDS = [
     "Spirit Resilience",
     "Bullet Resilience",
 ]
+
+
+def natural_sort_key(text: str) -> list[tuple[int, Any]]:
+    return [(0, int(tok)) if tok.isdigit() else (1, tok.lower()) for tok in re.split(r"(\d+)", text)]
+
+
+def utc_timestamp_expr(df: pl.DataFrame, col: str = "start_time") -> pl.Expr:
+    dtype = df.schema[col]
+    if isinstance(dtype, pl.Datetime):
+        if dtype.time_zone is None:
+            return pl.col(col).dt.replace_time_zone("UTC")
+        return pl.col(col).dt.convert_time_zone("UTC")
+    return pl.from_epoch(pl.col(col), time_unit="s").dt.replace_time_zone("UTC")
+
+
+def parse_utc_iso(ts_str: str) -> datetime:
+    return datetime.fromisoformat(ts_str.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 def load_assets() -> tuple[dict[int, dict[str, Any]], dict[int, dict[str, Any]]]:
@@ -72,7 +91,7 @@ def collect_match_player_urls(manifest: dict[str, Any]) -> list[str]:
         for entry in raw_tables:
             if isinstance(entry, dict) and entry.get("name") == "match_player":
                 walk(entry)
-    return sorted(set(urls))
+    return sorted(set(urls), key=natural_sort_key)
 
 
 def group_by_partition(urls: list[str]) -> list[tuple[str, list[str]]]:
@@ -81,14 +100,23 @@ def group_by_partition(urls: list[str]) -> list[tuple[str, list[str]]]:
         parent = u.rsplit("/", 1)[0]
         groups[parent].append(u)
 
-    def sort_key(item: tuple[str, list[str]]) -> tuple[int, int, str]:
+    def sort_key(item: tuple[str, list[str]]) -> tuple[int, int, int, list[tuple[int, Any]]]:
         path = item[0]
-        is_delta = 1 if "delta" in path.lower() else 0
-        m = re.search(r"part-(\d+)", path)
-        part_num = int(m.group(1)) if m else -1
-        return (is_delta, part_num, path)
+        p_low = path.lower()
+        m_gen = re.search(r"/g(\d+)/", p_low)
+        gen_num = int(m_gen.group(1)) if m_gen else -1
+        if "/delta" in p_low:
+            tier = 2
+        elif "/residual" in p_low:
+            tier = 1
+        else:
+            tier = 0
+        m_part = re.search(r"part-(\d+)", p_low)
+        part_num = int(m_part.group(1)) if m_part else -1
+        return (gen_num, tier, part_num, natural_sort_key(path))
 
-    return sorted(groups.items(), key=sort_key, reverse=True)
+    ordered = sorted(groups.items(), key=sort_key, reverse=True)
+    return [(parent, sorted(u_list, key=natural_sort_key)) for parent, u_list in ordered]
 
 
 def sql_url_list(urls: list[str]) -> str:
@@ -96,7 +124,7 @@ def sql_url_list(urls: list[str]) -> str:
     return "[" + ", ".join(f"'{u}'" for u in escaped) + "]"
 
 
-def extract_phantom_billy_matches(max_partitions: int = 20, target_matches: int = 3000) -> pl.DataFrame:
+def extract_phantom_billy_matches(max_partitions: int = 60, target_matches: int = 3000) -> pl.DataFrame:
     manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))
     all_urls = collect_match_player_urls(manifest)
     partitions = group_by_partition(all_urls)
@@ -106,8 +134,7 @@ def extract_phantom_billy_matches(max_partitions: int = 20, target_matches: int 
     con.execute("INSTALL httpfs; LOAD httpfs;")
     con.execute("SET threads TO 8;")
 
-    # Probe newest & middle partition to detect chronological vs hash partitioning
-    base_parts = [p for p in partitions if "part-" in p[0]]
+    base_parts = [p for p in partitions if "part-" in p[0].lower()]
     chronological = False
     if len(base_parts) >= 2:
         newest_dir, newest_urls = base_parts[0]
@@ -115,17 +142,14 @@ def extract_phantom_billy_matches(max_partitions: int = 20, target_matches: int 
         n_min, n_max = con.execute(
             f"SELECT MIN(start_time), MAX(start_time) FROM read_parquet('{newest_urls[-1]}')"
         ).fetchall()[0]
-        m_min, m_max = con.execute(
-            f"SELECT MIN(start_time), MAX(start_time) FROM read_parquet('{mid_urls[-1]}')"
+        m_min, m_max, m_before_cutoff = con.execute(
+            f"SELECT MIN(start_time), MAX(start_time), MAX(start_time) < TIMESTAMPTZ '{CUTOFF_DATE_UTC}' FROM read_parquet('{mid_urls[-1]}')"
         ).fetchall()[0]
         print(f"Probe newest ({newest_dir.rsplit('/', 1)[-1]}): {n_min} .. {n_max}")
         print(f"Probe middle ({mid_dir.rsplit('/', 1)[-1]}): {m_min} .. {m_max}")
-        chronological = (n_min is not None and m_max is not None and n_min >= m_max) or (
-            m_max is not None and str(m_max) < CUTOFF_DATE_UTC[:10]
-        )
+        chronological = (n_min is not None and m_max is not None and n_min >= m_max) or bool(m_before_cutoff)
         print(f"Partition layout detected: {'CHRONOLOGICAL' if chronological else 'HASH / MIXED'}")
 
-        # Quick check of distinct mode labels in newest file
         modes = con.execute(
             f"""
             SELECT game_mode, match_mode, match_outcome, COUNT(*) AS rows
@@ -138,23 +162,22 @@ def extract_phantom_billy_matches(max_partitions: int = 20, target_matches: int 
         ).fetchall()
         print("Mode/outcome sample in newest file:", modes)
 
-    # Select candidate partitions
     selected_dfs: list[pl.DataFrame] = []
     seen_matches: set[int] = set()
     scanned = 0
 
     for part_dir, urls in partitions:
         if scanned >= max_partitions:
+            print(f"WARNING: Reached max_partitions={max_partitions} before chronological cutoff stop.")
             break
         label = part_dir.split("/match_player/")[-1] if "/match_player/" in part_dir else part_dir
 
-        # Footer check on sample file if chronological
-        if chronological and "delta" not in label.lower():
-            p_max = con.execute(
-                f"SELECT MAX(start_time) FROM read_parquet({sql_url_list([urls[-1]])})"
-            ).fetchall()[0][0]
-            if p_max is not None and str(p_max) < CUTOFF_DATE_UTC[:10]:
-                print(f"Stopping at {label}: max start_time ({p_max}) precedes {CUTOFF_DATE_UTC[:10]}.")
+        if chronological and "/delta" not in part_dir.lower() and "/residual" not in part_dir.lower():
+            p_max, is_older = con.execute(
+                f"SELECT MAX(start_time), MAX(start_time) < TIMESTAMPTZ '{CUTOFF_DATE_UTC}' FROM read_parquet({sql_url_list([urls[-1]])})"
+            ).fetchall()[0]
+            if is_older:
+                print(f"Stopping at {label}: max start_time ({p_max}) precedes {CUTOFF_DATE_UTC}.")
                 break
 
         scanned += 1
@@ -250,24 +273,62 @@ def extract_phantom_billy_matches(max_partitions: int = 20, target_matches: int 
         raise RuntimeError("No matching Phantom+ Billy matches found. Check mode/date filters.")
 
     full_df = pl.concat(selected_dfs, how="vertical_relaxed")
-    # Global dedup across base + delta partitions
     full_df = (
-        full_df.sort("created_at", descending=True)
+        full_df.with_columns(utc_timestamp_expr(full_df, "start_time").alias("start_time"))
+        .sort("created_at", descending=True)
         .unique(subset=["match_id", "player_slot"], keep="first")
     )
 
-    # Keep only complete 12-player matches with no abandons
     counts = full_df.group_by("match_id").agg(
         pl.len().alias("n_players"),
         pl.col("abandon_match_time_s").fill_null(0).max().alias("max_abandon"),
     )
     valid_ids = counts.filter((pl.col("n_players") == 12) & (pl.col("max_abandon") == 0))["match_id"]
     dropped = counts.height - valid_ids.len()
-    full_df = full_df.filter(pl.col("match_id").is_in(valid_ids))
+    full_df = full_df.filter(pl.col("match_id").is_in(valid_ids.implode()))
 
-    print(f"\nSaved {valid_ids.len()} complete, zero-abandon Phantom+ Billy matches to {CACHE_PATH} (dropped {dropped} incomplete/abandon).")
+    assert full_df.height == valid_ids.len() * 12, "Integrity failure: row count != 12 * match_count"
+    print(f"\nSaved {valid_ids.len():,} complete, zero-abandon Phantom+ Billy matches to {CACHE_PATH} (dropped {dropped:,} incomplete/abandon).")
     full_df.write_parquet(CACHE_PATH)
     return full_df
+
+
+def partition_train_and_report_vault_bounds(df: pl.DataFrame, train_cutoff_utc: str) -> pl.DataFrame:
+    """Strictly separate Train (< cutoff) from Sealed Vault (>= cutoff). Emits ONLY Vault count & UTC range."""
+    cutoff_dt = parse_utc_iso(train_cutoff_utc)
+    df_utc = df.with_columns(utc_timestamp_expr(df, "start_time").alias("_start_utc"))
+
+    match_bounds = df_utc.group_by("match_id").agg(
+        pl.col("_start_utc").min().alias("start_utc"),
+        pl.len().alias("n_rows"),
+    )
+    bad_rows = match_bounds.filter(pl.col("n_rows") != 12).height
+    if bad_rows > 0:
+        raise RuntimeError(f"Integrity error: {bad_rows} matches do not have exactly 12 player rows.")
+
+    train_m = match_bounds.filter(pl.col("start_utc") < pl.lit(cutoff_dt))
+    vault_m = match_bounds.filter(pl.col("start_utc") >= pl.lit(cutoff_dt))
+
+    def fmt_ts(val: Any) -> str:
+        if val is None:
+            return "n/a"
+        return val.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    print("\n" + "=" * 72)
+    print(f"TEMPORAL PARTITION INTEGRITY (EXPLICIT UTC CUTOFF: {train_cutoff_utc})")
+    print("=" * 72)
+    print(f"Total clean unique matches : {match_bounds.height:,} ({df_utc.height:,} player rows, 0 duplicate match_ids)")
+    print(
+        f"Train  (<  {train_cutoff_utc}) : {train_m.height:,} matches | "
+        f"{fmt_ts(train_m['start_utc'].min())} .. {fmt_ts(train_m['start_utc'].max())}"
+    )
+    print(
+        f"Vault  (>= {train_cutoff_utc}) : {vault_m.height:,} matches | "
+        f"{fmt_ts(vault_m['start_utc'].min())} .. {fmt_ts(vault_m['start_utc'].max())} [SEALED - METADATA ONLY]"
+    )
+
+    train_df = df_utc.filter(pl.col("_start_utc") < pl.lit(cutoff_dt)).drop("_start_utc")
+    return train_df
 
 
 def last_val(arr: list[Any] | None) -> float:
@@ -289,7 +350,13 @@ def val_at_time(times: list[int] | None, vals: list[Any] | None, target_s: int) 
     return best
 
 
-def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: dict[int, dict[str, Any]]) -> None:
+def analyze_dataset(
+    df: pl.DataFrame,
+    heroes: dict[int, dict[str, Any]],
+    items: dict[int, dict[str, Any]],
+    train_cutoff_utc: str,
+) -> None:
+    """Runs strictly on Train-only df (Vault already excluded before entering this function)."""
     shop_items = {
         iid: it
         for iid, it in items.items()
@@ -306,7 +373,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
     for iid, it in shop_items.items():
         item_cost[iid] = int(it.get("cost") or tier_cost_map.get(int(it.get("item_tier", 1)), 800))
 
-    # Build match lookup
     match_groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in df.iter_rows(named=True):
         match_groups[int(row["match_id"])].append(row)
@@ -322,7 +388,7 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
     badges = [rows[0]["avg_badge"] for rows in match_groups.values()]
 
     print("\n" + "=" * 72)
-    print("1. PHANTOM+ BILLY DATASET OVERVIEW (Nov 26+ Current Rules)")
+    print(f"1. PHANTOM+ BILLY TRAIN OVERVIEW (Train < {train_cutoff_utc} | VAULT EXCLUDED)")
     print("=" * 72)
     print(f"Complete zero-abandon matches : {n_matches} (Nov 30+ subset: {nov30_matches})")
     print(f"Match modes                   : {dict(mode_counts)}")
@@ -330,7 +396,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
     print(f"Avg lobby badge (91=Ph1)      : median={np.median(badges):.0f}, p75={np.percentile(badges, 75):.0f}, p90={np.percentile(badges, 90):.0f}")
     print(f"Match duration (min)          : median={np.median(durations):.1f}m (p25={np.percentile(durations, 25):.1f}m, p75={np.percentile(durations, 75):.1f}m)")
 
-    # Environment profiling accumulators
     enemy_hero_freq: Counter[int] = Counter()
     enemy_hero_wins_vs_billy: Counter[int] = Counter()
     killer_hero_counts: Counter[int] = Counter()
@@ -338,9 +403,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
     enemy_counter_presence: Counter[str] = Counter()
     lobby_features: list[list[float]] = []
     lobby_outcomes: list[int] = []
-
-    # Item purchase records for local WPA model:
-    # (item_id, buy_time_s, nw_diff_pct, won, kept)
     purchase_records: list[tuple[int, float, float, int, int]] = []
     billy_buy_counts: Counter[int] = Counter()
     billy_ability_first_max: Counter[str] = Counter()
@@ -354,7 +416,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
         enemies = [p for p in players if p["team"] != b_team]
         slot_to_hero = {int(p["player_slot"]): int(p["hero_id"]) for p in players}
 
-        # Death TTK & Killer tracking
         d_times = billy["death_game_time_s"] or []
         d_killers = billy["death_killer_slot"] or []
         d_ttks = billy["death_ttk_s"] or []
@@ -369,7 +430,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
                 else:
                     ttk_by_phase["25m+"].append(float(ttk))
 
-        # Enemy hero frequency, damage-investment split, and counter items
         e_weapon_spend = 0.0
         e_spirit_spend = 0.0
         e_vit_spend = 0.0
@@ -413,7 +473,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
         for kw in counters_seen_this_match:
             enemy_counter_presence[kw] += 1
 
-        # Ally frontline proxy (average ally max HP and vitality investment)
         ally_max_hp_avg = np.mean([last_val(a["stats_max_health"]) for a in allies]) if allies else 0.0
         ally_frontline_count = sum(1 for a in allies if last_val(a["stats_max_health"]) >= 2800)
 
@@ -434,7 +493,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
         ])
         lobby_outcomes.append(1 if billy["won"] else 0)
 
-        # Billy item purchases + team NW lead at purchase timestamp
         b_iids = billy["items_item_id"] or []
         b_times = billy["items_game_time_s"] or []
         b_solds = billy["items_sold_time_s"] or []
@@ -456,7 +514,6 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
             seen_items_for_billy.add(iid_int)
             billy_buy_counts[iid_int] += 1
 
-            # Team NW at t_buy
             ally_nw = sum(val_at_time(p["stats_time_stamp_s"], p["stats_net_worth"], t_buy) for p in players if p["team"] == b_team)
             enemy_nw = sum(val_at_time(p["stats_time_stamp_s"], p["stats_net_worth"], t_buy) for p in players if p["team"] != b_team)
             tot_nw = max(ally_nw + enemy_nw, 1000.0)
@@ -464,9 +521,8 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
             kept = 1 if sold_t == 0 else 0
             purchase_records.append((iid_int, float(t_buy), float(nw_diff_pct), 1 if billy["won"] else 0, kept))
 
-    # --- SECTION 2: THREAT PROFILE & TTK ---
     print("\n" + "=" * 72)
-    print("2. EMPIRICAL PHANTOM+ ENVIRONMENT & BILLY SURVIVAL WINDOWS")
+    print("2. EMPIRICAL PHANTOM+ ENVIRONMENT & BILLY SURVIVAL WINDOWS (TRAIN ONLY)")
     print("=" * 72)
     print("Billy Death Time-To-Kill (seconds) by game phase:")
     for phase, vals in ttk_by_phase.items():
@@ -499,9 +555,8 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
         hname = heroes.get(hid, {}).get("name", f"Hero {hid}")
         print(f"  {hname:<18}: {cnt / tot_deaths:5.1%} of Billy deaths ({cnt})")
 
-    # --- SECTION 3: LOBBY CLUSTERING ---
     print("\n" + "=" * 72)
-    print("3. DATA-DRIVEN ENEMY/ALLY LOBBY CLUSTERING (K-Means)")
+    print("3. DATA-DRIVEN ENEMY/ALLY LOBBY CLUSTERING (K-Means, TRAIN ONLY)")
     print("=" * 72)
     if len(X) >= 50:
         scaler = StandardScaler()
@@ -530,13 +585,11 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
                 f"allyFront={sub[:, 5].mean():.2f}"
             )
 
-    # --- SECTION 4: LOCAL STATE-CONDITIONED WPA ITEM AUDIT ---
     print("\n" + "=" * 72)
-    print("4. PHANTOM+ BILLY ITEM AUDIT (Local State-Conditioned WPA)")
+    print("4. PHANTOM+ BILLY ITEM AUDIT (Local State-Conditioned WPA, TRAIN ONLY)")
     print("=" * 72)
     if purchase_records:
         rec_arr = np.array(purchase_records)
-        # Logistic model: P(win | nw_diff_pct, buy_time_min, nw_diff_pct * buy_time_min)
         t_min = rec_arr[:, 1] / 60.0
         nw_d = rec_arr[:, 2]
         y_buy = rec_arr[:, 3].astype(int)
@@ -581,7 +634,7 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
 
         rows_out.sort(key=lambda r: r["wpa"], reverse=True)
         header = f"{'Item':<24} {'T':>1} {'Cat':>3} {'Pick':>6} {'tMed':>5} {'Keep':>5} {'RawWR':>6} {'ExpWR':>6} {'WPA':>7} {'±SE':>5} {'EvenWPA':>8}"
-        print(f"(Minimum sample: n >= {min_buys} buys across {n_matches} matches)\n")
+        print(f"(Minimum sample: n >= {min_buys} buys across {n_matches} Train matches)\n")
         print("TOP 20 BY STATE-CONDITIONED WPA:")
         print(header)
         print("-" * len(header))
@@ -614,8 +667,10 @@ def analyze_dataset(df: pl.DataFrame, heroes: dict[int, dict[str, Any]], items: 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--use-cache", action="store_true", help="Reuse cached data/phantom_billy_matches.parquet")
-    parser.add_argument("--max-partitions", type=int, default=20, help="Max data-lake partitions to scan")
+    parser.add_argument("--extract-only", action="store_true", help="Extract parquet and report Train/Vault counts & UTC bounds only")
+    parser.add_argument("--max-partitions", type=int, default=60, help="Max data-lake partitions to scan")
     parser.add_argument("--target-matches", type=int, default=3000, help="Stop early if hash-partitioned")
+    parser.add_argument("--train-cutoff-utc", type=str, default=DEFAULT_TRAIN_CUTOFF_UTC, help="Strict UTC Train/Vault boundary (Train < cutoff)")
     args = parser.parse_args()
 
     heroes, items = load_assets()
@@ -627,7 +682,11 @@ def main() -> None:
             max_partitions=args.max_partitions,
             target_matches=args.target_matches,
         )
-    analyze_dataset(df, heroes, items)
+
+    train_df = partition_train_and_report_vault_bounds(df, args.train_cutoff_utc)
+    if args.extract_only:
+        return
+    analyze_dataset(train_df, heroes, items, args.train_cutoff_utc)
 
 
 if __name__ == "__main__":

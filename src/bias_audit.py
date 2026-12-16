@@ -1,7 +1,9 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
+import argparse
 import json
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,16 @@ ASSETS_DIR = DATA_DIR / "assets"
 CACHE_PATH = DATA_DIR / "phantom_billy_matches.parquet"
 OUT_JSON = DATA_DIR / "billy_empirical_audit.json"
 BILLY_HERO_ID = 72
+DEFAULT_TRAIN_CUTOFF_UTC = "2026-12-10T00:00:00Z"
+
+
+def utc_timestamp_expr(df: pl.DataFrame, col: str = "start_time") -> pl.Expr:
+    dtype = df.schema[col]
+    if isinstance(dtype, pl.Datetime):
+        if dtype.time_zone is None:
+            return pl.col(col).dt.replace_time_zone("UTC")
+        return pl.col(col).dt.convert_time_zone("UTC")
+    return pl.from_epoch(pl.col(col), time_unit="s").dt.replace_time_zone("UTC")
 
 
 def val_at_time(times: list[int] | None, vals: list[Any] | None, target_s: int) -> float:
@@ -29,6 +41,10 @@ def val_at_time(times: list[int] | None, vals: list[Any] | None, target_s: int) 
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Train-only skill- and personal-NW-controlled Billy item audit")
+    ap.add_argument("--train-cutoff-utc", type=str, default=DEFAULT_TRAIN_CUTOFF_UTC, help="Strict UTC Train upper bound (Train < cutoff; Vault strictly excluded)")
+    args = ap.parse_args()
+
     items_raw = json.loads((ASSETS_DIR / "items.json").read_text(encoding="utf-8"))
     shop_items = {
         int(i["id"]): i
@@ -39,12 +55,20 @@ def main() -> None:
         and i.get("shopable", True)
     }
 
-    df = pl.read_parquet(CACHE_PATH)
+    cutoff_dt = datetime.fromisoformat(args.train_cutoff_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
+    raw_df = pl.read_parquet(CACHE_PATH)
+    train_df = raw_df.with_columns(utc_timestamp_expr(raw_df, "start_time").alias("_start_utc")).filter(
+        pl.col("_start_utc") < pl.lit(cutoff_dt)
+    )
+    if train_df.height == 0:
+        raise RuntimeError(f"No Train rows found strictly before {args.train_cutoff_utc}")
+    max_train_ts = train_df["_start_utc"].max()
+    assert max_train_ts is not None and max_train_ts < cutoff_dt, "Vault leakage guard violated!"
+
     match_groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for row in df.iter_rows(named=True):
+    for row in train_df.iter_rows(named=True):
         match_groups[int(row["match_id"])].append(row)
 
-    # 1. Per-account Billy totals for Leave-One-Out (LOO) skill proxy
     acct_games: Counter[int] = Counter()
     acct_wins: Counter[int] = Counter()
     billy_matches: list[dict[str, Any]] = []
@@ -62,14 +86,12 @@ def main() -> None:
     n_matches = len(billy_matches)
     repeat_players = sum(1 for c in acct_games.values() if c >= 4)
     repeat_match_share = sum(c for c in acct_games.values() if c >= 4) / max(n_matches, 1)
+    print(f"TRAIN-ONLY BIAS AUDIT (cutoff < {args.train_cutoff_utc} | n_train={n_matches:,} | VAULT EXCLUDED)")
     print(f"Unique Billy accounts: {len(acct_games)} | Repeat accounts (>=4 games): {repeat_players} ({repeat_match_share:.1%} of matches)")
 
-    # Empirical Bayes prior strength (shrinks small-sample accounts toward 50.2%)
     prior_wr = sum(acct_wins.values()) / max(n_matches, 1)
     prior_n = 10.0
 
-    # 2. Build purchase records with rich controls
-    # Fields: item_id, buy_t, team_nw_diff, billy_nw_share, avg_badge, loo_wr, log_games, won, kept, match_idx
     records: list[tuple[int, float, float, float, float, float, float, int, int, int]] = []
     match_bought_items: list[set[int]] = []
     match_meta: list[dict[str, Any]] = []
@@ -132,27 +154,21 @@ def main() -> None:
     logg_arr = arr[:, 6]
     y_buy = arr[:, 7].astype(int)
 
-    # Model A: Naive Team-State WPA (same as before)
     Xa = np.column_stack([team_nw, t_min, team_nw * t_min])
     pa = LogisticRegression(max_iter=500).fit(Xa, y_buy).predict_proba(Xa)[:, 1]
     res_a = y_buy - pa
 
-    # Model B: Full Controlled WPA (Team NW + Billy Personal NW Share + Badge + LOO Player Skill)
     Xb = np.column_stack([team_nw, billy_sh, t_min, team_nw * t_min, badge_arr, loo_arr, logg_arr])
     pb = LogisticRegression(max_iter=500).fit(Xb, y_buy).predict_proba(Xb)[:, 1]
     res_b = y_buy - pb
 
-    # Group record indices by item
     by_item: dict[int, list[int]] = defaultdict(list)
     for idx, rec in enumerate(records):
         by_item[int(rec[0])].append(idx)
 
-    # Helper: matched-time within-player fixed-effects delta for an item
-    # Evaluates state-controlled residual at the item's median buy time across all eligible matches
-    # lasting >= median buy time, then compares each repeat player's buy vs non-buy residuals.
     time_resid_cache: dict[int, np.ndarray] = {}
 
-    def get_match_residuals_at(t_bucket_s: int) -> tuple[np.ndarray, np.ndarray]:
+    def get_match_residuals_at(t_bucket_s: int) -> np.ndarray:
         if t_bucket_s in time_resid_cache:
             return time_resid_cache[t_bucket_s]
         elig_idxs = [i for i, mm in enumerate(match_meta) if mm["duration_s"] >= t_bucket_s]
@@ -178,7 +194,6 @@ def main() -> None:
         time_resid_cache[t_bucket_s] = res_map
         return res_map
 
-    # Pre-index matches per repeat account (>=4 games)
     acct_to_matches: dict[int, list[int]] = defaultdict(list)
     for m_i, mm in enumerate(match_meta):
         if acct_games[mm["aid"]] >= 4:
@@ -192,11 +207,9 @@ def main() -> None:
             continue
         it = shop_items[iid]
         t_med_s = float(np.median(arr[idxs, 1]))
-        # Round median time to nearest 120s bucket to reuse logistic state baselines cleanly
         t_bucket = max(120, int(round(t_med_s / 120.0) * 120))
         res_at_t = get_match_residuals_at(t_bucket)
 
-        # Within-player fixed effects (inverse-variance weighted paired diff)
         deltas = []
         weights = []
         for aid, m_list in acct_to_matches.items():
@@ -221,12 +234,10 @@ def main() -> None:
             d_arr = np.array(deltas)
             within_delta = float(np.sum(w_arr * d_arr) / np.sum(w_arr))
             within_eff_n = float(np.sum(w_arr))
-            # Approx SE of weighted mean
             within_se = float(np.sqrt(np.sum((w_arr ** 2) * ((d_arr - within_delta) ** 2))) / np.sum(w_arr))
         else:
             within_delta, within_se, within_eff_n = float("nan"), float("nan"), 0.0
 
-        # Buyer skill & personal-lead diagnostics
         buyer_badge = float(np.mean(arr[idxs, 4]))
         buyer_loo = float(np.mean(arr[idxs, 5]))
         buyer_nw_share = float(np.mean(arr[idxs, 3]))
@@ -256,7 +267,6 @@ def main() -> None:
             "buyer_personal_nw_share": buyer_nw_share,
         })
 
-    # Print comparison sorted by Controlled WPA
     audit_rows.sort(key=lambda r: r["ctrl_wpa"], reverse=True)
     avg_badge_all = float(np.mean([m["badge"] for m in match_meta]))
     print(f"Dataset baseline: AvgBadge={avg_badge_all:.2f} | PriorWR={prior_wr:.2%}\n")
@@ -288,18 +298,15 @@ def main() -> None:
     for r in audit_rows[-15:]:
         print(fmt_row(r))
 
-    print("\nBIGGEST SHIFTS (Naive WPA -> Controlled WPA, exposing Skill/Fed-Carry Bias):")
-    shifts = sorted(audit_rows, key=lambda r: abs(r["naive_wpa"] - r["ctrl_wpa"]), reverse=True)[:12]
-    for r in shifts:
-        diff = r["ctrl_wpa"] - r["naive_wpa"]
-        print(
-            f"  {r['name'][:22]:<22}: Naive {r['naive_wpa']:>+6.2%} -> Ctrl {r['ctrl_wpa']:>+6.2%} "
-            f"(shift {diff:>+6.2%}) | BadgeΔ={r['buyer_avg_badge']-avg_badge_all:>+5.2f} | "
-            f"LOO_WR={r['buyer_loo_wr']:5.1%} | PersNW={r['buyer_personal_nw_share']:>+6.2%}"
-        )
-
-    OUT_JSON.write_text(json.dumps({"baseline_badge": avg_badge_all, "baseline_wr": prior_wr, "items": audit_rows}, indent=2), encoding="utf-8")
-    print(f"\nSaved skill-controlled audit to {OUT_JSON}")
+    payload = {
+        "train_cutoff_utc": args.train_cutoff_utc,
+        "n_train": n_matches,
+        "baseline_badge": avg_badge_all,
+        "baseline_wr": prior_wr,
+        "items": audit_rows,
+    }
+    OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"\nSaved Train-only skill-controlled audit ({n_matches:,} matches) to {OUT_JSON}")
 
 
 if __name__ == "__main__":

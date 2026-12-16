@@ -1,8 +1,10 @@
 ﻿# Deadlock Builder (Billy, Patch 5044) — v9.0 Dev State & Roadmap
 
 ## 1. Hard Engineering Invariants (Never Violate)
-- **Zero Data Leakage:** All calibration and validation stay strictly on Train (`v7_train_calibration.json`, `v9_train_time_curve.json`, `n=5,048` matches). Never touch Vault.
-- **Train OOF Gate Baseline:** `python src\eval_train_gate.py` must stay green (`mean_pcorr = +0.0469` [up from `+0.0462` pre-Phase 2C] | `15m=+0.0407`, `22m=+0.0432`, `30m=+0.0604`, `cross_14.4k=+0.0470`, `cross_25.6k=+0.0432`).
+- **Zero Data Leakage:** All calibration and validation stay strictly on Train (`v7_train_calibration.json`, `v9_train_time_curve.json`, `billy_empirical_audit.json`; active `v9.1` cutoff `< 2026-12-10T00:00:00Z`, `n_train=13,908` matches; historical `v9.0` Dec 7 split `n_train=5,048`). Sealed Vault (`>= 2026-12-10T00:00:00Z`, `n_vault=5,469`) is NEVER inspected beyond total match count and min/max UTC timestamps.
+- **Train OOF Gate Baseline:** `python src\eval_train_gate.py` must stay green:
+  - **Active `v9.1` Baseline (Frozen `v9.0` Physics, `n_train=13,908`, `< 2026-12-10T00:00:00Z`):** `mean_pcorr = +0.0342` (`0.034206`) | `15m=+0.0348` (`z=+3.63`), `22m=+0.0318` (`z=+3.11`), `30m=+0.0331` (`z=+2.90`), `cross_14.4k=+0.0335` (`z=+3.63`), `cross_25.6k=+0.0379` (`z=+3.63`).
+  - **Historical `v9.0` Baseline (Dec 7 Split, `n_train=5,048`, `fba4e67`):** `mean_pcorr = +0.0469` [up from `+0.0462` pre-Phase 2C] | `15m=+0.0407`, `22m=+0.0432`, `30m=+0.0604`, `cross_14.4k=+0.0470`, `cross_25.6k=+0.0432`.
 - **Parity & Legality:**
   - Any pure performance refactor must pass `<1e-12` numerical parity against pre-edit outputs.
   - Slot legality: `8 -> 9 -> 10 -> 11 -> 12` flex unlocks (Stage 1 checkpoints fixed to `8/8/10/12/12`; Stage 2 enforces exact flex unlock minutes).
@@ -64,17 +66,20 @@
   - `src/items_v4.py` — Item parsing (`tooltip_sections`), stat aggregation, explicit passives (`105` modeled / `144` pool).
   - `src/eval_train_gate.py` — Leak-free 5-fold Train OOF validation gate.
   - `scripts/audit_v9.py` — Standalone v9.0 invariant (prefix parity, legality, export dupes, `2..7m` lane-float detector) & 5-family synthetic buff discoverability harness.
-- **Data Ingestion & Profiling (`src/`):**
-  - `src/ingest.py` — Match and asset ingestion pipeline.
+- **Data Ingestion, Profiling & Train-Only Calibration (`src/`):**
+  - `src/ingest.py` — Patch-drift-guarded asset & manifest ingestion pipeline (`--check-only`, `--manifest-only`, natural URL sort, `versions[-1]`).
   - `src/check_vdata_and_patches.py` — Patch & `.vdata` verification checks.
-  - `src/env_profiler.py` — Match dataset extraction & environment/calibration profiler.
+  - `src/env_profiler.py` — Match dataset extraction (natural numeric partition sort across `g3/delta`, `g3/residual`, `g3/base/part-N`) & Train-only environment profiler (`< 2026-12-10T00:00:00Z`, Vault sealed).
+  - `src/audit_v7_stats.py` — Leak-free Train-only `data/v7_train_calibration.json` generator (resists, HP, SP, shred, rolling-300s enemy HPS, boon curve) & 22m confounder audit.
+  - `src/build_v9_time_curve.py` — Leak-free Train-only `data/v9_train_time_curve.json` generator (`1..42m` `p_reach`, `med_nw`, `spm`, `p_s9..p_s12`).
+  - `src/bias_audit.py` — Leak-free Train-only `data/billy_empirical_audit.json` generator (skill- and personal-NW-controlled WPA).
 - **Data, Calibration & Exports (`data/`):**
   - `data/v7_train_calibration.json`, `data/v9_train_time_curve.json`, `data/billy_empirical_audit.json`, `data/manifest.json` — Tracked Train calibration, time curves, empirical audit, and dataset manifest.
   - `data/billy_decision_dossier.md`, `data/billy_ingame_builds.md` — Active v9.0 decision dossier and Build-Editor exports.
   - `data/phantom_billy_matches.parquet`, `data/assets/` — Local ignored match dataset and Patch 5044 game assets.
 - **Docs & Archive (`docs/`, `archive/`):**
   - `docs/V9_DEV_STATE.md`, `docs/EXPERIMENT_LOG.md` — Active v9.0 dev state/roadmap and historical experiment log.
-  - `archive/` — Unreferenced legacy reference tools preserved off the active path (`validate_v7.py`, `audit_v7_stats.py`, `audit_v7_2_stress.py`, `bias_audit.py`, `auto_audit.py`, `audit_schema.json`, `theorycrafter.md`).
+  - `archive/` — Unreferenced legacy reference tools preserved off the active path (`validate_v7.py`, `audit_v7_2_stress.py`, `auto_audit.py`, `audit_schema.json`, `theorycrafter.md`).
 
 ## 4. Ordered Roadmap & Open Issues
 
@@ -134,3 +139,26 @@
 - **Phase 1 Split & Guardrails:**
   - **Recommended Split:** Fixed UTC cutoff at `2026-12-10T00:00:00Z` -> **Train** `Nov 26 00:00Z .. Dec 10 00:00Z` (`~10,900` matches, `~67%`, pre-`6905`, absorbing untouched Dec 1-7 Vault + Dec 7-9) and **New Sealed Vault** `Dec 10 00:00Z .. Dec 16 00:58Z` (`~5,430` matches, `~33%`, all post-`6905` Holiday builds). *(Alternative strict 60/40 parity cutoff: `2026-12-09T00:00:00Z`, `~9.8k` Train / `~6.5k` Vault.)*
   - **Phase 1 Fixes Required:** Sort `match_player` `part-N` directories numerically (lexicographical sort halts at `part-99` and skips `part-150..155`), and freeze ingestion before The Broker / Corrupted Items activates (which will require a patch-boundary split).
+
+### v9.1 Phase 1: Data Expansion, Numeric Partition-Sort Fix & New Sealed Temporal Vault (2026-12-16 — DONE, Zero Physics Changes)
+- **Patch-Drift Guard & Manifest (`src/ingest.py --manifest-only`):** Verified live `client_version=6913` (`0` hero diffs, `0` Billy kit or shop upgrade diffs, `0` rank diffs, only known Holiday Hideout modifiers and `Stalker's Mark` text diff); local `data/assets/` left untouched. Refreshed `data/manifest.json` to `v2314` (`2,541` `match_player` files: `2,417` `g3/base/part-0..155`, `47` `g3/delta`, `77` `g3/residual`).
+- **Pipeline & Calibration Fixes Landed (Zero edits to `billy.py`, `items_v4.py`, `timeline.py`, or `solver.py`):**
+  - `src/env_profiler.py`: Fixed lexicographical URL/partition sorting with natural numeric keys, added `g3/residual` ahead of `g3/base/part-N` (closing a `2,091`-match Dec 12–14 gap), normalized `start_time` to UTC, and enforced `< 2026-12-10T00:00:00Z` before `analyze_dataset()` (Vault emits counts + min/max UTC timestamps only).
+  - `src/eval_train_gate.py`: Replaced hardcoded 60% slice with explicit `--train-cutoff-utc 2026-12-10T00:00:00Z` pre-filter on UTC-normalized Polars rows *before* building `all_heroes` / `match_groups`.
+  - `src/ingest.py`: Added read-only live patch-drift guard before any write, fixed `versions[-1]` lookup, and applied natural URL sorting.
+  - Restored `src/audit_v7_stats.py` (added self-contained rolling-300s `enemy_tot_hps_*` verified to `0.0` diff vs `v9.0`) & `src/bias_audit.py` from `archive/` with strict `< 2026-12-10T00:00:00Z` UTC filtering; added `src/build_v9_time_curve.py` (verified `0.000000` max diff across all 42 minutes on the legacy `5,048` 60% split before regenerating).
+- **Dataset Manifest & Temporal Partition Integrity (`data/phantom_billy_matches.parquet`):**
+  - **Total Clean Matches:** `19,377` complete 12-player zero-abandon Phantom+ Billy matches (`232,524` player rows, `0` duplicate `match_id`s, `739` incomplete/abandon dropped; `871–1,090/day` every full UTC day Nov 26–Dec 15).
+  - **Train (`< 2026-12-10T00:00:00Z`):** `13,908` matches (`71.8%`, `2026-11-26T00:01:03Z .. 2026-12-09T23:57:03Z`). *(Higher than Phase 0B's `~10.9k` estimate due to Dec 14 base re-fold backfilling `~2.7k` clean Nov 26–Dec 6 matches.)*
+  - **New Sealed Vault (`>= 2026-12-10T00:00:00Z`):** `5,469` matches (`28.2%`, `2026-12-10T00:00:44Z .. 2026-12-16T02:02:52Z`, strictly sealed — zero gameplay stats inspected).
+- **Regenerated Train-Only Calibration Artifacts (`n_train=13,908`):** `data/v7_train_calibration.json`, `data/v9_train_time_curve.json`, and `data/billy_empirical_audit.json`.
+- **New `v9.1` Frozen-Physics Train OOF Baseline (`src/eval_train_gate.py`, `13.1s`):**
+  - `mean_pcorr = +0.0342` (`0.034206`) | `15m = +0.0348` (`Q4-Q1 +4.01% ± 1.10%`, `z=+3.63`, `n=13,813`) | `22m = +0.0318` (`+3.23% ± 1.04%`, `z=+3.11`, `n=13,162`) | `30m = +0.0331` (`+3.94% ± 1.36%`, `z=+2.90`, `n=7,218`) | `cross_14.4k = +0.0335` (`+3.70% ± 1.02%`, `z=+3.63`, `n=13,737`) | `cross_25.6k = +0.0379` (`+3.90% ± 1.07%`, `z=+3.63`, `n=10,607`).
+- **Refreshed Solver Exports & Audit (`59.27s` wall; `audit_v9.py --strict-lane-float` `PASS` in `20.5s`):**
+  - **Invariants:** `33/33` prefix parity `0.000e+00` | `4` exported builds `0` dupes | `0/4` lane-float flags (`792g–836g` max @7m) | `5/5` synthetic buff discoverability `PASS`.
+  - **Notable Deltas vs. `v9.0` (`1470b1b`):**
+    - `bashdown_tempo`: `J_32m=0.9559 / J_42m=0.9585` (`+16.7%/+17.4%` vs `Cluster0`, `+14.4%/+15.3%` vs `Cluster1`; `18` trips, `2` sells, `1/4` active `Scourge`); added `Stalker` (`@11m`), shifted `Scourge` earlier (`@21m`), replaced late `Colossus`+`Debuff Reducer` with `Spellbreaker` (`@37m`)+`Greater Expansion` (`@40m`), and flipped `Blasted T2` ahead of `Rising Ram T1` (`3 AP` vs `4 AP`) + `Blasted T3` ahead of `Chain Gang T2/T3`.
+    - `spirit_skew`: `+6.4% J_32m / +6.7% J_42m` vs Blind (`18` trips, `1/4` active); replaced late `Colossus` with `Witchmail` (`@33m`).
+    - `gun_skew`: `+7.6% J_32m / +7.2% J_42m` vs Blind (`18` trips, `4` sells, `2/4` actives `Grit`+`Scourge`); pivoted into `Grit -> Weapon Shielding`, `Stalker`, `Greater Expansion`, and `Plated Armor` (`@41m`).
+    - `chain_gang_initiator`: `17` trips, `0` sells, `2/4` actives (`Colossus`, late `Cultist Sacrifice @34m`, `+80g` div); bundled `Spirit Snatch + Mystic Expansion` (`@14m`) and `Compress Cooldown + Cultist Sacrifice` (`@34m`) + `Hunter's Aura` (`@41m`).
+    - `close_range_duelist` (dossier-only): `20` trips, `4` sells; replaced `Battle Vest`/`Inhibitor` with `Rapid Rounds -> Swift Striker`, `Bullet Resilience`, and `Spellbreaker`.

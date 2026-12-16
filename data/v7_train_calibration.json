@@ -1,66 +1,68 @@
 {
-  "split_ts": 1796141065,
+  "split_ts": 1796860800,
+  "train_cutoff_utc": "2026-12-10T00:00:00Z",
+  "n_train": 13908,
   "checkpoints": {
     "early_4.8k": {
-      "enemy_hp_p50": 1092.0,
-      "enemy_sp_p50": 16.0,
-      "enemy_bullet_resist_mean": 0.0234,
-      "enemy_spirit_resist_mean": 0.0055,
-      "enemy_b_shred": 0.0202,
-      "enemy_s_shred": 0.0128,
-      "enemy_tot_hps_mean": 2.44,
-      "enemy_tot_hps_p75": 3.87
+      "enemy_hp_p50": 1104.0,
+      "enemy_sp_p50": 15.0,
+      "enemy_bullet_resist_mean": 0.0267,
+      "enemy_spirit_resist_mean": 0.0058,
+      "enemy_b_shred": 0.0195,
+      "enemy_s_shred": 0.0125,
+      "enemy_tot_hps_mean": 2.48,
+      "enemy_tot_hps_p75": 3.89
     },
     "mid_14.4k": {
-      "enemy_hp_p50": 1679.0,
+      "enemy_hp_p50": 1692.0,
       "enemy_sp_p50": 45.0,
-      "enemy_bullet_resist_mean": 0.0795,
-      "enemy_spirit_resist_mean": 0.0528,
-      "enemy_b_shred": 0.0759,
-      "enemy_s_shred": 0.0516,
-      "enemy_tot_hps_mean": 2.63,
-      "enemy_tot_hps_p75": 3.79
+      "enemy_bullet_resist_mean": 0.0845,
+      "enemy_spirit_resist_mean": 0.0539,
+      "enemy_b_shred": 0.0778,
+      "enemy_s_shred": 0.0517,
+      "enemy_tot_hps_mean": 2.62,
+      "enemy_tot_hps_p75": 3.77
     },
     "late_25.6k": {
-      "enemy_hp_p50": 2631.0,
-      "enemy_sp_p50": 85.0,
-      "enemy_bullet_resist_mean": 0.125,
-      "enemy_spirit_resist_mean": 0.1375,
-      "enemy_b_shred": 0.1236,
-      "enemy_s_shred": 0.1027,
-      "enemy_tot_hps_mean": 9.85,
-      "enemy_tot_hps_p75": 13.47
+      "enemy_hp_p50": 2654.0,
+      "enemy_sp_p50": 84.0,
+      "enemy_bullet_resist_mean": 0.1312,
+      "enemy_spirit_resist_mean": 0.14,
+      "enemy_b_shred": 0.1248,
+      "enemy_s_shred": 0.1044,
+      "enemy_tot_hps_mean": 9.71,
+      "enemy_tot_hps_p75": 13.17
     },
     "end_38.4k": {
-      "enemy_hp_p50": 3297.0,
+      "enemy_hp_p50": 3314.0,
       "enemy_sp_p50": 114.0,
-      "enemy_bullet_resist_mean": 0.1596,
-      "enemy_spirit_resist_mean": 0.2301,
+      "enemy_bullet_resist_mean": 0.165,
+      "enemy_spirit_resist_mean": 0.2332,
       "enemy_b_shred": 0.1341,
-      "enemy_s_shred": 0.1474,
-      "enemy_tot_hps_mean": 14.58,
-      "enemy_tot_hps_p75": 19.28
+      "enemy_s_shred": 0.1473,
+      "enemy_tot_hps_mean": 14.39,
+      "enemy_tot_hps_p75": 19.01
     }
   },
   "boon_curve": [
     {
-      "nw": 14061.0,
+      "nw": 14108.0,
       "boons": 20.0
     },
     {
-      "nw": 20183.0,
+      "nw": 20171.0,
       "boons": 25.0
     },
     {
-      "nw": 25739.0,
+      "nw": 25760.0,
       "boons": 28.0
     },
     {
-      "nw": 31826.0,
+      "nw": 31824.0,
       "boons": 30.0
     },
     {
-      "nw": 39382.0,
+      "nw": 39374.0,
       "boons": 33.0
     }
   ]

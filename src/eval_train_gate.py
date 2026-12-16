@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import random
 import sys
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,16 @@ from solver import META_BENCHMARKS, PHANTOM_CHECKPOINTS, ShopItem, load_shop_and
 CACHE_PATH = Path("data/phantom_billy_matches.parquet")
 BILLY_HERO_ID = 72
 SPLIT_KEYS = ("15m", "22m", "30m", "cross_14.4k", "cross_25.6k")
+DEFAULT_TRAIN_CUTOFF_UTC = "2026-12-10T00:00:00Z"
+
+
+def utc_timestamp_expr(df: pl.DataFrame, col: str = "start_time") -> pl.Expr:
+    dtype = df.schema[col]
+    if isinstance(dtype, pl.Datetime):
+        if dtype.time_zone is None:
+            return pl.col(col).dt.replace_time_zone("UTC")
+        return pl.col(col).dt.convert_time_zone("UTC")
+    return pl.from_epoch(pl.col(col), time_unit="s").dt.replace_time_zone("UTC")
 
 
 def val_at_time(times: list[int] | None, vals: list[Any] | None, target_s: int) -> float | None:
@@ -163,7 +174,6 @@ def compute_paired_bootstrap(
         base_sc[k] = base[f"{k}_sc"].astype(np.float64)
         base_win[k] = base[f"{k}_win"].astype(np.float64)
 
-    # 1. Per-split improvements & point delta
     split_deltas: dict[str, float] = {}
     for k in SPLIT_KEYS:
         _, sc_c, win_c = cand_arrays[k]
@@ -173,7 +183,6 @@ def compute_paired_bootstrap(
     mean_delta = float(np.mean(list(split_deltas.values())))
     splits_improved = sum(1 for d in split_deltas.values() if d > 0.0)
 
-    # 2. Per-fold improvements across the 5 account-grouped folds
     folds_improved = 0
     fold_deltas: list[float] = []
     for f in range(k_folds):
@@ -191,7 +200,6 @@ def compute_paired_bootstrap(
         if fd > 0.0:
             folds_improved += 1
 
-    # 3. Account-clustered paired bootstrap over unique accounts across all 5 splits
     all_accts = np.unique(np.concatenate([cand_arrays[k][0] for k in SPLIT_KEYS]))
     n_accts = len(all_accts)
     idx_map = {k: np.searchsorted(all_accts, cand_arrays[k][0]) for k in SPLIT_KEYS}
@@ -258,6 +266,7 @@ def run_parity_and_sanity(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Train-only 5-fold OOF gate with optional paired bootstrap")
+    ap.add_argument("--train-cutoff-utc", type=str, default=DEFAULT_TRAIN_CUTOFF_UTC, help="Strict UTC Train upper bound (Train < cutoff; Vault strictly excluded)")
     ap.add_argument("--save-baseline", type=str, default=None, help="Save per-match OOF arrays (.npz) for paired tests")
     ap.add_argument("--compare-baseline", type=str, default=None, help="Compare against saved baseline (.npz)")
     args = ap.parse_args()
@@ -273,21 +282,28 @@ def main() -> None:
         print(json.dumps(payload))
         sys.exit(1)
 
-    df = pl.read_parquet(CACHE_PATH)
+    cutoff_dt = datetime.fromisoformat(args.train_cutoff_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
+    raw_df = pl.read_parquet(CACHE_PATH)
+    # STRICTLY FILTER TRAIN BEFORE TOUCHING ANY ROWS OR BUILDING all_heroes (ZERO VAULT LEAKAGE)
+    train_df = raw_df.with_columns(utc_timestamp_expr(raw_df, "start_time").alias("_start_utc")).filter(
+        pl.col("_start_utc") < pl.lit(cutoff_dt)
+    )
+    if train_df.height == 0:
+        raise RuntimeError(f"No Train rows found strictly before {args.train_cutoff_utc}")
+    max_train_ts = train_df["_start_utc"].max()
+    assert max_train_ts is not None and max_train_ts < cutoff_dt, "Vault leakage guard violated!"
+
     match_groups: dict[int, list[dict[str, Any]]] = defaultdict(list)
     match_times: dict[int, int] = {}
     all_heroes: set[int] = set()
-    for row in df.iter_rows(named=True):
+    for row in train_df.iter_rows(named=True):
         mid = int(row["match_id"])
         match_groups[mid].append(row)
         all_heroes.add(int(row["hero_id"]))
         if mid not in match_times:
-            st_val = row["start_time"]
-            match_times[mid] = int(st_val.timestamp()) if hasattr(st_val, "timestamp") else int(st_val)
+            match_times[mid] = int(row["_start_utc"].timestamp())
 
-    # STRICTLY TRAIN-ONLY (first 60% chronologically; Vault is NEVER touched here)
-    sorted_mids = sorted(match_times.keys(), key=lambda m: match_times[m])
-    train_mids = sorted_mids[: int(len(sorted_mids) * 0.60)]
+    train_mids = sorted(match_times.keys(), key=lambda m: (match_times[m], m))
     hero_list = sorted(h for h in all_heroes if h != BILLY_HERO_ID)
     hero_idx = {h: i for i, h in enumerate(hero_list)}
     n_h = len(hero_list)
@@ -296,10 +312,9 @@ def main() -> None:
     oof_arrays: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
     print("=" * 94)
-    print(f"TRAIN-ONLY 5-FOLD OOF GATE (n_train_matches={len(train_mids):,} | VAULT STRICTLY EXCLUDED)")
+    print(f"TRAIN-ONLY 5-FOLD OOF GATE (n_train={len(train_mids):,} | cutoff < {args.train_cutoff_utc} | VAULT EXCLUDED)")
     print("=" * 94)
 
-    # 1. Fixed-time windows
     for key, t_s, cp in [
         ("15m", 900, PHANTOM_CHECKPOINTS[1]),
         ("22m", 1320, PHANTOM_CHECKPOINTS[2]),
@@ -358,9 +373,8 @@ def main() -> None:
         oof_arrays[key] = (accts_arr, sc_res, win_res)
         lift, se, z, corr = cluster_q4_q1(sc_res, win_res, accts_arr)
         metrics[key] = {"pcorr": round(corr, 5), "q4_q1": round(lift, 5), "z": round(z, 2), "n": len(wins)}
-        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ? {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
+        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>5}] Q4-Q1={lift:+.2%} ± {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
 
-    # 2. Survivorship-free matched-NW crossing windows
     for key, target_nw, cp in [
         ("cross_14.4k", 14400.0, PHANTOM_CHECKPOINTS[1]),
         ("cross_25.6k", 25600.0, PHANTOM_CHECKPOINTS[2]),
@@ -418,7 +432,7 @@ def main() -> None:
         oof_arrays[key] = (accts_arr, sc_res, win_res)
         lift, se, z, corr = cluster_q4_q1(sc_res, win_res, accts_arr)
         metrics[key] = {"pcorr": round(corr, 5), "q4_q1": round(lift, 5), "z": round(z, 2), "n": len(wins)}
-        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>4}] Q4-Q1={lift:+.2%} ? {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
+        print(f"  {key:<12} [TRAIN OOF | n={len(wins):>5}] Q4-Q1={lift:+.2%} ± {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
 
     if args.save_baseline:
         out_p = Path(args.save_baseline)
@@ -435,7 +449,7 @@ def main() -> None:
         paired = compute_paired_bootstrap(oof_arrays, Path(args.compare_baseline))
         if paired.get("aligned"):
             print(
-                f"  PAIRED BOOT  [400 acct-clusters] ?mean={paired['mean_delta']:+.4f} ? {paired['paired_se']:.4f} "
+                f"  PAIRED BOOT  [400 acct-clusters] Δmean={paired['mean_delta']:+.4f} ± {paired['paired_se']:.4f} "
                 f"(z={paired['paired_z']:+.2f}) | splits={paired['splits_improved']}/5 | folds={paired['folds_improved']}/5"
             )
 
@@ -450,6 +464,8 @@ def main() -> None:
     print(f"GATE SUMMARY: {summary}")
     print(json.dumps({
         "passed": True,
+        "train_cutoff_utc": args.train_cutoff_utc,
+        "n_train": len(train_mids),
         "mean_cv_pcorr": round(mean_pcorr, 6),
         "metrics": metrics,
         "paired": paired,
