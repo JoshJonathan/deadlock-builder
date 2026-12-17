@@ -16,6 +16,26 @@ ER_ENTRY_DELAY_CAP_S = 2.5
 ER_HERO_HIT_RATE_FOCUS = 0.52
 ER_HERO_HIT_RATE_SUST = 0.55
 
+# P3.4 Bashdown multi-skirmish charge banking & animation-budget ceilings
+BASH_BANK_FRESH_PROB = 0.35
+BASH_BANK_POST_CAMP_PROB = 0.40
+BASH_BANK_POST_CAMP_IDLE_S = 12.0
+BASH_BANK_CHAIN_PROB = 0.25
+BASH_BANK_CHAIN_IDLE_S = 15.0
+BASH_ANIM_BUDGET_12S = 3.0
+BASH_ANIM_BUDGET_5S = 1.8
+
+# P3.5a Crushing Fists / Melee Charge lunge stickiness, manual heavy cadence & team shred parity
+MELEE_LUNGE_STICKINESS_COEFF = 0.08
+MANUAL_HEAVY_BASE = 0.18
+MANUAL_HEAVY_LUNGE_GAIN = 0.17
+MANUAL_HEAVY_LAND_RATE = 0.72
+CF_TEAM_SHRED_FACTOR = 0.60
+
+# P3.5b Softened early-lane DPS floor (Melee Lifesteal / T1 sustain parity)
+EARLY_DPS_FLOOR_4800 = 90.0
+EARLY_DPS_FLOOR_EXP = 1.2
+
 
 def _ds_keep(values: list[float]) -> float:
     acc = 1.0
@@ -488,9 +508,11 @@ class BillyCombatModel(HeroCombatModel):
         enemy_dash_red = (1.0 - _ds(_l)) if _l else 0.0
         bonus_stamina = stats["bonus_stamina"]
         stamina_cdr = stats["stamina_cdr"]
+        melee_dist_pct = stats["melee_dist_pct"]
         stickiness_base_terms = (
             0.018 * bonus_stamina + 0.035 * stamina_cdr + 0.06 * stats["air_mobility_pct"]
             + 0.18 * enemy_slow + 0.12 * enemy_dash_red + 0.06 * stats["gap_close_score"]
+            + MELEE_LUNGE_STICKINESS_COEFF * melee_dist_pct
             - 0.12 * stats["mobility_penalty"]
         )
 
@@ -783,15 +805,21 @@ class BillyCombatModel(HeroCombatModel):
         base_ult_avail_const = min(1.0, 125.0 / (60.0 if base_ult_cd < 60.0 else base_ult_cd))
         base_ram_cd = (self.ram_cd_base + self.ram_cd_t3 * ram_t3_f) * self.ram_hit_cd_mult
         base_charges = self.bash_charges_base + (self.bash_charges_t2 if bash_t2 else 0.0)
-        start_charges = 0.88 * base_charges + 0.55 * stats["bonus_charges"] + (self.blasted_slam_t2 if blasted_t2 else 0.0)
+        total_bash_cap = base_charges + stats["bonus_charges"]
+        blasted_start_slam = self.blasted_slam_t2 if blasted_t2 else 0.0
+        bash_anim_cap_12s = BASH_ANIM_BUDGET_12S / self.bash_anim_lock
+        bash_anim_cap_5s = BASH_ANIM_BUDGET_5S / self.bash_anim_lock
         base_between_cd = (self.bash_between_base + (self.bash_between_t3 if bash_t3 else 0.0)) * (1.0 - stats["between_charge_cdr"])
         base_bash_cd = self.bash_cd_base + (self.bash_cd_t1 if bash_t1 else 0.0)
         silence_mult = 0.65 if has_fury_trance else 1.0
         blasted_dur_base = self.blasted_dur * (1.0 + global_dur_pct)
         bash_ext_dur = 4.5 if bash_t3 else 2.8
         blasted_amp = self.blasted_amp_base + (self.blasted_amp_t2 if blasted_t2 else 0.0)
-        extra_reloads_const = stats["extra_reloads_avoided"] + (0.25 if has_crushing_fists else 0.0)
-        cf_manual_heavy_base = (0.35 if has_crushing_fists else 0.18) * 0.72
+        extra_reloads_const = stats["extra_reloads_avoided"]
+        cf_light_ammo_pct = stats["cf_light_ammo_pct"]
+        cf_heavy_ammo_pct = stats["cf_heavy_ammo_pct"]
+        _lunge_frac = melee_dist_pct / 0.60 if melee_dist_pct < 0.60 else 1.0
+        cf_manual_heavy_base = (MANUAL_HEAVY_BASE + MANUAL_HEAVY_LUNGE_GAIN * _lunge_frac) * MANUAL_HEAVY_LAND_RATE
         bash_hit_prefix = 0.82 + 0.08 * (0.5 if bash_range_pct > 0.5 else bash_range_pct)
         _sd_m = 1.0 - stats["self_dmg_pen_pct"]
         fl_cd_mult = (1.0 + stats["focus_lens_amp"]) * (1.0 - 0.60 * stats["cheat_death_stall"]) * (0.50 if _sd_m < 0.50 else _sd_m)
@@ -830,7 +858,7 @@ class BillyCombatModel(HeroCombatModel):
         phase_ov = 0.20 if cp_budget <= 4800 else (0.60 if cp_budget <= 14400 else 1.00)
         cc_phase = 0.50 if cp_budget <= 4800 else (0.78 if cp_budget <= 14400 else 1.00)
         is_early_budget = cp_budget <= 4800
-        early_dps_floor = 100.0 * (0.48 + 0.52 * (cp_budget / 4800.0)) if cp_budget < 4800 else 100.0
+        early_dps_floor = EARLY_DPS_FLOOR_4800 * (0.48 + 0.52 * (cp_budget / 4800.0)) if cp_budget < 4800 else EARLY_DPS_FLOOR_4800
 
         if is_bd_arch:
             dps_w, burst_w, ehp_w, util_w, econ_w = (0.36, 0.0, 0.64, 0.50, 0.55) if cp_budget <= 15000 else (0.44, 0.0, 0.56, 0.48, 0.45)
@@ -864,8 +892,13 @@ class BillyCombatModel(HeroCombatModel):
         hp_h_base = (self.blasted_hp_base + self.blasted_hp_t3_flat) if blasted_t3 else self.blasted_hp_base
         hp_h_sp = (self.blasted_hp_sp + self.blasted_hp_t3_sp) if blasted_t3 else self.blasted_hp_sp
         blasted_light_scale = self.blasted_light_scale
-        ref_l_cap = self.blasted_reload_light * clip
-        ref_h_cap = self.blasted_reload_heavy * clip
+        _bl_l_tot = self.blasted_reload_light + cf_light_ammo_pct
+        _bl_h_tot = self.blasted_reload_heavy + cf_heavy_ammo_pct
+        ref_l_cap = (1.0 if _bl_l_tot > 1.0 else _bl_l_tot) * clip
+        ref_h_cap = (1.0 if _bl_h_tot > 1.0 else _bl_h_tot) * clip
+        cf_ref_l_cap = (1.0 if cf_light_ammo_pct > 1.0 else cf_light_ammo_pct) * clip
+        cf_ref_h_cap = (1.0 if cf_heavy_ammo_pct > 1.0 else cf_heavy_ammo_pct) * clip
+        has_cf_ammo = cf_light_ammo_pct > 0.0 or cf_heavy_ammo_pct > 0.0
         extra_free_12 = clip * (1.0 + extra_reloads_const)
         cg_t1_phase_mult = self.ult_res_t1 * (1.0 if ult_phase_w >= 0.35 else ult_phase_w / 0.35)
         stickiness_ms_coeff = self._stickiness_ms_coeff
@@ -907,14 +940,26 @@ class BillyCombatModel(HeroCombatModel):
                 recharge_cd = base_bash_cd * bash_cdr_mult
                 _rc8 = 8.0 if recharge_cd < 8.0 else recharge_cd
                 _bc2 = 2.0 if between_cd < 2.0 else between_cd
+                _c1 = (total_bash_cap - 1.0 if total_bash_cap > 1.0 else 0.0) + BASH_BANK_POST_CAMP_IDLE_S / _rc8
+                if _c1 > total_bash_cap:
+                    _c1 = total_bash_cap
+                _c2 = (total_bash_cap - 2.0 if total_bash_cap > 2.0 else 0.0) + BASH_BANK_CHAIN_IDLE_S / _rc8
+                if _c2 > total_bash_cap:
+                    _c2 = total_bash_cap
+                start_charges = (
+                    BASH_BANK_FRESH_PROB * total_bash_cap
+                    + BASH_BANK_POST_CAMP_PROB * _c1
+                    + BASH_BANK_CHAIN_PROB * _c2
+                    + blasted_start_slam
+                )
                 _b12_a = start_charges + 12.0 / _rc8
-                _b12_b = 1.0 + 11.0 / _bc2
+                _b12_b = 1.0 + (12.0 - self_bash_anim_lock) / _bc2
                 _b12 = _b12_a if _b12_a < _b12_b else _b12_b
-                bashdowns_12s_pre_cc = (3.7 if _b12 > 3.7 else _b12) * silence_mult
+                bashdowns_12s_pre_cc = (bash_anim_cap_12s if _b12 > bash_anim_cap_12s else _b12) * silence_mult
                 _b5_a = start_charges + 4.5 / _rc8
-                _b5_b = 1.0 + 4.5 / _bc2
+                _b5_b = 1.0 + (5.0 - self_bash_anim_lock) / _bc2
                 _b5 = _b5_a if _b5_a < _b5_b else _b5_b
-                bashdowns_5s_pre_cc = (2.6 if _b5 > 2.6 else _b5) * silence_mult
+                bashdowns_5s_pre_cc = (bash_anim_cap_5s if _b5 > bash_anim_cap_5s else _b5) * silence_mult
             if blasted_unlocked:
                 _g55 = 1.0 - global_cdr
                 _bd = self_blasted_cd * (0.55 if _g55 < 0.55 else _g55) * 0.65
@@ -1347,14 +1392,26 @@ class BillyCombatModel(HeroCombatModel):
                             recharge_cd = base_bash_cd * bash_cdr_mult
                             _rc8 = 8.0 if recharge_cd < 8.0 else recharge_cd
                             _bc2 = 2.0 if between_cd < 2.0 else between_cd
+                            _c1 = (total_bash_cap - 1.0 if total_bash_cap > 1.0 else 0.0) + BASH_BANK_POST_CAMP_IDLE_S / _rc8
+                            if _c1 > total_bash_cap:
+                                _c1 = total_bash_cap
+                            _c2 = (total_bash_cap - 2.0 if total_bash_cap > 2.0 else 0.0) + BASH_BANK_CHAIN_IDLE_S / _rc8
+                            if _c2 > total_bash_cap:
+                                _c2 = total_bash_cap
+                            start_charges = (
+                                BASH_BANK_FRESH_PROB * total_bash_cap
+                                + BASH_BANK_POST_CAMP_PROB * _c1
+                                + BASH_BANK_CHAIN_PROB * _c2
+                                + blasted_start_slam
+                            )
                             _b12_a = start_charges + 12.0 / _rc8
-                            _b12_b = 1.0 + 11.0 / _bc2
+                            _b12_b = 1.0 + (12.0 - self_bash_anim_lock) / _bc2
                             _b12 = _b12_a if _b12_a < _b12_b else _b12_b
-                            bashdowns_12s = (3.7 if _b12 > 3.7 else _b12) * silence_mult * cc_act_mult
+                            bashdowns_12s = (bash_anim_cap_12s if _b12 > bash_anim_cap_12s else _b12) * silence_mult * cc_act_mult
                             _b5_a = start_charges + 4.5 / _rc8
-                            _b5_b = 1.0 + 4.5 / _bc2
+                            _b5_b = 1.0 + (5.0 - self_bash_anim_lock) / _bc2
                             _b5 = _b5_a if _b5_a < _b5_b else _b5_b
-                            bashdowns_5s = (2.6 if _b5 > 2.6 else _b5) * silence_mult * cc_act_mult
+                            bashdowns_5s = (bash_anim_cap_5s if _b5 > bash_anim_cap_5s else _b5) * silence_mult * cc_act_mult
                             eff_bash_12s = bashdowns_12s * bash_hit_rate
                             eff_bash_5s = bashdowns_5s * bash_hit_rate
                         else:
@@ -1428,7 +1485,7 @@ class BillyCombatModel(HeroCombatModel):
                         cf_shred_12 = cf_shred_ps * ((0.5 * st_gen_12) if st_gen_12 <= cf_cap else cf_cap * (1.0 - 0.5 * cf_cap / st_gen_12))
                         billy_b_12 = 1.0 - (b_base_c_k * (0.10 if cf_shred_12 >= 0.90 else 1.0 - cf_shred_12) if cf_shred_12 > 0.0 else b_base_c_k)
                         billy_b_5 = 1.0 - (b_base_c_k * (0.10 if cf_shred_5 >= 0.90 else 1.0 - cf_shred_5) if cf_shred_5 > 0.0 else b_base_c_k)
-                        _cf35 = cf_shred_12 * 0.35
+                        _cf35 = cf_shred_12 * CF_TEAM_SHRED_FACTOR
                         billy_tb = 1.0 - (tb_base_c_k * (0.10 if _cf35 >= 0.90 else 1.0 - _cf35) if _cf35 > 0.0 else tb_base_c_k)
                     else:
                         billy_b_12 = billy_b_5 = 1.0 - b_base_c_k
@@ -1450,21 +1507,34 @@ class BillyCombatModel(HeroCombatModel):
                         team_b_shred = billy_tb
                     has_team_shred = team_b_shred != 0.0 or team_s_shred != 0.0
 
+                    if bash_t3:
+                        tot_l_12 = manual_light_12s
+                        tot_h_12 = manual_heavy_12s + eff_bash_12s
+                        tot_l_5 = 0.6
+                        tot_h_5 = eff_bash_5s
+                    else:
+                        tot_l_12 = manual_light_12s + eff_bash_12s
+                        tot_h_12 = manual_heavy_12s
+                        tot_l_5 = 0.6 + eff_bash_5s
+                        tot_h_5 = 0.0
                     if blasted_unlocked and blasted_uptime > 0.0:
-                        if bash_t3:
-                            n_l_12 = blasted_uptime * manual_light_12s
-                            n_h_12 = blasted_uptime * (manual_heavy_12s + eff_bash_12s)
-                            n_l_5 = blasted_uptime * 0.6
-                            n_h_5 = blasted_uptime * eff_bash_5s
-                        else:
-                            n_l_12 = blasted_uptime * (manual_light_12s + eff_bash_12s)
-                            n_h_12 = blasted_uptime * manual_heavy_12s
-                            n_l_5 = blasted_uptime * (0.6 + eff_bash_5s)
-                            n_h_5 = 0.0
+                        n_l_12 = blasted_uptime * tot_l_12
+                        n_h_12 = blasted_uptime * tot_h_12
+                        n_l_5 = blasted_uptime * tot_l_5
+                        n_h_5 = blasted_uptime * tot_h_5
+                        _nbl = 1.0 - blasted_uptime
                     else:
                         n_l_12 = n_h_12 = n_l_5 = n_h_5 = 0.0
-                    n_tot_12 = n_l_12 + n_h_12
-                    n_tot_5 = n_l_5 + n_h_5
+                        _nbl = 1.0
+                    if has_cf_ammo and _nbl > 0.0:
+                        cf_l_12 = _nbl * tot_l_12
+                        cf_h_12 = _nbl * tot_h_12
+                        cf_l_5 = _nbl * tot_l_5
+                        cf_h_5 = _nbl * tot_h_5
+                    else:
+                        cf_l_12 = cf_h_12 = cf_l_5 = cf_h_5 = 0.0
+                    n_tot_12 = n_l_12 + n_h_12 + cf_l_12 + cf_h_12
+                    n_tot_5 = n_l_5 + n_h_5 + cf_l_5 + cf_h_5
 
                     t_b12 = shoot_window_12s
                     c_free_b12 = extra_free_12
@@ -1475,7 +1545,13 @@ class BillyCombatModel(HeroCombatModel):
                     for _ in (0, 1):
                         if n_tot_12 > 0.0:
                             gap_b = base_rps_12 * t_b12 * _inv_nt12
-                            c_free_b12 = extra_free_12 + n_l_12 * (ref_l_cap if ref_l_cap < gap_b else gap_b) + n_h_12 * (ref_h_cap if ref_h_cap < gap_b else gap_b)
+                            c_free_b12 = (
+                                extra_free_12
+                                + n_l_12 * (ref_l_cap if ref_l_cap < gap_b else gap_b)
+                                + n_h_12 * (ref_h_cap if ref_h_cap < gap_b else gap_b)
+                                + cf_l_12 * (cf_ref_l_cap if cf_ref_l_cap < gap_b else gap_b)
+                                + cf_h_12 * (cf_ref_h_cap if cf_ref_h_cap < gap_b else gap_b)
+                            )
                         t_b12 = shoot_window_12s if _bs_sw12 <= c_free_b12 else (_sw12_clip + c_free_b12 * eff_reload_t) / _denom_b12
 
                     if active_reload_fr > 0.0:
@@ -1493,7 +1569,13 @@ class BillyCombatModel(HeroCombatModel):
                         for _ in (0, 1):
                             if n_tot_12 > 0.0:
                                 gap_12 = rps_12 * t_f12 * _inv_nt12
-                                c_free_12 = extra_free_12 + n_l_12 * (ref_l_cap if ref_l_cap < gap_12 else gap_12) + n_h_12 * (ref_h_cap if ref_h_cap < gap_12 else gap_12)
+                                c_free_12 = (
+                                    extra_free_12
+                                    + n_l_12 * (ref_l_cap if ref_l_cap < gap_12 else gap_12)
+                                    + n_h_12 * (ref_h_cap if ref_h_cap < gap_12 else gap_12)
+                                    + cf_l_12 * (cf_ref_l_cap if cf_ref_l_cap < gap_12 else gap_12)
+                                    + cf_h_12 * (cf_ref_h_cap if cf_ref_h_cap < gap_12 else gap_12)
+                                )
                             t_f12 = shoot_window_12s if _r12_sw12 <= c_free_12 else (_sw12_clip + c_free_12 * eff_reload_t) / _denom_f12
                         _ar_ls = ar_uptime * active_reload_ls
                         eff_bullet_ls = 1.0 - base_bullet_ls_k * (1.0 if _ar_ls <= 0.0 else (0.10 if _ar_ls >= 0.90 else 1.0 - _ar_ls))
@@ -1515,7 +1597,13 @@ class BillyCombatModel(HeroCombatModel):
                     for _ in (0, 1):
                         if n_tot_5 > 0.0:
                             gap_5 = rps_5 * t_f5 * _inv_nt5
-                            c_free_5 = clip + n_l_5 * (ref_l_cap if ref_l_cap < gap_5 else gap_5) + n_h_5 * (ref_h_cap if ref_h_cap < gap_5 else gap_5)
+                            c_free_5 = (
+                                clip
+                                + n_l_5 * (ref_l_cap if ref_l_cap < gap_5 else gap_5)
+                                + n_h_5 * (ref_h_cap if ref_h_cap < gap_5 else gap_5)
+                                + cf_l_5 * (cf_ref_l_cap if cf_ref_l_cap < gap_5 else gap_5)
+                                + cf_h_5 * (cf_ref_h_cap if cf_ref_h_cap < gap_5 else gap_5)
+                            )
                         t_f5 = shoot_window_5s if _r5_sw5 <= c_free_5 else (_sw5_clip + c_free_5 * eff_reload_t) / _denom_f5
                     firing_5s = 1.0 if t_f5 < 1.0 else t_f5
 
@@ -1779,7 +1867,7 @@ class BillyCombatModel(HeroCombatModel):
                 surv_factor = (ehp_focus / min_ehp_floor) ** 1.8 if ehp_focus < min_ehp_floor else 1.0
                 comfort_ehp = min_ehp_floor * 2.15
                 eff_fehp_for_score = ehp_focus if ehp_focus <= comfort_ehp else comfort_ehp * ((ehp_focus / comfort_ehp) ** 0.62)
-                lane_dps_factor = ((40.0 if skirmish_dps < 40.0 else skirmish_dps) / early_dps_floor) ** 1.8 if (is_early_budget and skirmish_dps < early_dps_floor) else 1.0
+                lane_dps_factor = ((40.0 if skirmish_dps < 40.0 else skirmish_dps) / early_dps_floor) ** EARLY_DPS_FLOOR_EXP if (is_early_budget and skirmish_dps < early_dps_floor) else 1.0
 
                 dps_n = skirmish_dps / 250.0
                 if dps_n < 0.15:

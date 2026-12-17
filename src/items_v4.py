@@ -34,6 +34,9 @@ SCOURGE_DEF_KITE_FOCUS = 0.60
 SCOURGE_DEF_KITE_SUST = 0.50
 SCOURGE_AURA_DWELL_FRAC = 0.50
 
+# P3.5a Melee Charge / Crushing Fists .vdata passive uptime (5s CD vs 5s Bashdown T3 / manual heavy cadence)
+MELEE_CHARGE_HEAVY_UPTIME = 0.78
+
 EXPLICITLY_MODELED_PASSIVES = {
     "Close Quarters", "Point Blank", "Monster Rounds", "Cultist Sacrifice",
     "Stalker", "Spirit Strike", "Spirit Snatch", "Melee Lifesteal", "Lifestrike",
@@ -479,6 +482,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "melee_lifesteal_flat": 0.0,
         "crushing_fists_shred_per_stack": 0.0,
         "crushing_fists_max_stacks": 0.0,
+        "cf_light_ammo_pct": 0.0,
+        "cf_heavy_ammo_pct": 0.0,
+        "melee_dist_pct": 0.0,
         "colossus_active_melee_pct": 0.0,
         "gap_close_score": 0.0,
         "mobility_penalty": 0.0,
@@ -602,11 +608,15 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["hunter_aura_frs"] = abs(it.prop("FireRateSlow")) / 100.0
             stats["hunter_aura_solo_mult"] = max(1.0, it.prop("SingleTargetPlayerMultiplier"))
         elif nm == "Melee Charge":
-            stats["heavy_melee_pct"] += 0.55 * (it.prop("BonusHeavyMeleeDamage") / 100.0)
-            stats["gap_close_score"] += 0.28 * (it.prop("MeleeDistanceScale") / 50.0)
+            stats["heavy_melee_pct"] += MELEE_CHARGE_HEAVY_UPTIME * (it.prop("BonusHeavyMeleeDamage") / 100.0)
+            stats["melee_dist_pct"] = max(stats["melee_dist_pct"], it.prop("MeleeDistanceScale") / 100.0)
         elif nm == "Crushing Fists":
-            stats["heavy_melee_pct"] += 0.65 * (it.prop("BonusHeavyMeleeDamage") / 100.0)
-            stats["gap_close_score"] += 0.32 * (it.prop("MeleeDistanceScale") / 60.0)
+            stats["heavy_melee_pct"] += MELEE_CHARGE_HEAVY_UPTIME * (it.prop("BonusHeavyMeleeDamage") / 100.0)
+            stats["melee_dist_pct"] = max(stats["melee_dist_pct"], it.prop("MeleeDistanceScale") / 100.0)
+            cf_l_ammo = it.prop("LightMeleeAmmo") / 100.0
+            cf_h_mult = max(1.0, it.prop("HeavyMeleeMultiplier"))
+            stats["cf_light_ammo_pct"] = max(stats["cf_light_ammo_pct"], cf_l_ammo)
+            stats["cf_heavy_ammo_pct"] = max(stats["cf_heavy_ammo_pct"], cf_l_ammo * cf_h_mult)
             stats["crushing_fists_shred_per_stack"] = abs(it.prop("BulletResistReduction")) / 100.0
             stats["crushing_fists_max_stacks"] = it.prop("MaxStacks")
             # 0.75s stun only fires after accumulating 6 stacks on the same hero within 8s (~25% fight proc rate)
@@ -1002,7 +1012,7 @@ _DERIVED_STAT_KEYS = {
     "num_actives", "num_combat_actives",
 }
 _MAX_STAT_KEYS = {
-    "between_charge_cdr", "charged_ability_cdr", "imbue_cdr_pct", "ult_cdr_pct",
+    "between_charge_cdr", "melee_dist_pct", "cf_light_ammo_pct", "cf_heavy_ammo_pct", "charged_ability_cdr", "imbue_cdr_pct", "ult_cdr_pct",
     "item_cdr_pct", "imbue_duration_pct", "b_res_low_thresh", "b_res_low_bonus",
     "s_res_low_thresh", "s_res_low_bonus", "bullet_deflection_pct",
     "proc_deflection_pct", "enemy_outgoing_dmg_red", "spirit_snatch_shred",
