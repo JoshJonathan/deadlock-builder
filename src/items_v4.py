@@ -575,9 +575,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["bonus_health"] += up * it.prop("BonusHealth")
             stats["cultist_hp_per_boon"] += up * it.scale("BonusHealth")
             stats["global_range_pct"] += up * (it.prop("TechRangeMultiplier") / 100.0)
-            stats["econ_bonus"] += 0.10
+            # P3.3: PvE farm & Cultist soul dividends are modeled directly in timeline.py
+            # (_item_pve_clear_equiv + cultist_rate_at_m) and already realized in b_nw at static OOF checkpoints.
         elif nm == "Monster Rounds":
-            stats["econ_bonus"] += 0.30
+            # P3.3: PvE wave/camp clear + NPC resist are modeled directly in timeline.py (no static econ_bonus double-count).
+            pass
         elif nm == "Trophy Collector":
             avg_st = 4.5
             stats["bonus_sprint_speed"] += avg_st * it.prop("StackingBonusSprintSpeed")
