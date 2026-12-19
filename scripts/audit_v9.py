@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import argparse
 import concurrent.futures
@@ -372,7 +372,7 @@ def check_exported_ingame_builds() -> tuple[bool, str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Standalone v9.0 Invariant & Discoverability Audit Harness")
     ap.add_argument("--rounds", type=int, default=1, help="Stage 2 rounds per audit worker (default: 1)")
-    ap.add_argument("--strict-lane-float", action="store_true", help="Fail exit code if >=2,000g float occurs in 2..7m")
+    ap.add_argument("--strict-lane-float", action="store_true", help="Opt-in strict gate: fail exit code if >=2,000g float occurs in 2..7m")
     ap.add_argument("--skip-discoverability", action="store_true", help="Run only prefix parity, legality, and lane float")
     args = ap.parse_args()
 
@@ -401,7 +401,7 @@ def main() -> None:
         ("bashdown_tempo", "spirit_skew", args.rounds),
         ("bashdown_tempo", "gun_skew", args.rounds),
     ]
-    print("\n[3. LEGALITY & 2..7m LANE-FLOAT DETECTOR]")
+    print("\n[3. LEGALITY & 2..7m LANE-FLOAT DIAGNOSTIC]")
     lane_float_flags = 0
     with concurrent.futures.ProcessPoolExecutor(max_workers=len(leg_jobs)) as ex:
         leg_results = list(ex.map(_legality_worker, leg_jobs))
@@ -409,10 +409,17 @@ def main() -> None:
         leg_ok = len(r["violations"]) == 0
         if not leg_ok:
             hard_fail = True
-        fl_bad = r["max_lane_float"] >= 2000.0
-        if fl_bad:
+        fl_warn = r["max_lane_float"] >= 2000.0
+        if fl_warn:
             lane_float_flags += 1
-        fl_tag = f"FLAG_2A (>=2000g @ {r['worst_lane_min']}m)" if fl_bad else f"OK (max @ {r['worst_lane_min']}m)"
+        if fl_warn:
+            fl_tag = (
+                f"STRICT_FAIL (>=2000g @ {r['worst_lane_min']}m)"
+                if args.strict_lane_float
+                else f"DIAG_WARN (>=2000g @ {r['worst_lane_min']}m; review)"
+            )
+        else:
+            fl_tag = f"OK (max @ {r['worst_lane_min']}m)"
         print(
             f"  {r['label']:28s} | legal={'PASS' if leg_ok else 'FAIL'} | "
             f"J={r['J']:.4f} trips={r['trips']} sells={r['sells']} rebuys={r['rebuys']} | "
@@ -450,9 +457,10 @@ def main() -> None:
 
     dt_tot = time.perf_counter() - t_start
     print("-" * 94)
+    lf_mode = "STRICT" if args.strict_lane_float else "DIAG_WARN"
     print(
         f"AUDIT SUMMARY: hard_invariants={'PASS' if not hard_fail else 'FAIL'} | "
-        f"lane_float_flags_2A={lane_float_flags}/{len(leg_jobs)} | wall={dt_tot:.1f}s"
+        f"lane_float_2_7m[{lf_mode}]={lane_float_flags}/{len(leg_jobs)} | wall={dt_tot:.1f}s"
     )
     if hard_fail:
         raise SystemExit(1)

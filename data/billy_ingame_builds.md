@@ -73,7 +73,7 @@
 ---
 ## Billy v10 - vs Heavy Spirit (Macro Pivot @ 4.8k)
 - **Build Description:** `Enemy draft >=4 heavy spirit threats (~29% Bullet / 71% Spirit). Keeps 2v2 lane sound (0-4.8k), then pivots into Spirit defense @ 4.8k+.`
-- **Total Unique Items:** `34` (0 duplicates verified) | **Core Actives:** `2/4` (Restorative Locket, Colossus; `2` free for Flex) | **Core Sells:** `2` (`1,200g` loss)
+- **Total Unique Items:** `34` (0 duplicates verified) | **Core Actives:** `1/4` (Restorative Locket; `3` free for Flex) | **Core Sells:** `2` (`1,200g` loss)
 
 ### Ability Upgrade Bar (Exact 16 Clicks, Left -> Right)
 1. **Unlock Bashdown** (0g)
@@ -121,22 +121,22 @@
 4. **Debuff Reducer** - `V14 @23m / 22.6k (sl=10) | +1,600g`
 5. **Bullet Resilience** - `V15 @25m / 25.1k (sl=10) | +2,800g | SELL: Extra Health`
 - **`Late Flex (Optional)`** *(mark Optional, place beside Row 3):*
-  - **Dispel Magic** - Swap `Bullet Resilience` (@25m, act<=2, binary, SpiBase -4.9%, +0g loss). Vs CLEANSABLE silences/roots/debuffs (Warden/Pocket/Wraith/Paradox) -- does not stop unblockable ults.
-  - **Plated Armor** - Swap `Spellbreaker (skip Bullet Resist Shredder)` (@29m, act<=1, Gun:+0.6%, SpiBase -7.8%, +0g loss). Vs Haze/Wraith/Infernus on-hit bullet procs.
-  - **Knockdown** - Swap `Bullet Resilience` (@25m, act<=2, binary, SpiBase -7.8%, +0g loss). Vs airborne kiters or channeled ults (Vindicta/Talon/Seven/Lash).
-  - **Decay** - Swap `Bullet Resilience` (@25m, act<=2, Sus:-3.7%, SpiBase -5.6%, +0g loss). Vs fed high-sustain carry (Victor/Geist/Shiv/Abrams).
-  - **Greater Expansion** - Swap `Bullet Resilience` (@25m, act<=1, binary, SpiBase -2.9%, +0g loss). If team lacks engage: pull Greater Expansion earlier and take Chain Gang T2/T3 at 15 AP.
+  - **Dispel Magic** - Swap `Bullet Resilience` (@25m, act<=2, binary, SpiBase -4.8%, +0g loss). Vs CLEANSABLE silences/roots/debuffs (Warden/Pocket/Wraith/Paradox) -- does not stop unblockable ults.
+  - **Plated Armor** - Swap `Spellbreaker (skip Bullet Resist Shredder)` (@29m, act<=1, Gun:+1.0%, SpiBase -7.6%, +0g loss). Vs Haze/Wraith/Infernus on-hit bullet procs.
+  - **Knockdown** - Swap `Bullet Resilience` (@25m, act<=2, binary, SpiBase -7.7%, +0g loss). Vs airborne kiters or channeled ults (Vindicta/Talon/Seven/Lash).
+  - **Decay** - Swap `Bullet Resilience` (@25m, act<=2, Sus:-3.7%, SpiBase -5.5%, +0g loss). Vs fed high-sustain carry (Victor/Geist/Shiv/Abrams).
+  - **Greater Expansion** - Swap `Bullet Resilience` (@25m, act<=1, binary, SpiBase -3.0%, +0g loss). If team lacks engage: pull Greater Expansion earlier and take Chain Gang T2/T3 at 15 AP.
 
 ### Row 4: `4. Endgame & Ultra (25.6k -> 51.2k)` (Core - Quickbuy Left -> Right)
 1. **Spellbreaker** - `V16 @28m / 29.0k (sl=10) | +4,800g | UPG: Debuff Reducer`
 2. **Hunter's Aura** - `V17 @31m / 32.9k (sl=11) | +3,200g`
-3. **Colossus** - `V18 @35m / 38.3k (sl=11) | +5,600g | SELL: Restorative Locket`
+3. **Witchmail** - `V18 @35m / 38.3k (sl=11) | +5,600g | SELL: Restorative Locket`
 4. **Bullet Resist Shredder** - `V19 @36m / 39.5k (sl=12) | +1,600g`
 5. **Crushing Fists** - `V20 @40m / 44.6k (sl=12) | +4,800g | UPG: Melee Charge`
 - **`Endgame Flex (Optional)`** *(mark Optional, place beside Row 4):*
-  - **Phantom Strike** - Swap `Hunter's Aura` (@33m, act<=2, binary, SpiBase -6.8%, +0g loss). Vs >=2 airborne/high-mobility kiters (Vindicta/Talon/Lash/Ivy/Mina) -- 25m pull-down + 3s Disarm (highest ExogDraft R2=2.87%).
-  - **Witchmail** - Swap `Colossus` (@35m, act<=1, SpiBase +1.0%, +0g loss). Vs sustained spirit spam -> -4s CD per >=75 spirit hit.
-  - **Unstoppable** - Swap `Colossus` (@35m, act<=1, binary, SpiBase -3.0%, +0g loss). Vs UNBLOCKABLE CC chains (Mo & Krill/Dynamo/Lash/Holliday) -- use Dispel Magic instead for cleansable silences/roots.
+  - **Phantom Strike** - Swap `Hunter's Aura` (@33m, act<=2, binary, SpiBase -6.5%, +0g loss). Vs >=2 airborne/high-mobility kiters (Vindicta/Talon/Lash/Ivy/Mina) -- 25m pull-down + 3s Disarm (highest ExogDraft R2=2.87%).
+  - **Unstoppable** - Swap `Spellbreaker [UPG Debuff Reducer]` (@28m, act<=2, binary, SpiBase -3.2%, +0g loss). Vs UNBLOCKABLE CC chains (Mo & Krill/Dynamo/Lash/Holliday) -- use Dispel Magic instead for cleansable silences/roots.
+  - **Colossus** - Swap `Witchmail [UPG Extra Health]` (@35m, act<=1, binary, SpiBase -1.1%, -400g loss). Late-game frontline focus-fire wall.
   - **Cursed Relic** - Swap `Hunter's Aura + Bullet Resist Shredder` (@33m, act<=2, binary, SpiBase -12.3%, +0g loss). EMERGENCY solo hyper-carry shutdown ONLY (high neutral tax).
 
 ---

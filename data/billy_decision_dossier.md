@@ -87,7 +87,7 @@
 ### Draft Branch: `bashdown_tempo` @ `spirit_skew`
 - **Trigger:** Enemy draft >=4 heavy spirit threats (~29% Bullet / 71% Spirit)
 - **Optimal Ability Order:** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Blasted T1 (2 AP) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (4 AP) -> Unlock Chain Gang (3,200g) -> Rising Ram T1 (5 AP) -> Chain Gang T1 (6 AP) -> Bashdown T3 (11 AP) -> Blasted T2 (13 AP) -> Blasted T3 (18 AP) -> Rising Ram T2 (20 AP) -> Rising Ram T3 (25 AP) -> Chain Gang T2 (27 AP) -> Chain Gang T3 (32 AP)
-- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9547 (vs Blind in spirit_skew: +2.3% J_32m / +2.3% J_42m) | trips=20 (4, 6, 5, 5) | farm_loss=1926g | sell_loss=1200g (sells=2, rebuys=0) | 4.8k=(6526.0, 13012.0, 20012.0)`
+- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9551 (vs Blind in spirit_skew: +2.3% J_32m / +2.4% J_42m) | trips=20 (4, 6, 5, 5) | farm_loss=1926g | sell_loss=1200g (sells=2, rebuys=0) | 4.8k=(6526.0, 13012.0, 20012.0)`
   - `V01 @  2m ( 1186g, sl= 1, + 800g): Extra Charge`
   - `V02 @  3m ( 1800g, sl= 2, + 800g): Extra Health`
   - `V03 @  4m ( 2438g, sl= 3, + 800g): Close Quarters`
@@ -105,9 +105,9 @@
   - `V15 @ 25m (25112g, sl=10, +2800g): Bullet Resilience (SELL:Extra Health)`
   - `V16 @ 28m (29047g, sl=10, +4800g): Spellbreaker (UPG:Debuff Reducer)`
   - `V17 @ 31m (32943g, sl=11, +3200g): Hunter's Aura`
-  - `V18 @ 35m (38287g, sl=11, +5600g): Colossus (SELL:Restorative Locket)`
+  - `V18 @ 35m (38287g, sl=11, +5600g): Witchmail (SELL:Restorative Locket)`
   - `V19 @ 36m (39464g, sl=12, +1600g): Bullet Resist Shredder`
-  - `V20 @ 40m (44552g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
+  - `V20 @ 40m (44569g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
 - **`early_4.8k` Branch (Skills[B2/Bl1/R1/CG1 @6AP], +11.4% end vs Blind in `spirit_skew`):** Score=0.444 (Spi=0.46/Gun=0.44) | Cost=4,000 | Sl=4 (Act=1) | W/V/S=800/2400/800 | DPS=92 (TeamShred=0) | 5s=601 | FEHP=2067 [S:2102/B:2065/G:2031] | SEHP=2020 | UltR=12.0m | ShredB=0%
     Items: Extra Charge (T1), Extra Health (T1), Close Quarters (T1), Restorative Locket (T2)
     Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Close Quarters (@4m/2.4k, +800g) -> Restorative Locket (@7m/4.7k, +1600g)
@@ -117,11 +117,11 @@
 - **`late_25.6k` Branch (Skills[B3/Bl3/R2/CG1 @24AP], +7.9% end vs Blind in `spirit_skew`):** Score=1.992 (Spi=1.99/Gun=1.99) | Cost=24,000 (+400 loss) | Sl=10 (Act=1) | W/V/S=4800/12800/6400 | DPS=327 (TeamShred=8) | 5s=1849 | FEHP=9532 [S:9532/B:9532/G:9532] | SEHP=8961 | UltR=12.0m | ShredB=0%
     Items: Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Restorative Locket (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Point Blank (T3)
     Stage 2 Visits: Spirit Resilience (@18m/16.5k, +3200g) -> Melee Charge (@19m/17.6k, +1600g) -> Point Blank (@21m/20.0k, +2400g, upg:Close Quarters) -> Debuff Reducer (@23m/22.6k, +1600g) -> Bullet Resilience (@25m/25.1k, +2800g, sell:Extra Health)
-- **`end_38.4k` Branch (Skills[B3/Bl3/R3/CG2 @29AP], +9.1% end vs Blind in `spirit_skew`):** Score=2.957 (Spi=2.96/Gun=2.96) | Cost=36,800 (+1,200 loss) | Sl=11 (Act=1) | W/V/S=8000/22400/6400 | DPS=413 (TeamShred=17) | 5s=2220 | FEHP=17433 [S:17433/B:17433/G:17433] | SEHP=14921 | UltR=12.0m | ShredB=9%
-    Items: Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Colossus (T4), Spellbreaker (T4)
-    Stage 2 Visits: Spellbreaker (@28m/29.0k, +4800g, upg:Debuff Reducer) -> Hunter's Aura (@31m/32.9k, +3200g) -> Colossus (@35m/38.3k, +5600g, sell:Restorative Locket)
-- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], +1.2% end vs Blind in `spirit_skew`):** Score=3.576 (Spi=3.58/Gun=3.58) | Cost=43,200 (+1,200 loss) | Sl=12 (Act=1) | W/V/S=12800/22400/8000 | DPS=523 (TeamShred=26) | 5s=2691 | FEHP=19085 [S:19085/B:19085/G:19085] | SEHP=16269 | UltR=17.0m | ShredB=28%
-    Items: Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Colossus (T4), Spellbreaker (T4), Crushing Fists (T4)
+- **`end_38.4k` Branch (Skills[B3/Bl3/R3/CG2 @29AP], +10.2% end vs Blind in `spirit_skew`):** Score=2.986 (Spi=2.99/Gun=2.99) | Cost=36,800 (+1,200 loss) | Sl=11 (Act=0) | W/V/S=8000/22400/6400 | DPS=426 (TeamShred=17) | 5s=2320 | FEHP=16362 [S:16362/B:16362/G:16362] | SEHP=14630 | UltR=12.0m | ShredB=9%
+    Items: Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Spellbreaker (T4), Witchmail (T4)
+    Stage 2 Visits: Spellbreaker (@28m/29.0k, +4800g, upg:Debuff Reducer) -> Hunter's Aura (@31m/32.9k, +3200g) -> Witchmail (@35m/38.3k, +5600g, sell:Restorative Locket)
+- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], +2.2% end vs Blind in `spirit_skew`):** Score=3.612 (Spi=3.61/Gun=3.61) | Cost=43,200 (+1,200 loss) | Sl=12 (Act=0) | W/V/S=12800/22400/8000 | DPS=537 (TeamShred=27) | 5s=2823 | FEHP=18001 [S:18001/B:18001/G:18001] | SEHP=16005 | UltR=17.0m | ShredB=30%
+    Items: Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Spellbreaker (T4), Witchmail (T4), Crushing Fists (T4)
     Stage 2 Visits: Bullet Resist Shredder (@36m/39.5k, +1600g) -> Crushing Fists (@40m/44.6k, +4800g, upg:Melee Charge)
 
 ### Draft Branch: `bashdown_tempo` @ `gun_skew`

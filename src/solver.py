@@ -2702,7 +2702,7 @@ def run_stage2_timeline(
     s1_alt: list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]] | None,
     ab_steps: list[tuple[str, int, int, int]],
     levels_by_cp: dict[str, tuple[int, int, int, int]],
-    max_rounds: int = 3,
+    max_rounds: int = 5,
 ) -> tuple[
     list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]],
     list[Any],
@@ -2773,27 +2773,12 @@ def run_stage2_timeline(
     base_cal = cal_plans + [pl for _, pl in r0_results]
     evl.calibrate_baseline(base_cal)
 
-    # Distinct-family finalist selection: keep top 2 distinct basin families (stage1 / cultist / lane_anchor)
-    def _basin_family(seed_name: str) -> str:
-        if seed_name.startswith("stage1"):
-            return "stage1"
-        if "cultist" in seed_name:
-            return "cultist"
-        return seed_name
-
+    # Unthrottled finalist selection (Phase 3F): polish all distinct R0 finalists in score order
     r0_scored = sorted(
         [(evl.evaluate_plan(pl).total_score, sn, pl) for sn, pl in r0_results],
         key=lambda x: x[0], reverse=True,
     )
-    selected_r0: list[tuple[str, list[Any]]] = []
-    seen_fams: set[str] = set()
-    for _, sn, pl in r0_scored:
-        fam = _basin_family(sn)
-        if fam not in seen_fams:
-            seen_fams.add(fam)
-            selected_r0.append((sn, pl))
-        if len(selected_r0) >= 2:
-            break
+    selected_r0: list[tuple[str, list[Any]]] = [(sn, pl) for _, sn, pl in r0_scored]
 
     # Coupled coordinate ascent: R0 -> continuous Unlock+AP -> R1-R2 (warm cache) -> Unlock+AP fixed-point check
     rem_rounds = max(1, max_rounds - 1)
@@ -2826,12 +2811,32 @@ def run_stage2_timeline(
         finalists.append((sn, vf, ab_f, ab_f == ab_r0))
 
     if len(finalists) > 1:
-        fin_sh = score_plans_shared_baseline(
-            eff_model, shop_by_id, checkpoints, arch,
-            [(sn, vf, ab_f) for sn, vf, ab_f, _ in finalists],
-            config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
-        )
-        _, opt_vis, opt_ab, ab_fixed = max(finalists, key=lambda x: fin_sh[x[0]]["J_42m"])
+        # Pairwise 1-vs-1 exact 0g adjudication (eliminates multi-plan shared-baseline spoiler flips)
+        n_fin = len(finalists)
+        pw_wins = [0] * n_fin
+        pw_margin = [0.0] * n_fin
+        for i in range(n_fin):
+            _, vf_i, ab_i, _ = finalists[i]
+            for j in range(i + 1, n_fin):
+                _, vf_j, ab_j, _ = finalists[j]
+                if vf_i == vf_j and ab_i == ab_j:
+                    continue
+                pw = score_plans_shared_baseline(
+                    eff_model, shop_by_id, checkpoints, arch,
+                    [("a", vf_i, ab_i), ("b", vf_j, ab_j)],
+                    config=DEFAULT_V9_CONFIG, soul_bucket_g=0,
+                )
+                ja = pw["a"]["J_42m"]
+                jb = pw["b"]["J_42m"]
+                if ja > jb + 1e-6:
+                    pw_wins[i] += 1
+                elif jb > ja + 1e-6:
+                    pw_wins[j] += 1
+                m_ij = (ja / max(jb, 1e-9)) - 1.0
+                pw_margin[i] += m_ij
+                pw_margin[j] -= m_ij
+        best_idx = max(range(n_fin), key=lambda idx: (pw_wins[idx], pw_margin[idx]))
+        _, opt_vis, opt_ab, ab_fixed = finalists[best_idx]
     else:
         _, opt_vis, opt_ab, ab_fixed = finalists[0]
 
@@ -2923,7 +2928,7 @@ def _solve_archetype_worker(args: tuple[str, str | None, bool, int, bool]) -> tu
     if use_stage2:
         v9_path, opt_vis, opt_eval, ab_steps, levels_by_cp, ap_by_cp, s2_dt, s2_evals, s2_hits = run_stage2_timeline(
             eff_model, shop_by_id, shop_by_name, pool, checkpoints, arch,
-            s1_best, s1_alt, ab_steps, levels_by_cp, max_rounds=3,
+            s1_best, s1_alt, ab_steps, levels_by_cp, max_rounds=5,
         )
         best_path = v9_path
         alt_path = s1_best
