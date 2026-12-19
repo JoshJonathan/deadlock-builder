@@ -37,6 +37,59 @@ SCOURGE_AURA_DWELL_FRAC = 0.50
 # P3.5a Melee Charge / Crushing Fists .vdata passive uptime (5s CD vs 5s Bashdown T3 / manual heavy cadence)
 MELEE_CHARGE_HEAVY_UPTIME = 0.78
 
+# --- P3E Centralized Named Behavioral Constants ---
+# S0: Innate key weights
+INNATE_AIR_CONTROL_WEIGHT = 0.12
+INNATE_GRAVITY_SCALE_WEIGHT = 0.10
+
+# S1: Weapon on-hit & spirit-shredder parameters
+SPIRIT_SHREDDER_SELF_UPTIME = 0.78
+SPIRIT_SHREDDER_TEAM_UPTIME = 0.55
+SPIRIT_SHREDDER_LS_UPTIME = 0.78
+
+# S2: Spirit procs, imbues & resets
+REVERB_SLOW_UPTIME = 0.35
+LIGHTNING_SCROLL_SLOW_UPTIME = 0.45
+INFUSER_FIGHT_CADENCE_S = 25.0
+
+# S3: Unified control, disarm, silence, FR-slow & anti-air parameters
+CTRL_FIGHT_CADENCE_S = 25.0
+CTRL_ST_SHRED_FOCUS_FRAC = 0.45
+DISARM_HEX_TEAM_SHRED_FACTOR = 0.55
+RUSTED_BARREL_TEAM_SHRED_FACTOR = 0.50
+RUSTED_BARREL_FRS_ST_FACTOR = 0.28
+SUPPRESSOR_SPIRIT_UPTIME = 0.48
+SUPPRESSOR_CLEAVE_FACTOR = 0.42
+SUPPRESSOR_BACKLINE_GUN_REACH = 0.45
+SILENCE_WAVE_AOE_UTIL = 0.24
+VORTEX_WEB_SLOW_UPTIME = 0.32
+VORTEX_WEB_CONTROL_UTIL = 0.30
+CAPACITOR_ACT_SLOW_UPTIME = 0.22
+CAPACITOR_ACT_CONTROL_UTIL = 0.16
+PHANTOM_STRIKE_DISARM_DUR_S = 3.0
+PHANTOM_STRIKE_ANTI_AIR_POWER = 1.00
+KNOCKDOWN_DELAY_RELIABILITY = 0.55
+KNOCKDOWN_ANTI_AIR_POWER = 0.65
+KNOCKDOWN_CONTROL_UTIL = 0.18
+
+# S4: Healing & sustain
+HEALING_RITE_OOC_EFFICIENCY = 0.55
+HEALING_RITE_SPRINT_UPTIME = 0.22
+
+# S5: Reactive Barrier (shared Indomitable cadence; zero cleanse/CDR)
+REACTIVE_BARRIER_CADENCE_S = 50.0
+REACTIVE_BARRIER_UPTIME = 0.30
+
+# S6: Stealth, flight & non-combat econ
+SHADOW_WEAVE_AMBUSH_RELIABILITY = 0.38
+SHADOW_WEAVE_GAP_CLOSE = 0.55
+SHADOW_WEAVE_ECON_TEMPO = 0.12
+MAGIC_CARPET_GAP_CLOSE = 0.40
+MAGIC_CARPET_ECON_TEMPO = 0.16
+MAGIC_CARPET_ESCAPE_STALL = 0.035
+GOOSE_EGG_UNHATCHED_HOLD_FRAC = 0.65
+GOOSE_EGG_ALIVE_ECON_BONUS = 0.18
+
 EXPLICITLY_MODELED_PASSIVES = {
     "Close Quarters", "Point Blank", "Monster Rounds", "Cultist Sacrifice",
     "Stalker", "Spirit Strike", "Spirit Snatch", "Melee Lifesteal", "Lifestrike",
@@ -63,6 +116,19 @@ EXPLICITLY_MODELED_PASSIVES = {
     "Vampiric Burst", "Dispel Magic", "Rebuttal",
     # Added in v7 for complete enemy Spirit Shred calibration & full-shop parity
     "Escalating Exposure", "Mystic Vulnerability", "Spirit Sap", "Spirit Rend",
+    # Added in v10 Phase 3E: 156/156 full shop pool coverage (12 pure-innate + 39 passive/active)
+    "Extra Spirit", "Improved Spirit", "Boundless Spirit", "Extra Health", "Extra Regen",
+    "Bullet Lifesteal", "Spirit Lifesteal", "Extended Magazine", "High-Velocity Rounds",
+    "Rapid Rounds", "Swift Striker", "Titanic Magazine",
+    "Headshot Booster", "Headhunter", "Intensifying Magazine", "Burst Fire", "Spellslinger",
+    "Spiritual Overflow", "Recharging Rush", "Mystic Shot", "Express Shot", "Tesla Bullets",
+    "Capacitor", "Lucky Shot", "Armor Piercer", "Ricochet", "Split Shot", "Long Range",
+    "Sharpshooter", "Spirit Shredder",
+    "Mystic Reverb", "Spirit Burn", "Lightning Scroll", "Arcane Surge", "Echo Shard", "Infuser",
+    "Disarming Hex", "Rusted Barrel", "Suppressor", "Silence Wave", "Vortex Web",
+    "Healing Booster", "Mystic Regeneration", "Radiant Regeneration", "Restorative Locket",
+    "Healing Nova", "Rescue Beam", "Healing Rite",
+    "Shadow Weave", "Magic Carpet", "Golden Goose Egg",
 }
 
 
@@ -491,6 +557,129 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "control_proc_util": 0.0,
         "utility_penalty": 0.0,
         "econ_bonus": 0.0,
+        # --- P3E Unified Subsystem Stat Channels (S0..S6) ---
+        # S0: Additional innate properties
+        "spirit_power_pct": 0.0,
+        "bullet_speed_pct": 0.0,
+        "attack_range_pct": 0.0,
+        "slide_scale_pct": 0.0,
+        "zoom_pct": 0.0,
+        "parry_cd_red": 0.0,
+        "footstep_stealth_pct": 0.0,
+        # S1: Weapon on-hit, ramp, crit, pierce & cleave
+        "hs_booster_dmg": 0.0,
+        "hs_booster_cd": 0.0,
+        "hh_base_dmg": 0.0,
+        "hh_boon_dmg": 0.0,
+        "hh_cd": 0.0,
+        "hh_heal_pct": 0.0,
+        "hh_heal_boon": 0.0,
+        "hh_ms": 0.0,
+        "hh_ms_dur": 0.0,
+        "intensifying_wd_max": 0.0,
+        "intensifying_ramp_s": 0.0,
+        "burst_fire_fr": 0.0,
+        "burst_fire_ms": 0.0,
+        "burst_fire_dur": 0.0,
+        "burst_fire_cd": 0.0,
+        "spellslinger_fr_ps": 0.0,
+        "spellslinger_rel_ps": 0.0,
+        "spellslinger_max_st": 0.0,
+        "overflow_buildup": 0.0,
+        "overflow_fr": 0.0,
+        "overflow_sp": 0.0,
+        "overflow_sls": 0.0,
+        "overflow_dur": 0.0,
+        "recharging_rush_cd": 0.0,
+        "recharging_rush_thresh": 0.0,
+        "recharging_rush_win": 0.0,
+        "mystic_shot_flat": 0.0,
+        "mystic_shot_sp": 0.0,
+        "mystic_shot_cd": 0.0,
+        "express_shot_pct": 0.0,
+        "express_shot_boon": 0.0,
+        "express_shot_cd": 0.0,
+        "express_shot_ammo": 0.0,
+        "chain_lt_dmg": 0.0,
+        "chain_lt_sp": 0.0,
+        "chain_lt_chance": 0.0,
+        "chain_lt_icd": 0.0,
+        "chain_lt_jumps": 0.0,
+        "lucky_shot_chance": 0.0,
+        "lucky_shot_bonus": 0.0,
+        "armor_pierce_chance": 0.0,
+        "ricochet_pct": 0.0,
+        "ricochet_targets": 0.0,
+        "split_shot_cd": 0.0,
+        "split_shot_dur": 0.0,
+        "split_shot_wd_ps": 0.0,
+        "split_shot_max_st": 0.0,
+        "long_range_wd": 0.0,
+        # S2: Spirit procs, imbues & resets
+        "reverb_pct": 0.0,
+        "reverb_cd": 0.0,
+        "reverb_imbue_ls": 0.0,
+        "spirit_burn_thresh": 0.0,
+        "spirit_burn_burst": 0.0,
+        "spirit_burn_dps": 0.0,
+        "spirit_burn_sp": 0.0,
+        "spirit_burn_dur": 0.0,
+        "spirit_burn_ah": 0.0,
+        "lscroll_dmg": 0.0,
+        "lscroll_sp": 0.0,
+        "arcane_surge_sp": 0.0,
+        "arcane_surge_range": 0.0,
+        "arcane_surge_dur": 0.0,
+        "infuser_act_sp": 0.0,
+        "infuser_act_sls": 0.0,
+        "infuser_act_dur": 0.0,
+        "infuser_act_cd": 0.0,
+        "echo_shard_cd": 0.0,
+        "refresher_cd": 0.0,
+        # S3: Disarm, silence, anti-air & control
+        "enemy_disarm_sources": [],
+        "enemy_silence_aoe_sources": [],
+        "enemy_st_frs_sources": [],
+        "enemy_cleave_frs_sources": [],
+        "silencer_buildup": 0.0,
+        "silencer_dur": 0.0,
+        "silencer_td_red": 0.0,
+        "anti_air_grounding": 0.0,
+        "anti_air_delayed_stun": 0.0,
+        "ult_stun_dur": 0.0,
+        # S4: Healing, regen & sustain
+        "mystic_regen_per_hero": 0.0,
+        "mystic_regen_sp": 0.0,
+        "radiant_cast_heal": 0.0,
+        "radiant_cast_boon": 0.0,
+        "radiant_cast_cd": 0.0,
+        "radiant_ms": 0.0,
+        "radiant_ms_dur": 0.0,
+        "locket_heal_ps": 0.0,
+        "locket_boon_ps": 0.0,
+        "locket_max_st": 0.0,
+        "locket_cd": 0.0,
+        "locket_max_stam": 0.0,
+        "nova_heal_base": 0.0,
+        "nova_heal_sp": 0.0,
+        "nova_cd": 0.0,
+        "rescue_heal_pct": 0.0,
+        "rescue_cd": 0.0,
+        "rescue_channel_s": 0.0,
+        # S5: Parries
+        "cs_heal": 0.0,
+        "cs_ms": 0.0,
+        "cs_sp": 0.0,
+        "cs_dur": 0.0,
+        "cs_cd": 0.0,
+        "rebuttal_dmg_bonus": 0.0,
+        "rebuttal_dur": 0.0,
+        "rebuttal_heal_pct": 0.0,
+        # S6: Stealth / ambush
+        "ambush_wd": 0.0,
+        "ambush_sp": 0.0,
+        "ambush_dur": 0.0,
+        "ambush_cd": 0.0,
     }
 
     for it in build:
@@ -547,6 +736,26 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["perm_s_res_sources"].append(it.innate("TechResist") / 100.0)
         if it.innate("CooldownReduction") > 0:
             stats["global_cdr_sources"].append(abs(it.innate("CooldownReduction")) / 100.0)
+        if it.innate("TechPowerPercent") != 0.0:
+            stats["spirit_power_pct"] += it.innate("TechPowerPercent") / 100.0
+        if it.innate("AbilityLifestealPercentHeroPassive") > 0:
+            stats["spirit_lifesteal_sources"].append(it.innate("AbilityLifestealPercentHeroPassive") / 100.0)
+        if it.innate("BonusBulletSpeedPercent") > 0:
+            stats["bullet_speed_pct"] += it.innate("BonusBulletSpeedPercent") / 100.0
+        if it.innate("BonusAttackRangePercent") > 0:
+            stats["attack_range_pct"] += it.innate("BonusAttackRangePercent") / 100.0
+        if it.innate("SlideScale") > 0:
+            stats["slide_scale_pct"] += it.innate("SlideScale") / 100.0
+        if it.innate("BonusZoomPercent") > 0:
+            stats["zoom_pct"] += it.innate("BonusZoomPercent") / 100.0
+        if it.innate("ParryCooldownReduction") > 0:
+            stats["parry_cd_red"] += it.innate("ParryCooldownReduction")
+        if it.innate("ReduceFootstepSound") != 0.0:
+            stats["footstep_stealth_pct"] += abs(it.innate("ReduceFootstepSound")) / 100.0
+        if it.innate("AirControlPercent") > 0:
+            stats["air_mobility_pct"] += INNATE_AIR_CONTROL_WEIGHT * (it.innate("AirControlPercent") / 100.0)
+        if it.innate("GravityScale") < 0:
+            stats["air_mobility_pct"] += INNATE_GRAVITY_SCALE_WEIGHT * (abs(it.innate("GravityScale")) / 100.0)
 
         # --- PART 2: ZERO-FALLBACK PASSIVES, ACTIVES & IMBUES ---
         nm = it.name
@@ -818,7 +1027,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["return_fire_b_ref"] = it.prop("BulletDamageReflectedPct") / 100.0
             stats["return_fire_s_ref"] = it.prop("SpiritDamageReflectedPct") / 100.0
         elif nm == "Reactive Barrier":
-            pass
+            avail = min(1.0, REACTIVE_BARRIER_CADENCE_S / max(20.0, it.prop("AbilityCooldown")))
+            stats["indom_barrier"] += REACTIVE_BARRIER_UPTIME * avail * it.prop("VexBarrierCombatBarrier")
+            stats["indom_barrier_sp"] += REACTIVE_BARRIER_UPTIME * avail * it.scale("VexBarrierCombatBarrier")
         elif nm == "Indomitable":
             # Passive auto-cleanse on hard-CC lock + 325(+2*SP) barrier + 20% CooldownReductionOnProc (55s CD)
             avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
@@ -943,6 +1154,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["enemy_slow_sources"].append(0.35 * (abs(it.prop("SlowPercent")) / 100.0))
             stats["proc_spirit_flat_12s"] += it.prop("ImpactDamage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("ImpactDamage")
+            cd = max(12.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            dur = it.prop("SlowDuration") if it.prop("SlowDuration") > 0 else PHANTOM_STRIKE_DISARM_DUR_S
+            stats["enemy_disarm_sources"].append(avail * min(1.0, dur / 12.0))
+            stats["anti_air_grounding"] = max(stats["anti_air_grounding"], avail * PHANTOM_STRIKE_ANTI_AIR_POWER)
         elif nm == "Majestic Leap":
             stats["gap_close_score"] += 0.80
             stats["barrier_hp_all"] += 0.50 * it.prop("CombatBarrier")
@@ -994,6 +1210,232 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["temp_b_res_sust"].append(0.14)
             stats["bonus_move_speed"] += 0.42 * it.prop("ActiveMoveSpeedPenalty")
             stats["mobility_penalty"] += 1.25
+        # --- P3E S1: Weapon On-Hit, Ramp, Crit, Pierce & Cleave ---
+        elif nm == "Headshot Booster":
+            stats["hs_booster_dmg"] = max(stats["hs_booster_dmg"], it.prop("HeadShotBonusDamage"))
+            stats["hs_booster_cd"] = max(stats["hs_booster_cd"], max(2.0, it.prop("AbilityCooldown")))
+        elif nm == "Headhunter":
+            stats["hh_base_dmg"] = max(stats["hh_base_dmg"], it.prop("HeadShotBonusDamage"))
+            stats["hh_boon_dmg"] = max(stats["hh_boon_dmg"], it.scale("HeadShotBonusDamage"))
+            stats["hh_cd"] = max(stats["hh_cd"], max(2.0, it.prop("AbilityCooldown")))
+            stats["hh_heal_pct"] = max(stats["hh_heal_pct"], it.prop("HealPercentPerHeadshot") / 100.0)
+            stats["hh_heal_boon"] = max(stats["hh_heal_boon"], it.scale("HealPercentPerHeadshot") / 100.0)
+            stats["hh_ms"] = max(stats["hh_ms"], it.prop("BonusMoveSpeed"))
+            stats["hh_ms_dur"] = max(stats["hh_ms_dur"], it.prop("MovementSpeedBonusDuration"))
+        elif nm == "Intensifying Magazine":
+            stats["intensifying_wd_max"] = max(stats["intensifying_wd_max"], it.prop("BaseAttackDamagePercentAtMaxDuration") / 100.0)
+            stats["intensifying_ramp_s"] = max(stats["intensifying_ramp_s"], max(0.5, it.prop("ShootDurationForMax")))
+        elif nm == "Burst Fire":
+            stats["burst_fire_fr"] = max(stats["burst_fire_fr"], it.prop("ActivatedFireRate") / 100.0)
+            stats["burst_fire_ms"] = max(stats["burst_fire_ms"], it.prop("BonusMoveSpeed"))
+            stats["burst_fire_dur"] = max(stats["burst_fire_dur"], it.prop("AbilityDuration"))
+            stats["burst_fire_cd"] = max(stats["burst_fire_cd"], max(2.0, it.prop("AbilityCooldown")))
+        elif nm == "Spellslinger":
+            stats["spellslinger_fr_ps"] = max(stats["spellslinger_fr_ps"], it.prop("BonusFireRate") / 100.0)
+            stats["spellslinger_rel_ps"] = max(stats["spellslinger_rel_ps"], abs(it.prop("ReloadSpeedMultipler")) / 100.0)
+            stats["spellslinger_max_st"] = max(stats["spellslinger_max_st"], it.prop("MaxStacks"))
+        elif nm == "Spiritual Overflow":
+            stats["overflow_buildup"] = max(stats["overflow_buildup"], it.prop("BuildUpPerShot"))
+            stats["overflow_fr"] = max(stats["overflow_fr"], it.prop("BonusFireRate") / 100.0)
+            stats["overflow_sp"] = max(stats["overflow_sp"], it.prop("BonusSpirit"))
+            stats["overflow_sls"] = max(stats["overflow_sls"], it.prop("BonusSpiritLifesteal") / 100.0)
+            stats["overflow_dur"] = max(stats["overflow_dur"], it.prop("AbilityDuration"))
+        elif nm == "Recharging Rush":
+            stats["recharging_rush_cd"] = max(stats["recharging_rush_cd"], max(5.0, it.prop("AbilityCooldown")))
+            stats["recharging_rush_thresh"] = max(stats["recharging_rush_thresh"], it.prop("DamageThreshold"))
+            stats["recharging_rush_win"] = max(stats["recharging_rush_win"], max(1.0, it.prop("DamageWindow")))
+        elif nm == "Mystic Shot":
+            stats["mystic_shot_flat"] = max(stats["mystic_shot_flat"], it.prop("ProcBonusMagicDamage"))
+            stats["mystic_shot_sp"] = max(stats["mystic_shot_sp"], it.scale("ProcBonusMagicDamage"))
+            stats["mystic_shot_cd"] = max(stats["mystic_shot_cd"], max(2.0, it.prop("AbilityCooldown")))
+        elif nm == "Express Shot":
+            stats["express_shot_pct"] = max(stats["express_shot_pct"], it.prop("ProcBaseAttackDamagePercent") / 100.0)
+            stats["express_shot_boon"] = max(stats["express_shot_boon"], it.scale("ProcBaseAttackDamagePercent") / 100.0)
+            stats["express_shot_cd"] = max(stats["express_shot_cd"], max(2.0, it.prop("AbilityCooldown")))
+            stats["express_shot_ammo"] = max(stats["express_shot_ammo"], max(1.0, it.prop("ProcAmmoConsumed")))
+        elif nm == "Tesla Bullets":
+            stats["chain_lt_dmg"] = max(stats["chain_lt_dmg"], it.prop("DamagePerChain"))
+            stats["chain_lt_sp"] = max(stats["chain_lt_sp"], it.scale("DamagePerChain"))
+            stats["chain_lt_chance"] = max(stats["chain_lt_chance"], it.prop("ProcChance") / 100.0)
+            stats["chain_lt_icd"] = max(stats["chain_lt_icd"], max(0.05, it.prop("ProcCooldown")))
+            stats["chain_lt_jumps"] = max(stats["chain_lt_jumps"], it.prop("ChainCount"))
+        elif nm == "Capacitor":
+            stats["chain_lt_dmg"] = max(stats["chain_lt_dmg"], it.prop("DamagePerChain"))
+            stats["chain_lt_sp"] = max(stats["chain_lt_sp"], it.scale("DamagePerChain"))
+            stats["chain_lt_chance"] = max(stats["chain_lt_chance"], it.prop("ProcChance") / 100.0)
+            stats["chain_lt_icd"] = max(stats["chain_lt_icd"], max(0.05, it.prop("ProcCooldown")))
+            stats["chain_lt_jumps"] = max(stats["chain_lt_jumps"], it.prop("ChainCount"))
+            cd = max(12.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            stats["proc_spirit_flat_12s"] += avail * it.prop("Damage")
+            # Decaying slow (60% -> 0% over 3s => 0.50 mean) + stamina/movement silence
+            stats["enemy_slow_sources"].append(avail * CAPACITOR_ACT_SLOW_UPTIME * 0.50 * (abs(it.prop("MaxSlowPercent")) / 100.0))
+            stats["enemy_dash_red_sources"].append(avail * CAPACITOR_ACT_SLOW_UPTIME)
+            stats["control_proc_util"] += avail * CAPACITOR_ACT_CONTROL_UTIL
+        elif nm == "Lucky Shot":
+            stats["lucky_shot_chance"] = max(stats["lucky_shot_chance"], it.prop("ProcChance") / 100.0)
+            stats["lucky_shot_bonus"] = max(stats["lucky_shot_bonus"], it.prop("CritDamagePercent") / 100.0)
+        elif nm == "Armor Piercer":
+            stats["armor_pierce_chance"] = max(stats["armor_pierce_chance"], it.prop("ProcChance") / 100.0)
+        elif nm == "Ricochet":
+            stats["ricochet_pct"] = max(stats["ricochet_pct"], it.prop("RicochetDamagePercent") / 100.0)
+            stats["ricochet_targets"] = max(stats["ricochet_targets"], it.prop("RicochetTargets"))
+        elif nm == "Split Shot":
+            stats["split_shot_cd"] = max(stats["split_shot_cd"], max(10.0, it.prop("AbilityCooldown")))
+            stats["split_shot_dur"] = max(stats["split_shot_dur"], it.prop("BonusShotsDuration"))
+            stats["split_shot_wd_ps"] = max(stats["split_shot_wd_ps"], it.prop("WeaponDamagePerStack") / 100.0)
+            stats["split_shot_max_st"] = max(stats["split_shot_max_st"], it.prop("MaxStacks"))
+        elif nm in ("Long Range", "Sharpshooter"):
+            stats["long_range_wd"] += it.prop("LongRangeBonusWeaponPower") / 100.0
+        elif nm == "Spirit Shredder":
+            shred = abs(it.prop("TechArmorDamageReduction")) / 100.0
+            stats["spirit_shred_sources"].append(SPIRIT_SHREDDER_SELF_UPTIME * shred)
+            stats["team_spirit_shred_sources"].append(SPIRIT_SHREDDER_TEAM_UPTIME * shred)
+            stats["spirit_lifesteal_sources"].append(SPIRIT_SHREDDER_LS_UPTIME * (it.prop("AbilityLifestealPercentHero") / 100.0))
+
+        # --- P3E S2: Spirit Procs, Imbues & Resets ---
+        elif nm == "Mystic Reverb":
+            stats["reverb_pct"] = max(stats["reverb_pct"], it.prop("TechDamagePercent") / 100.0)
+            stats["reverb_cd"] = max(stats["reverb_cd"], max(2.0, it.prop("AbilityCooldown")))
+            stats["reverb_imbue_ls"] = max(stats["reverb_imbue_ls"], it.prop("ImbueAbilityLifesteal") / 100.0)
+            stats["enemy_slow_sources"].append(REVERB_SLOW_UPTIME * (abs(it.prop("MovementSpeedSlow")) / 100.0))
+        elif nm == "Spirit Burn":
+            stats["spirit_burn_thresh"] = max(stats["spirit_burn_thresh"], it.prop("DamageThreshold"))
+            stats["spirit_burn_burst"] = max(stats["spirit_burn_burst"], it.prop("ExplosionDamage"))
+            stats["spirit_burn_dps"] = max(stats["spirit_burn_dps"], it.prop("DPS"))
+            stats["spirit_burn_sp"] = max(stats["spirit_burn_sp"], it.scale("DPS"))
+            stats["spirit_burn_dur"] = max(stats["spirit_burn_dur"], it.prop("DebuffDuration"))
+            stats["spirit_burn_ah"] = max(stats["spirit_burn_ah"], abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
+        elif nm == "Lightning Scroll":
+            stats["lscroll_dmg"] = max(stats["lscroll_dmg"], it.prop("Damage"))
+            stats["lscroll_sp"] = max(stats["lscroll_sp"], it.scale("Damage"))
+            if it.innate("MovementSpeedSlow") > 0:
+                stats["enemy_slow_sources"].append(LIGHTNING_SCROLL_SLOW_UPTIME * (abs(it.innate("MovementSpeedSlow")) / 100.0))
+            st_d = it.prop("StunDuration") if it.prop("StunDuration") > 0 else 0.75
+            stats["ult_stun_dur"] = max(stats["ult_stun_dur"], st_d)
+        elif nm == "Arcane Surge":
+            stats["arcane_surge_sp"] = max(stats["arcane_surge_sp"], it.prop("SpiritPower"))
+            stats["arcane_surge_range"] = max(stats["arcane_surge_range"], it.prop("TechRangeMultiplierBuff") / 100.0)
+            stats["arcane_surge_dur"] = max(stats["arcane_surge_dur"], it.prop("BonusAbilityDurationPercent") / 100.0)
+        elif nm == "Infuser":
+            stats["infuser_act_sp"] = max(stats["infuser_act_sp"], it.prop("BonusSpirit"))
+            stats["infuser_act_sls"] = max(stats["infuser_act_sls"], it.non_innate("AbilityLifestealPercentHero") / 100.0)
+            stats["infuser_act_dur"] = max(stats["infuser_act_dur"], it.prop("AbilityDuration"))
+            stats["infuser_act_cd"] = max(stats["infuser_act_cd"], max(10.0, it.prop("AbilityCooldown")))
+        elif nm == "Echo Shard":
+            stats["echo_shard_cd"] = max(stats["echo_shard_cd"], max(15.0, it.prop("AbilityCooldown")))
+        elif nm == "Refresher":
+            stats["refresher_cd"] = max(stats["refresher_cd"], max(60.0, it.prop("AbilityCooldown")))
+
+        # --- P3E S3: Disarm, Silence, FR-Slow, Stun & Anti-Air Control ---
+        elif nm == "Disarming Hex":
+            cd = max(10.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            dur = it.prop("AbilityDuration")
+            stats["enemy_disarm_sources"].append(avail * min(1.0, dur / 12.0))
+            sh = abs(it.prop("BulletArmorReduction")) / 100.0
+            sh_up = avail * min(1.0, dur / 12.0) * CTRL_ST_SHRED_FOCUS_FRAC
+            stats["bullet_shred_sources"].append(sh_up * sh)
+            stats["team_single_b_shred_sources"].append(sh_up * DISARM_HEX_TEAM_SHRED_FACTOR * sh)
+        elif nm == "Rusted Barrel":
+            cd = max(10.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            dur = it.prop("AbilityDuration")
+            frs_up = avail * min(1.0, dur / 12.0) * RUSTED_BARREL_FRS_ST_FACTOR
+            stats["enemy_st_frs_sources"].append(frs_up * (abs(it.prop("FireRateSlow")) / 100.0))
+            sh = abs(it.prop("BulletArmorReduction")) / 100.0
+            sh_up = avail * min(1.0, dur / 12.0) * CTRL_ST_SHRED_FOCUS_FRAC
+            stats["bullet_shred_sources"].append(sh_up * sh)
+            stats["team_single_b_shred_sources"].append(sh_up * RUSTED_BARREL_TEAM_SHRED_FACTOR * sh)
+        elif nm == "Suppressor":
+            frs_eff = SUPPRESSOR_SPIRIT_UPTIME * SUPPRESSOR_CLEAVE_FACTOR * SUPPRESSOR_BACKLINE_GUN_REACH * (abs(it.prop("FireRateSlow")) / 100.0)
+            stats["enemy_cleave_frs_sources"].append(frs_eff)
+        elif nm == "Silence Wave":
+            cd = max(15.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            dur = it.prop("AbilityDuration") if it.prop("AbilityDuration") > 0 else 3.0
+            stats["aoe_proc_spirit_flat_12s"] += avail * it.prop("Damage")
+            stats["aoe_proc_spirit_sp_coeff_12s"] += avail * it.scale("Damage")
+            stats["enemy_silence_aoe_sources"].append(avail * min(1.0, dur / 12.0))
+            stats["control_proc_util"] += avail * SILENCE_WAVE_AOE_UTIL
+        elif nm == "Silencer":
+            stats["silencer_buildup"] = max(stats["silencer_buildup"], it.prop("BuildUpPerShot"))
+            st_d = it.prop("SilenceDuration") if it.prop("SilenceDuration") > 0 else 2.5
+            stats["silencer_dur"] = max(stats["silencer_dur"], st_d)
+            stats["silencer_td_red"] = max(stats["silencer_td_red"], abs(it.prop("TechDamageReduction")) / 100.0)
+        elif nm == "Knockdown":
+            cd = max(15.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            stats["anti_air_delayed_stun"] = max(stats["anti_air_delayed_stun"], avail * KNOCKDOWN_ANTI_AIR_POWER)
+            stats["control_proc_util"] += avail * KNOCKDOWN_DELAY_RELIABILITY * KNOCKDOWN_CONTROL_UTIL
+        elif nm == "Vortex Web":
+            cd = max(15.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            stats["enemy_slow_sources"].append(avail * VORTEX_WEB_SLOW_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["enemy_dash_red_sources"].append(avail * VORTEX_WEB_SLOW_UPTIME * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+            stats["control_proc_util"] += avail * VORTEX_WEB_CONTROL_UTIL
+
+        # --- P3E S4: Active Healing, Regen & Sustain ---
+        elif nm == "Healing Booster":
+            stats["heal_amp_mult"] *= (1.0 + it.prop("HealAmpCastPercent") / 100.0)
+        elif nm == "Mystic Regeneration":
+            stats["mystic_regen_per_hero"] = max(stats["mystic_regen_per_hero"], it.prop("Regeneration"))
+        elif nm == "Radiant Regeneration":
+            stats["mystic_regen_per_hero"] = max(stats["mystic_regen_per_hero"], it.prop("Regeneration"))
+            stats["mystic_regen_sp"] = max(stats["mystic_regen_sp"], it.scale("Regeneration"))
+            stats["radiant_cast_heal"] = max(stats["radiant_cast_heal"], it.prop("HealingPerCast"))
+            stats["radiant_cast_boon"] = max(stats["radiant_cast_boon"], it.scale("HealingPerCast"))
+            stats["radiant_cast_cd"] = max(stats["radiant_cast_cd"], max(2.0, it.prop("AbilityCooldown")))
+            stats["radiant_ms"] = max(stats["radiant_ms"], it.prop("BonusMoveSpeed"))
+            stats["radiant_ms_dur"] = max(stats["radiant_ms_dur"], it.prop("AbilityDuration"))
+        elif nm == "Restorative Locket":
+            stats["locket_heal_ps"] = max(stats["locket_heal_ps"], it.prop("HealPerStack"))
+            stats["locket_boon_ps"] = max(stats["locket_boon_ps"], it.scale("HealPerStack"))
+            stats["locket_max_st"] = max(stats["locket_max_st"], it.prop("MaxStacks"))
+            stats["locket_cd"] = max(stats["locket_cd"], max(10.0, it.prop("AbilityCooldown")))
+            stats["locket_max_stam"] = max(stats["locket_max_stam"], it.prop("MaxStaminaRestore"))
+        elif nm == "Healing Nova":
+            stats["nova_heal_base"] = max(stats["nova_heal_base"], it.prop("TotalHealthRegen"))
+            stats["nova_heal_sp"] = max(stats["nova_heal_sp"], it.scale("TotalHealthRegen"))
+            stats["nova_cd"] = max(stats["nova_cd"], max(20.0, it.prop("AbilityCooldown")))
+        elif nm == "Rescue Beam":
+            stats["rescue_heal_pct"] = max(stats["rescue_heal_pct"], it.prop("HealPercentAmount") / 100.0)
+            stats["rescue_cd"] = max(stats["rescue_cd"], max(20.0, it.prop("AbilityCooldown")))
+            stats["rescue_channel_s"] = max(stats["rescue_channel_s"], it.prop("AbilityChannelTime"))
+        elif nm == "Healing Rite":
+            # Dispelled on hero/objective damage: strictly zero in-combat heal; lane OOC regen + sprint only
+            cd = max(25.0, it.prop("AbilityCooldown"))
+            stats["ooc_regen"] += HEALING_RITE_OOC_EFFICIENCY * (it.prop("TotalHealthRegen") / cd)
+            stats["bonus_sprint_speed"] += HEALING_RITE_SPRINT_UPTIME * it.prop("BonusSprintSpeed")
+
+        # --- P3E S5: Reactive Parries ---
+        elif nm == "Counterspell":
+            stats["cs_heal"] = max(stats["cs_heal"], it.prop("HealOnSuccess"))
+            stats["cs_ms"] = max(stats["cs_ms"], it.prop("BonusMoveSpeed"))
+            stats["cs_sp"] = max(stats["cs_sp"], it.non_innate("SpiritPower"))
+            stats["cs_dur"] = max(stats["cs_dur"], it.prop("BuffDuration"))
+            stats["cs_cd"] = max(stats["cs_cd"], max(10.0, it.prop("AbilityCooldown")))
+        elif nm == "Rebuttal":
+            stats["rebuttal_dmg_bonus"] = max(stats["rebuttal_dmg_bonus"], it.prop("BonusDamagePercent") / 100.0)
+            stats["rebuttal_dur"] = max(stats["rebuttal_dur"], it.prop("BuffDuration"))
+            stats["rebuttal_heal_pct"] = max(stats["rebuttal_heal_pct"], it.prop("ParrySuccessHealPercentage") / 100.0)
+
+        # --- P3E S6: Stealth, Flight & Non-Combat Econ ---
+        elif nm == "Shadow Weave":
+            stats["ambush_wd"] = max(stats["ambush_wd"], it.prop("AmbushBonusWeaponDamage") / 100.0)
+            stats["ambush_sp"] = max(stats["ambush_sp"], it.prop("AmbushBonusTechPower"))
+            stats["ambush_dur"] = max(stats["ambush_dur"], it.prop("AmbushDuration"))
+            stats["ambush_cd"] = max(stats["ambush_cd"], max(15.0, it.prop("AbilityCooldown")))
+            stats["gap_close_score"] += SHADOW_WEAVE_GAP_CLOSE
+            stats["econ_bonus"] += SHADOW_WEAVE_ECON_TEMPO
+        elif nm == "Magic Carpet":
+            stats["gap_close_score"] += MAGIC_CARPET_GAP_CLOSE
+            stats["econ_bonus"] += MAGIC_CARPET_ECON_TEMPO
+            stats["cheat_death_stall"] = max(stats["cheat_death_stall"], MAGIC_CARPET_ESCAPE_STALL)
+        elif nm == "Golden Goose Egg":
+            pen = abs(it.innate("OutgoingDamagePenaltyPercent")) / 100.0
+            stats["self_dmg_pen_pct"] += GOOSE_EGG_UNHATCHED_HOLD_FRAC * pen
+            stats["econ_bonus"] += GOOSE_EGG_ALIVE_ECON_BONUS
 
     stats["invest_weapon_dmg_pct"] = lookup_step(INVESTMENT_WEAPON_PCT, spend["weapon"])
     stats["invest_vit_hp_pct"] = lookup_step(INVESTMENT_VIT_HP_PCT, spend["vitality"])
@@ -1020,6 +1462,37 @@ _MAX_STAT_KEYS = {
     "proc_deflection_pct", "enemy_outgoing_dmg_red", "spirit_snatch_shred",
     "spirit_snatch_team_shred", "life_thresh_cdr",
     "mercurial_charge_cd", "low_hp_status_res", "blood_tribute_status_res",
+    "cheat_death_stall",
+    # P3E max-merged stat channels
+    "hs_booster_dmg", "hs_booster_cd", "hh_base_dmg", "hh_boon_dmg", "hh_cd",
+    "hh_heal_pct", "hh_heal_boon", "hh_ms", "hh_ms_dur",
+    "intensifying_wd_max", "intensifying_ramp_s",
+    "burst_fire_fr", "burst_fire_ms", "burst_fire_dur", "burst_fire_cd",
+    "spellslinger_fr_ps", "spellslinger_rel_ps", "spellslinger_max_st",
+    "overflow_buildup", "overflow_fr", "overflow_sp", "overflow_sls", "overflow_dur",
+    "recharging_rush_cd", "recharging_rush_thresh", "recharging_rush_win",
+    "mystic_shot_flat", "mystic_shot_sp", "mystic_shot_cd",
+    "express_shot_pct", "express_shot_boon", "express_shot_cd", "express_shot_ammo",
+    "chain_lt_dmg", "chain_lt_sp", "chain_lt_chance", "chain_lt_icd", "chain_lt_jumps",
+    "lucky_shot_chance", "lucky_shot_bonus", "armor_pierce_chance",
+    "ricochet_pct", "ricochet_targets",
+    "split_shot_cd", "split_shot_dur", "split_shot_wd_ps", "split_shot_max_st",
+    "reverb_pct", "reverb_cd", "reverb_imbue_ls",
+    "spirit_burn_thresh", "spirit_burn_burst", "spirit_burn_dps", "spirit_burn_sp",
+    "spirit_burn_dur", "spirit_burn_ah",
+    "lscroll_dmg", "lscroll_sp", "arcane_surge_sp", "arcane_surge_range", "arcane_surge_dur",
+    "infuser_act_sp", "infuser_act_sls", "infuser_act_dur", "infuser_act_cd",
+    "echo_shard_cd", "refresher_cd",
+    "silencer_buildup", "silencer_dur", "silencer_td_red",
+    "anti_air_grounding", "anti_air_delayed_stun", "ult_stun_dur",
+    "mystic_regen_per_hero", "mystic_regen_sp",
+    "radiant_cast_heal", "radiant_cast_boon", "radiant_cast_cd", "radiant_ms", "radiant_ms_dur",
+    "locket_heal_ps", "locket_boon_ps", "locket_max_st", "locket_cd", "locket_max_stam",
+    "nova_heal_base", "nova_heal_sp", "nova_cd",
+    "rescue_heal_pct", "rescue_cd", "rescue_channel_s",
+    "cs_heal", "cs_ms", "cs_sp", "cs_dur", "cs_cd",
+    "rebuttal_dmg_bonus", "rebuttal_dur", "rebuttal_heal_pct",
+    "ambush_wd", "ambush_sp", "ambush_dur", "ambush_cd",
 }
 _OVERRIDE_STAT_KEYS = {"hunter_aura_solo_mult", "torment_pulse_cd"}
 
