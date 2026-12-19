@@ -854,9 +854,13 @@ TRAJECTORY_CP_WEIGHTS: dict[str, float] = {
 }
 
 DRAFT_BRANCH_SPECS: list[tuple[str, str, str]] = [
-    ("bashdown_tempo", "spirit_skew", "Enemy draft >=4 heavy spirit threats / low gun scaling (24% Bullet / 76% Spirit)"),
-    ("bashdown_tempo", "gun_skew",    "Enemy draft >=4 gun/melee carries / low spirit burst (76% Bullet / 24% Spirit)"),
+    ("bashdown_tempo", "spirit_skew", "Enemy draft >=4 heavy spirit threats (~29% Bullet / 71% Spirit)"),
+    ("bashdown_tempo", "gun_skew",    "Enemy draft >=3 gun/melee carries (~63% Bullet / 37% Spirit)"),
 ]
+
+# Train-only (< 2026-12-10T00:00:00Z, n_train=13,908) Top-2 sustain carries p90 ratio to enemy_target_hps_p75
+# (2.08x..2.44x across 6m/14m/23m/32m; aligns with >=2 sustain-hero ~10% trigger without the 0%-occurrence 55.0 floor).
+HIGH_SUSTAIN_P75_MULT: float = 2.25
 
 INVESTMENT_MAJOR_BREAKPOINTS: tuple[int, ...] = (4800, 8000, 11200, 16000, 22400, 28800)
 
@@ -2967,7 +2971,7 @@ def analyze_utility_swaps(
         "S": _bp_tier(base_st["spend_spirit"]),
     }
 
-    high_sustain_hps = max(cp.enemy_target_hps_p75 * 1.45, 55.0)
+    high_sustain_hps = cp.enemy_target_hps_p75 * HIGH_SUSTAIN_P75_MULT
     base_trig_scores = {
         "spirit_heavy": model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="spirit_skew", ability_levels=ability_levels).objective_score * base_tempo_mult,
         "gun_heavy":    model.evaluate_build(base_st, base_names, cp, archetype, total_souls=cp.budget + base_div, lobby_override="gun_skew", ability_levels=ability_levels).objective_score * base_tempo_mult,
@@ -3197,7 +3201,7 @@ class _HighSustainScopedModel:
         ability_levels: tuple[int, int, int, int] | None = None,
         need_details: bool = True,
     ) -> BuildMetrics:
-        eff_hps = max(cp.enemy_target_hps_p75 * 1.45, 55.0)
+        eff_hps = cp.enemy_target_hps_p75 * HIGH_SUSTAIN_P75_MULT
         return self.inner.evaluate_build(
             stats,
             item_names,
@@ -3538,8 +3542,8 @@ def export_ingame_builds(
     """Export separate, Build-Editor-legal Deadlock builds with strict zero-duplicate-item verification."""
     specs: list[tuple[str, str, str, Any, list[tuple[Checkpoint, list[ShopItem], BuildMetrics, int, int, int]], list[tuple[str, int, int, int]], str]] = [
         (
-            "Billy v9.0 - Balanced (Bashdown Tempo)",
-            "Default balanced/mixed enemy draft. Continuous-time 1..42m action-plan spine (8->12 legal slots, 0 rebuys).",
+            "Billy v10 - Balanced (Bashdown Tempo)",
+            "Default balanced/mixed enemy draft (~65% of lobbies). Continuous-time 1..42m action-plan spine (8->12 legal slots, 0 rebuys).",
             "bashdown_tempo",
             model,
             best_paths["bashdown_tempo"],
@@ -3547,8 +3551,8 @@ def export_ingame_builds(
             "balanced",
         ),
         (
-            "Billy v9.0 - vs 4+ Spirit (Macro Pivot @ 4.8k)",
-            "Enemy draft >=4 heavy spirit threats. Keeps 2v2 lane sound (0-4.8k), then pivots hard into Spirit defense @ 4.8k+.",
+            "Billy v10 - vs Heavy Spirit (Macro Pivot @ 4.8k)",
+            "Enemy draft >=4 heavy spirit threats (~29% Bullet / 71% Spirit). Keeps 2v2 lane sound (0-4.8k), then pivots into Spirit defense @ 4.8k+.",
             "bashdown_tempo",
             _LobbyScopedModel(model, "spirit_skew"),
             branch_results[("bashdown_tempo", "spirit_skew")][0],
@@ -3556,22 +3560,13 @@ def export_ingame_builds(
             "spirit_skew",
         ),
         (
-            "Billy v9.0 - vs 4+ Gun/Melee (Macro Pivot @ 4.8k)",
-            "Enemy draft >=4 gun/melee carries. Keeps 2v2 lane sound (0-4.8k), then pivots into Bullet Armor + Shred @ 4.8k+.",
+            "Billy v10 - vs Heavy Gun/Melee (Macro Pivot @ 4.8k)",
+            "Enemy draft >=3 gun/melee carries (~63% Bullet / 37% Spirit). Keeps 2v2 lane sound (0-4.8k), then pivots into Bullet Armor + Shred @ 4.8k+.",
             "bashdown_tempo",
             _LobbyScopedModel(model, "gun_skew"),
             branch_results[("bashdown_tempo", "gun_skew")][0],
             branch_results[("bashdown_tempo", "gun_skew")][1],
             "gun_skew",
-        ),
-        (
-            "Billy v9.0 - Chain Gang Initiator",
-            "Primary engage comp when your backline has DPS and team needs 22m+ multi-hero Chain Gang lockdown.",
-            "chain_gang_initiator",
-            model,
-            best_paths["chain_gang_initiator"],
-            best_ab_steps["chain_gang_initiator"],
-            "initiator",
         ),
     ]
 
@@ -3590,22 +3585,23 @@ def export_ingame_builds(
             ("Extra Health", "Vs burst 2v2 lane -> cheap upfront HP buffer."),
         ],
         1: [
-            ("Healbane", "Vs heavy heal/sustain (Abrams/Mo/Kelvin/Shiv)."),
-            ("Slowing Hex", "Vs high-mobility dashers (Pocket/Yamato/Calico) -> trap inside Chain Gang."),
-            ("Debuff Reducer", "Vs heavy early CC/anti-heal (bridges into Spellbreaker/Unstoppable later)."),
+            ("Healbane", "Vs >=2 high-sustain enemies (Victor/Geist/Kelvin/Yamato/Harrow/Mo & Krill/Abrams)."),
+            ("Slowing Hex", "Vs airborne/high-mobility kiters & dashers (Pocket/Yamato/Calico/Lash/Mina) -> trap inside Chain Gang."),
+            ("Debuff Reducer", "Vs heavy early CC/anti-heal (bridges into Spellbreaker or Unstoppable later)."),
             ("Lifestrike", "Only if enemy team skips anti-heal in scrappy 2v2/3v3 skirmishes."),
         ],
         2: [
-            ("Dispel Magic", "Vs cleansable silences/roots/anti-heal (Warden/Pocket/Wraith/Paradox)."),
+            ("Dispel Magic", "Vs CLEANSABLE silences/roots/debuffs (Warden/Pocket/Wraith/Paradox) -- does not stop unblockable ults."),
             ("Plated Armor", "Vs Haze/Wraith/Infernus on-hit bullet procs."),
             ("Knockdown", "Vs airborne kiters or channeled ults (Vindicta/Talon/Seven/Lash)."),
-            ("Decay", "Vs fed solo-sustain carry (Shiv/Abrams)."),
-            ("Greater Expansion", "If team needs 22m Chain Gang catch earlier."),
+            ("Decay", "Vs fed high-sustain carry (Victor/Geist/Shiv/Abrams)."),
+            ("Greater Expansion", "If team lacks engage: pull Greater Expansion earlier and take Chain Gang T2/T3 at 15 AP."),
         ],
         3: [
+            ("Phantom Strike", "Vs >=2 airborne/high-mobility kiters (Vindicta/Talon/Lash/Ivy/Mina) -- 25m pull-down + 3s Disarm (highest ExogDraft R2=2.87%)."),
             ("Spellbreaker", "Vs extreme spirit burst nukers (Geist/Pocket/Lash/Yamato)."),
             ("Witchmail", "Vs sustained spirit spam -> -4s CD per >=75 spirit hit."),
-            ("Unstoppable", "Vs unblockable CC chains (Mo/Dynamo/Lash/Holliday)."),
+            ("Unstoppable", "Vs UNBLOCKABLE CC chains (Mo & Krill/Dynamo/Lash/Holliday) -- use Dispel Magic instead for cleansable silences/roots."),
             ("Colossus", "Late-game frontline focus-fire wall."),
             ("Cursed Relic", "EMERGENCY solo hyper-carry shutdown ONLY (high neutral tax)."),
         ],
@@ -3622,18 +3618,18 @@ def export_ingame_builds(
 
     nat_lbl_by_tag = {
         "balanced": "Neut",
-        "initiator": "Neut",
         "spirit_skew": "SpiBase",
         "gun_skew": "GunBase",
     }
 
     out: list[str] = [
-        "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v9.0 Continuous Timeline)",
+        "# Deadlock Patch 5044 In-Game Build Editor Layouts (Billy v10 Hybrid Continuous Timeline)",
         "",
         "> **Zero-Duplicate & `<=4` Active Verified:** Every build below is a **separate saved build** in Deadlock's Build Editor. "
-        "Swap between Balanced / vs 4+ Spirit / vs 4+ Gun on the zipline at `0:00` (or at `4.8k` after laning). "
+        "Swap between `Balanced` / `vs Heavy Spirit` (`>=4` Spirit) / `vs Heavy Gun/Melee` (`>=3` Gun) on the zipline at `0:00` (or at `4.8k` after laning). "
         "All Core categories (Rows 1-4) are strictly Quickbuy-ordered left-to-right on exact checkpoint boundaries (`4.8k / 14.4k / 25.6k / 51.2k`), "
-        "and all Mid/Late/Endgame Flex swaps are priced directly on the `1..42m` continuous timeline (`0g` exact, post-swap `dJ`, zero phantom fillers).",
+        "and all Mid/Late/Endgame Flex swaps (Airborne/Kite `Slowing Hex`/`Knockdown`/`Phantom Strike`, Unblockable `Unstoppable` vs Cleansable `Dispel Magic`, High Sustain `Healbane`/`Decay`) "
+        "are priced directly on the `1..42m` continuous timeline (`0g` exact, post-swap `dJ`, zero phantom fillers).",
         "",
     ]
 
@@ -3797,6 +3793,10 @@ def export_ingame_builds(
             f"**Core Actives:** `{len(core_actives_list)}/4` ({act_str}; `{free_act}` free for Flex) | "
             f"**Core Sells:** `{core_sells_count}` (`{core_sell_loss:,}g` loss)"
         )
+        if tag == "balanced":
+            out.append(
+                "- **Sole-Frontline / Engage Flex Note:** If team lacks engage: pull `Greater Expansion` earlier and take `Chain Gang T2/T3` at `15 AP`."
+            )
         out.append("")
         out.append("### Ability Upgrade Bar (Exact 16 Clicks, Left -> Right)")
         first_ap_idx = next((i for i, (_, t, _, _) in enumerate(ab_steps) if t > 0), 99)
@@ -3850,7 +3850,7 @@ def main() -> None:
         f"# Deadlock Patch 5044 Decision Dossier: Billy (Solver v9.0 -- {mode_tag})",
         "",
         "## 1. v9.0 Two-Stage Continuous-Time Architecture (1..42m Action-Plan Engine + True 6v6 Physics)",
-        "- **Stage 1 (Global Multi-Phase Seeding):** 5-checkpoint (`8/8/10/12/12` legal slots) joint ability+item beam search across 3 core archetypes and 2 draft branches, producing diverse basin seeds alongside a `Monster Rounds -> Cultist Sacrifice` econ seed.",
+        "- **Stage 1 (Global Multi-Phase Seeding):** 5-checkpoint (`8/8/10/12/12` legal slots) joint ability+item beam search across 1 unimodal core spine (`bashdown_tempo`) and 2 empirically calibrated draft pivots (`spirit_skew`, `gun_skew`), producing diverse basin seeds alongside a `Monster Rounds -> Cultist Sacrifice` econ seed.",
         "- **Stage 2 (Continuous-Time Action-Plan Optimizer, `src/timeline.py`):** Simulates exact minute-by-minute matches (`1..42m`) with empirical SPM (`v9_train_time_curve.json`), real `8 -> 9 -> 10 -> 11 -> 12` flex-slot unlock schedule, non-double-counted shop-trip detour time (`farm_loss` + `presence_loss`), PvE wave-clear & trooper-trading coupling, first-principles `Cultist Sacrifice` economics (rising T3 bounty + clear time saved - unsecured-soul death risk), and zero-rebuy legality.",
         "- **Leak-Free Train-Only Physics:** Calibrated strictly on Train (`v7_train_calibration.json` + `v9_train_time_curve.json`) with exact `heroes.json` `level_info` Boons/AP and match-stakes x `P(reach)` weighting.",
         "",
@@ -3928,7 +3928,7 @@ def main() -> None:
 
     print("\n" + "=" * 98)
     exec_mode = "SERIAL" if args.serial else "PARALLEL 5-WORKER (3 CORE + 2 DRAFT BRANCHES)"
-    print(f"B. RUNNING 5-CHECKPOINT BEAM SEARCH ACROSS 3 ARCHETYPES + 2 DRAFT BRANCHES ({exec_mode})")
+    print(f"B. RUNNING 5-CHECKPOINT BEAM SEARCH ACROSS {len(model.archetypes)} CORE SPINE + {len(DRAFT_BRANCH_SPECS)} DRAFT BRANCHES ({'SERIAL' if args.serial else f'PARALLEL {len(model.archetypes) + len(DRAFT_BRANCH_SPECS)}-WORKER'})")
     print("=" * 98)
     lines.append("\n## 3. Beam-Search Optimal Full-Game Trajectories by Archetype")
 
@@ -3992,7 +3992,7 @@ def main() -> None:
         ]
         with concurrent.futures.ProcessPoolExecutor(max_workers=len(worker_args)) as ex:
             results = list(ex.map(_solve_archetype_worker, worker_args))
-        timer.add_time("2. Parallel two-stage solve (Stage 1 Beam + Stage 2 Timeline, 5 workers wall)", time.perf_counter() - _t_beam_wall)
+        timer.add_time(f"2. Parallel two-stage solve (Stage 1 Beam + Stage 2 Timeline, {len(worker_args)} workers wall)", time.perf_counter() - _t_beam_wall)
         for arch, lob_ov, bp, ap, abs_s, abl_cp, abap_cp, o_vis, o_ev, w_prof, w_dt in results:
             if lob_ov is None:
                 best_paths[arch], alt_paths[arch] = bp, ap
@@ -4218,7 +4218,6 @@ def main() -> None:
         ("bashdown_tempo", 1),
         ("bashdown_tempo", 2),
         ("bashdown_tempo", 3),
-        ("chain_gang_initiator", 3),
     ]
     swap_tables: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for arch, cp_idx in swap_specs:
@@ -4263,19 +4262,15 @@ def main() -> None:
         f"Cache hits: {tot_hits:,} ({(100.0 * tot_hits / max(1, tot_evals + tot_hits)):.1f}%)"
     )
 
-    # Compute branch-specific swap matrices for all 4 exported in-game builds
+    # Compute branch-specific swap matrices for all 3 exported in-game builds
     export_swap_tables: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for cp_i in (1, 2, 3):
         export_swap_tables[("balanced", cp_i)] = swap_tables[("bashdown_tempo", cp_i)]
     for tag_k, eval_m, br_arch, br_path, br_lvls in [
-        ("initiator", model, "chain_gang_initiator", best_paths["chain_gang_initiator"], best_ab_levels["chain_gang_initiator"]),
         ("spirit_skew", _LobbyScopedModel(model, "spirit_skew"), "bashdown_tempo", branch_results[("bashdown_tempo", "spirit_skew")][0], branch_results[("bashdown_tempo", "spirit_skew")][2]),
         ("gun_skew", _LobbyScopedModel(model, "gun_skew"), "bashdown_tempo", branch_results[("bashdown_tempo", "gun_skew")][0], branch_results[("bashdown_tempo", "gun_skew")][2]),
     ]:
         for cp_i in (1, 2, 3):
-            if tag_k == "initiator" and cp_i == 3:
-                export_swap_tables[(tag_k, cp_i)] = swap_tables[("chain_gang_initiator", 3)]
-                continue
             cp_e, base_e, _, _, _, _ = br_path[cp_i]
             prev_e = br_path[cp_i - 1][1]
             prev_l = br_path[cp_i - 1][3]
@@ -4288,13 +4283,11 @@ def main() -> None:
     print(f"\nSaved v9.0 Decision Dossier to {DOSSIER_PATH} ({DOSSIER_PATH.stat().st_size:,} bytes)")
     export_tl_evals = {
         "balanced": best_timeline_evals.get("bashdown_tempo"),
-        "initiator": best_timeline_evals.get("chain_gang_initiator"),
         "spirit_skew": branch_timeline_evals.get(("bashdown_tempo", "spirit_skew")),
         "gun_skew": branch_timeline_evals.get(("bashdown_tempo", "gun_skew")),
     }
     export_tl_visits = {
         "balanced": best_timeline_visits.get("bashdown_tempo"),
-        "initiator": best_timeline_visits.get("chain_gang_initiator"),
         "spirit_skew": branch_timeline_visits.get(("bashdown_tempo", "spirit_skew")),
         "gun_skew": branch_timeline_visits.get(("bashdown_tempo", "gun_skew")),
     }

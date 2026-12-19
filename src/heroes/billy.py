@@ -165,14 +165,14 @@ def _ab_upg(ab: dict[str, Any], tier_1idx: int, name: str, scale_only: bool = Fa
 
 
 PHANTOM_LOBBY_ENSEMBLE: list[LobbyRegime] = [
-    LobbyRegime("spirit_heavy", 0.30, 0.34, -0.02, +0.04, 1.22, 1.05),
-    LobbyRegime("balanced",     0.45, 0.48,  0.00,  0.00, 1.00, 1.00),
-    LobbyRegime("gun_heavy",    0.25, 0.64, +0.04, -0.05, 0.80, 1.06),
+    LobbyRegime("spirit_heavy", 0.30, 0.32, -0.021, +0.015, 1.12, 1.05),
+    LobbyRegime("balanced",     0.45, 0.46,  0.000,  0.000, 1.00, 1.00),
+    LobbyRegime("gun_heavy",    0.25, 0.59, +0.022, -0.016, 0.87, 1.06),
 ]
 
 SKEWED_TRIGGER_LOBBIES: dict[str, LobbyRegime] = {
-    "spirit_skew": LobbyRegime("spirit_skew", 1.0, 0.24, -0.04, +0.06, 1.35, 1.08),
-    "gun_skew":    LobbyRegime("gun_skew",    1.0, 0.76, +0.06, -0.06, 0.70, 1.08),
+    "spirit_skew": LobbyRegime("spirit_skew", 1.0, 0.29, -0.030, +0.025, 1.16, 1.08),
+    "gun_skew":    LobbyRegime("gun_skew",    1.0, 0.63, +0.028, -0.018, 0.80, 1.08),
 }
 
 ENCOUNTER_REGIMES: dict[str, EncounterRegime] = {
@@ -284,8 +284,6 @@ class BillyCombatModel(HeroCombatModel):
     hero_name = "Billy"
     archetypes = [
         "bashdown_tempo",
-        "chain_gang_initiator",
-        "close_range_duelist",
     ]
 
     def __init__(self, hero_json: dict[str, Any], kit_items: list[dict[str, Any]]) -> None:

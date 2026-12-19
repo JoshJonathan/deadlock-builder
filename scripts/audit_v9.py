@@ -278,11 +278,6 @@ def _legality_worker(args: tuple[str, str | None, int]) -> dict[str, Any]:
             "Enduring Speed", "Enchanter's Emblem", "Bullet Resist Shredder", "Point Blank",
             "Hunter's Aura", "Plated Armor", "Juggernaut", "Colossus",
         ],
-        "chain_gang_initiator": [
-            "Extra Health", "Sprint Boots", "Enduring Speed", "Bullet Resilience",
-            "Enchanter's Emblem", "Spirit Strike", "Spirit Snatch", "Bullet Resist Shredder",
-            "Spirit Resilience", "Greater Expansion", "Scourge", "Juggernaut", "Colossus",
-        ],
     }
     label = f"{arch}@{lob_ov}" if lob_ov else arch
     seeds = [
@@ -400,12 +395,11 @@ def main() -> None:
     if not e_ok:
         hard_fail = True
 
-    # 3. Legality + Lane Float (4 parallel workers)
+    # 3. Legality + Lane Float (3 parallel workers)
     leg_jobs = [
         ("bashdown_tempo", None, args.rounds),
         ("bashdown_tempo", "spirit_skew", args.rounds),
         ("bashdown_tempo", "gun_skew", args.rounds),
-        ("chain_gang_initiator", None, args.rounds),
     ]
     print("\n[3. LEGALITY & 2..7m LANE-FLOAT DETECTOR]")
     lane_float_flags = 0
@@ -458,7 +452,7 @@ def main() -> None:
     print("-" * 94)
     print(
         f"AUDIT SUMMARY: hard_invariants={'PASS' if not hard_fail else 'FAIL'} | "
-        f"lane_float_flags_2A={lane_float_flags}/4 | wall={dt_tot:.1f}s"
+        f"lane_float_flags_2A={lane_float_flags}/{len(leg_jobs)} | wall={dt_tot:.1f}s"
     )
     if hard_fail:
         raise SystemExit(1)
