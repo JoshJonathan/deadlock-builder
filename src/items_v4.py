@@ -90,6 +90,165 @@ MAGIC_CARPET_ESCAPE_STALL = 0.035
 GOOSE_EGG_UNHATCHED_HOLD_FRAC = 0.65
 GOOSE_EGG_ALIVE_ECON_BONUS = 0.18
 
+# --- P3H Centralized Legacy Behavioral Constants (Auditable First-Principles Names) ---
+LEGACY_FIGHT_WINDOW_S = 12.0
+DEF_ACTIVE_CADENCE_S = 50.0
+DEF_ACTIVE_MIN_CD_S = 20.0
+
+# Legacy Econ & Tempo
+CULTIST_BUFF_UPTIME = 0.52             # Below max duty 160/270=0.593 (deaths + camp travel)
+TROPHY_AVG_STACKS = 4.5                # Expected mid-game stack level
+TROPHY_ECON_BONUS = 0.14               # Passive GPM / assist-tempo credit
+LIFESTRIKE_ECON_BONUS = 0.14           # Camp/lane tempo from melee sustain
+FORTITUDE_ECON_BONUS = 0.10            # OOC sustain map-tempo credit
+MAJESTIC_LEAP_ECON_BONUS = 0.14        # Rotation tempo credit
+VEIL_WALKER_ECON_BONUS = 0.14          # Rotation tempo credit
+
+# Legacy Weapon, Shred & Reloads
+CLOSE_RANGE_UPTIME = 0.85              # Share of Billy gun shots within 15m close-range band
+POINT_BLANK_SLOW_UPTIME = 0.75         # Close-range slow coverage during brawls
+STALKER_TEAM_SHRED_FACTOR = 0.60       # Team share on single-target Stalker shred
+STALKER_PROCS_PER_12S = 1.7            # Expected Stalker melee/close procs in 12s (6s CD)
+STALKER_MS_UPTIME = 0.55               # Stalker bonus MS uptime
+BRS_SELF_UPTIME = 0.85                 # Bullet Resist Shredder self uptime (8s dur on spirit hit)
+BRS_TEAM_SHRED_UPTIME = 0.45           # Bullet Resist Shredder effective team share
+CF_STUN_UTIL_WEIGHT = 0.10             # Crushing Fists 6-stack stun utility weight
+CF_STUN_REF_DUR_S = 0.75               # Reference stun duration (0.75s)
+HOLLOW_POINT_SELF_SHRED_UPTIME = 0.60  # Hollow Point self shred uptime
+HOLLOW_POINT_TEAM_SHRED_UPTIME = 0.40  # Hollow Point team shred uptime
+WEAK_HS_SELF_SHRED_UPTIME = 0.48       # Weakening Headshot self shred uptime (legacy)
+WEAK_HS_TEAM_SHRED_UPTIME = 0.35       # Weakening Headshot team shred uptime (legacy)
+CRIPP_HS_UPTIME = 0.65                 # Crippling Headshot debuff uptime (legacy)
+CRIPP_HS_TEAM_SHRED_FACTOR = 0.65      # Crippling Headshot team shred share (legacy)
+BULLET_SLOW_BUILDUP_UPTIME = 0.18      # Weighted Shots / Slowing Bullets buildup uptime (legacy)
+KINETIC_DASH_FR_UPTIME = 0.20          # Kinetic Dash fire-rate uptime (legacy)
+KINETIC_DASH_CLIP_UPTIME = 0.25        # Kinetic Dash bonus clip uptime (legacy)
+FLEETFOOT_ACTIVE_UPTIME = 0.18         # Fleetfoot active MS/slow-resist duty factor (legacy)
+HEROIC_AURA_FR_UPTIME = 0.22           # Heroic Aura active fire-rate sustained uptime
+HEROIC_AURA_FR_5S_EXTRA = 0.08         # Heroic Aura extra opener fire-rate uptime
+HEROIC_AURA_MS_UPTIME = 0.20           # Heroic Aura active move-speed uptime
+SURGE_BUFF_UPTIME = 0.60               # Surge of Power FR/MS uptime (8s / 14s CD)
+SURGE_CAST_SPRINT_MS_EQUIV = 0.35      # Surge of Power cast-move speed-retention equivalent
+QSR_RELOADS_AVOIDED = 0.85             # Quicksilver Reload auto-reloads avoided in 12s
+QSR_FR_UPTIME = 0.65                   # Quicksilver Reload fire-rate uptime
+MERC_RELOADS_AVOIDED = 0.85            # Mercurial Magnum auto-reloads avoided in 12s
+MERC_FR_UPTIME = 0.55                  # Mercurial Magnum fire-rate uptime
+RESTORATIVE_SHOT_5S_PROCS = 0.28       # Restorative Shot hero heal procs in focus window
+RESTORATIVE_SHOT_12S_EXTRA_PROCS = 0.32  # Additional Restorative Shot procs in 12s
+RESTORATIVE_SHOT_OOC_REGEN = 0.5       # Restorative Shot lane OOC sustain equiv
+GLASS_CANNON_AVG_KILL_STACKS = 2.0     # Expected Glass Cannon kill stacks
+OPENING_ROUNDS_SUST_UPTIME = 0.48      # Opening Rounds >50% HP sustained uptime
+OPENING_ROUNDS_5S_EXTRA = 0.25         # Opening Rounds >50% HP extra 5s opener uptime
+VAMP_BURST_FR_UPTIME = 0.25            # Vampiric Burst sustained fire-rate uptime
+VAMP_BURST_FR_5S_EXTRA = 0.35          # Vampiric Burst extra 5s opener fire-rate uptime
+VAMP_BURST_LS_UPTIME = 0.28            # Vampiric Burst active bullet lifesteal uptime
+VAMP_BURST_RELOADS_AVOIDED = 0.55      # Vampiric Burst active reload avoided fraction
+
+# Legacy Spirit Shred, Procs & Debuffs
+MV_SELF_SHRED_UPTIME = 0.85            # Mystic Vulnerability self shred uptime
+MV_TEAM_SHRED_UPTIME = 0.65            # Mystic Vulnerability team shred uptime
+EE_STACK_SHRED_CAP = 0.24              # Escalating Exposure effective stack amp cap
+EE_AVG_STACKS = 3.5                    # Escalating Exposure average stacks built in 12s
+EE_BASE_SHRED_UPTIME = 0.85            # Escalating Exposure base shred uptime
+EE_STACK_UPTIME = 0.70                 # Escalating Exposure personal stack amp uptime
+EE_TEAM_SHRED_UPTIME = 0.70            # Escalating Exposure team shred uptime
+SPIRIT_SAP_SELF_UPTIME = 0.65          # Spirit Sap self shred/SP-theft uptime
+SPIRIT_SAP_TEAM_SHRED_UPTIME = 0.50    # Spirit Sap team shred uptime
+SPIRIT_REND_AVG_STACKS = 1.6           # Spirit Rend average stacks in 12s
+SPIRIT_REND_BASE_UPTIME = 0.75         # Spirit Rend base shred uptime
+SPIRIT_REND_TEAM_SHRED_UPTIME = 0.55   # Spirit Rend team shred uptime
+SPIRIT_REND_LS_UPTIME = 0.75           # Spirit Rend spirit lifesteal uptime
+SPIRIT_STRIKE_PROCS_12S = 1.2          # Spirit Strike melee procs per 12s (8s CD)
+SPIRIT_STRIKE_SELF_SHRED_UPTIME = 0.75 # Spirit Strike self spirit-shred uptime
+SPIRIT_STRIKE_TEAM_SHRED_UPTIME = 0.50 # Spirit Strike team spirit-shred uptime
+SPIRIT_SNATCH_BUFF_UPTIME = 0.85       # Spirit Snatch buff/shred/SP-theft uptime
+SPIRIT_SNATCH_TEAM_SHRED_UPTIME = 0.70 # Spirit Snatch team spirit-shred uptime
+SPIRIT_SNATCH_PROCS_12S = 1.7          # Spirit Snatch melee procs per 12s (6s CD)
+LIFESTRIKE_SLOW_UPTIME = 0.78          # Lifestrike melee slow uptime
+TORMENT_PULSE_MIN_CD_S = 0.5           # Guardrail minimum pulse interval
+ARCTIC_BLAST_SLOW_UPTIME = 0.45        # Arctic Blast slow uptime
+ARCTIC_BLAST_CONTROL_UTIL = 0.45       # Arctic Blast freeze/AoE control utility
+FOCUS_LENS_DEBUFF_UPTIME = 0.55        # Focus Lens shred/SP-theft uptime
+FOCUS_LENS_TEAM_SHRED_FACTOR = 0.60    # Focus Lens team shred share
+FOCUS_LENS_BURST_AMP_UPTIME = 0.30     # Focus Lens delayed-pop damage amp uptime
+CURSED_RELIC_CADENCE_S = 45.0          # Cursed Relic fight cadence (55s CD)
+DECAY_ANTIHEAL_UPTIME = 0.85           # Decay single-target anti-heal uptime
+DECAY_EFF_DWELL_S = 4.2                # Decay effective current-HP DoT seconds in 12s
+TOXIC_BULLETS_ANTIHEAL_UPTIME = 0.55   # Toxic Bullets buildup-gated anti-heal uptime
+TOXIC_BULLETS_EFF_DWELL_S = 4.2        # Toxic Bullets effective bleed seconds in 12s
+TANKBUSTER_CUR_HP_FRAC = 0.72          # Average target current-HP fraction on Tankbuster proc
+MYSTIC_SLOW_UPTIME = 0.70              # Mystic Slow spirit-hit uptime
+SLOWING_HEX_UPTIME = 0.35              # Slowing Hex active slow uptime
+COLD_FRONT_SLOW_UPTIME = 0.40          # Cold Front active slow uptime
+ALCH_FIRE_DWELL_S = 2.5                # Alchemical Fire effective target dwell in 10m pool
+ALCH_FIRE_SHRED_CAP = 0.35             # Alchemical Fire self bullet-shred uptime cap
+ALCH_FIRE_TEAM_SHRED_CAP = 0.40        # Alchemical Fire team bullet-shred uptime cap
+ALCH_FIRE_TEAM_SHRED_MULT = 1.25       # Alchemical Fire AoE team-shred multiplier
+
+# Legacy Defensives, Barriers, Mobility & Stalls
+INDOM_BARRIER_UPTIME = 0.50            # Indomitable proc barrier reliability
+INDOM_CC_CLEANSE_WEIGHT = 0.24         # Indomitable auto-cleanse status-resist equiv
+INDOM_CDR_PROC_WEIGHT = 0.30           # Indomitable CDR-on-proc realization factor
+CHEAT_DEATH_STALL_VAL = 0.07           # Cheat Death 4.5s death-immunity stall value
+WEAPON_SHIELD_FOCUS_UPTIME = 0.42      # Weapon Shielding focus trigger/coverage
+WEAPON_SHIELD_SUST_UPTIME = 0.28       # Weapon Shielding sustained resist coverage
+SPIRIT_SHIELD_FOCUS_UPTIME = 0.38      # Spirit Shielding focus trigger/coverage
+SPIRIT_SHIELD_SUST_UPTIME = 0.25       # Spirit Shielding sustained resist coverage
+GRIT_BARRIER_UPTIME = 0.45             # Grit active barrier uptime (60s CD)
+GUARDIAN_WARD_BARRIER_UPTIME = 0.34    # Guardian Ward active barrier reliability
+GUARDIAN_WARD_MS_UPTIME = 0.14         # Guardian Ward active MS uptime
+DIVINE_BARRIER_UPTIME = 0.58           # Divine Barrier active barrier reliability
+DIVINE_BARRIER_MS_UPTIME = 0.25        # Divine Barrier active MS uptime
+DIVINE_BARRIER_STATUS_RES = 0.16       # Divine Barrier cleanse status-resist equiv
+COLOSSUS_FOCUS_UPTIME = 0.40           # Colossus active focus resist uptime (kite-discounted)
+COLOSSUS_SUST_UPTIME = 0.24            # Colossus active sustained resist uptime
+COLOSSUS_HITBOX_VULN_SCALE = 0.50      # Hitbox bullet-vulnerability scale per ModelScaleGrowth
+COLOSSUS_OFFENSE_UPTIME = 0.45         # Colossus active melee/slow/dash-red uptime
+COLOSSUS_CONTROL_UTIL = 0.20           # Colossus AoE disruption utility
+UNSTOPPABLE_SR_CAP = 0.55              # Unstoppable status-resist cap
+UNSTOPPABLE_CONTROL_UTIL = 0.25        # Unstoppable preemptive CC-immunity utility
+UNSTOPPABLE_REF_DUR_S = 5.5            # Unstoppable reference duration (5.5s)
+DISPEL_MAGIC_HEAL_UPTIME = 0.55        # Dispel Magic purge heal reliability
+DISPEL_MAGIC_MS_UPTIME = 0.16          # Dispel Magic post-purge MS uptime
+DISPEL_MAGIC_STATUS_RES = 0.18         # Dispel Magic purge status-resist equiv
+FORTITUDE_MS_UPTIME = 0.15             # Fortitude >75% HP combat MS uptime
+PHANTOM_STRIKE_GAP_CLOSE = 1.0         # Phantom Strike gap-close score
+PHANTOM_STRIKE_SLOW_UPTIME = 0.35      # Phantom Strike 3s slow uptime
+MAJESTIC_LEAP_GAP_CLOSE = 0.80         # Majestic Leap gap-close score
+MAJESTIC_LEAP_BARRIER_UPTIME = 0.50    # Majestic Leap active barrier reliability
+WARP_STONE_FOCUS_UPTIME = 0.65         # Warp Stone 6s Bullet Resist focus uptime
+WARP_STONE_SUST_UPTIME = 0.35          # Warp Stone 6s Bullet Resist sustained uptime
+WARP_STONE_GAP_CLOSE = 0.65            # Warp Stone 11m blink gap-close score
+VEIL_WALKER_MS_UPTIME = 0.25           # Veil Walker veil MS uptime
+FURY_TRANCE_FR_UPTIME = 0.25           # Fury Trance active FR uptime
+FURY_TRANCE_SRES_FOCUS_UPTIME = 0.32   # Fury Trance active focus Spirit Resist uptime
+FURY_TRANCE_SRES_SUST_UPTIME = 0.22    # Fury Trance active sustained Spirit Resist uptime
+FURY_TRANCE_MS_UPTIME = 0.25           # Fury Trance active MS uptime
+FURY_TRANCE_SELF_SILENCE_PEN = 1.50    # Fury Trance self-silence utility penalty on ability brawler
+ESHIFT_STALL_VAL = 0.055               # Ethereal Shift 4s invulnerability stall value
+ESHIFT_SRES_FOCUS_UPTIME = 0.28        # Ethereal Shift post-exit focus Spirit Resist uptime
+ESHIFT_SRES_SUST_UPTIME = 0.18         # Ethereal Shift post-exit sustained Spirit Resist uptime
+ESHIFT_EXIT_BUFF_UPTIME = 0.22         # Ethereal Shift post-exit MS/SP uptime
+METAL_SKIN_BRES_FOCUS_EQUIV = 0.28     # Metal Skin bullet-immunity focus resist equiv (kited)
+METAL_SKIN_BRES_SUST_EQUIV = 0.14      # Metal Skin bullet-immunity sustained resist equiv
+METAL_SKIN_MS_PEN_UPTIME = 0.42        # Metal Skin active MS-penalty uptime
+METAL_SKIN_MOBILITY_PEN = 1.25         # Metal Skin self-slow/dash-reduction mobility tax
+
+# Phase 3H: Legacy .vdata parity constants
+CURSED_RELIC_CONTROL_UTIL = 0.34       # Interrupt + item-lock + purge utility during Curse
+ARCTIC_BLAST_FREEZE_UTIL = 0.36        # Reference 1.0s AoE freeze control utility
+VEIL_WALKER_VEIL_PROCS_12S = 0.40      # Expected cosmic-veil passes per skirmish (15s CD)
+VEIL_WALKER_OOC_REGEN_SHARE = 0.12     # OOC veil-heal sustain equivalent
+METAL_SKIN_KITE_FOCUS = 0.28           # Bullet-immunity effective mitigation in 5s focus (target-switched/spirit)
+METAL_SKIN_KITE_SUST = 0.336           # Bullet-immunity effective mitigation in 12s sustained (kited)
+METAL_SKIN_GRAV_MOBILITY_W = 6.0       # Mobility penalty weight for Metal Skin +20% gravity
+METAL_SKIN_DASH_MOBILITY_W = 9.0       # Mobility penalty weight for Metal Skin -20% ground dash
+CHEAT_DEATH_CADENCE_S = 75.0           # Reference late fight cadence vs 105s Cheat Death CD
+CHEAT_DEATH_BASE_STALL = 0.11          # Base stall value at 100% avail & 4.5s immunity
+CHEAT_DEATH_REF_DUR_S = 4.5            # Reference DeathImmunityDuration (4.5s)
+VAMP_BURST_FIGHT_CADENCE_S = 25.0      # Reference fight cadence vs 30s Vampiric Burst CD
+VAMP_BURST_OVERFLOW_CLIP_MULT = 0.85   # Uncapped ammo-add reload-avoidance factor
+
 EXPLICITLY_MODELED_PASSIVES = {
     "Close Quarters", "Point Blank", "Monster Rounds", "Cultist Sacrifice",
     "Stalker", "Spirit Strike", "Spirit Snatch", "Melee Lifesteal", "Lifestrike",
@@ -680,6 +839,33 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         "ambush_sp": 0.0,
         "ambush_dur": 0.0,
         "ambush_cd": 0.0,
+        # Phase 3H legacy parity & synergy channels
+        "enemy_silence_st_sources": [],
+        "weak_hs_b_shred": 0.0,
+        "cripp_hs_b_shred": 0.0,
+        "cripp_hs_s_shred": 0.0,
+        "cripp_hs_ah": 0.0,
+        "slow_bullet_buildup": 0.0,
+        "slow_bullet_pct": 0.0,
+        "slow_bullet_dash": 0.0,
+        "slow_bullet_dur": 0.0,
+        "toxic_buildup": 0.0,
+        "toxic_dot_pct": 0.0,
+        "toxic_dot_sp": 0.0,
+        "toxic_dot_dur": 0.0,
+        "toxic_ah": 0.0,
+        "inhib_buildup": 0.0,
+        "inhib_dur": 0.0,
+        "inhib_ah": 0.0,
+        "kdash_fr": 0.0,
+        "kdash_clip": 0.0,
+        "kdash_dur": 0.0,
+        "heroic_aura_self_bres": 0.0,
+        "ballistic_wd_nonhero": 0.0,
+        "ballistic_nonhero_cap": 0.0,
+        "unstoppable_dur": 0.0,
+        "unstoppable_cd": 0.0,
+        "suppressor_frs_raw": 0.0,
     }
 
     for it in build:
@@ -778,7 +964,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
 
         elif nm == "Cultist Sacrifice":
             # Capped below .vdata max duty cycle (160s / 270s = 59.3%) accounting for deaths & camp travel
-            up = 0.52
+            up = CULTIST_BUFF_UPTIME
             stats["weapon_dmg_pct"] += up * (it.prop("BaseAttackDamagePercent") / 100.0)
             stats["cultist_wd_per_boon"] += up * (it.scale("BaseAttackDamagePercent") / 100.0)
             stats["bonus_health"] += up * it.prop("BonusHealth")
@@ -790,16 +976,16 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             # P3.3: PvE wave/camp clear + NPC resist are modeled directly in timeline.py (no static econ_bonus double-count).
             pass
         elif nm == "Trophy Collector":
-            avg_st = 4.5
+            avg_st = TROPHY_AVG_STACKS
             stats["bonus_sprint_speed"] += avg_st * it.prop("StackingBonusSprintSpeed")
             stats["global_range_pct"] += avg_st * (it.prop("StackingTechRangeMultiplier") / 100.0)
-            stats["econ_bonus"] += 0.14
+            stats["econ_bonus"] += TROPHY_ECON_BONUS
 
         elif nm == "Close Quarters":
-            stats["weapon_dmg_pct"] += 0.85 * (it.prop("CloseRangeBonusWeaponPower") / 100.0)
+            stats["weapon_dmg_pct"] += CLOSE_RANGE_UPTIME * (it.prop("CloseRangeBonusWeaponPower") / 100.0)
         elif nm == "Point Blank":
-            stats["weapon_dmg_pct"] += 0.85 * (it.prop("CloseRangeBonusWeaponPower") / 100.0)
-            stats["enemy_slow_sources"].append(0.75 * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["weapon_dmg_pct"] += CLOSE_RANGE_UPTIME * (it.prop("CloseRangeBonusWeaponPower") / 100.0)
+            stats["enemy_slow_sources"].append(POINT_BLANK_SLOW_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
         elif nm == "Berserker":
             stats["berserker_wp_per_stack"] = it.prop("WeaponPowerPerStack") / 100.0
             stats["berserker_dmg_per_stack"] = it.prop("DamageToStack")
@@ -807,13 +993,13 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Stalker":
             shred = abs(it.prop("BulletResistReduction")) / 100.0
             stats["bullet_shred_sources"].append(shred)
-            stats["team_single_b_shred_sources"].append(shred * 0.60)
-            stats["proc_spirit_flat_12s"] += 1.7 * it.prop("DPS") * it.prop("DebuffDuration")
-            stats["bonus_move_speed"] += 0.55 * it.prop("BonusMoveSpeed")
+            stats["team_single_b_shred_sources"].append(shred * STALKER_TEAM_SHRED_FACTOR)
+            stats["proc_spirit_flat_12s"] += STALKER_PROCS_PER_12S * it.prop("DPS") * it.prop("DebuffDuration")
+            stats["bonus_move_speed"] += STALKER_MS_UPTIME * it.prop("BonusMoveSpeed")
         elif nm == "Bullet Resist Shredder":
             shred = abs(it.prop("BulletArmorReduction")) / 100.0
-            stats["common_b_shred_sources"].append(0.85 * shred)
-            stats["common_team_b_shred_sources"].append(0.45 * shred)
+            stats["common_b_shred_sources"].append(BRS_SELF_UPTIME * shred)
+            stats["common_team_b_shred_sources"].append(BRS_TEAM_SHRED_UPTIME * shred)
         elif nm == "Hunter's Aura":
             stats["hunter_aura_shred"] = abs(it.prop("BulletArmorReduction")) / 100.0
             stats["hunter_aura_frs"] = abs(it.prop("FireRateSlow")) / 100.0
@@ -831,50 +1017,45 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["crushing_fists_shred_per_stack"] = abs(it.prop("BulletResistReduction")) / 100.0
             stats["crushing_fists_max_stacks"] = it.prop("MaxStacks")
             # 0.75s stun only fires after accumulating 6 stacks on the same hero within 8s (~25% fight proc rate)
-            stats["control_proc_util"] += 0.10 * (it.prop("StunDuration") / 0.75)
+            stats["control_proc_util"] += CF_STUN_UTIL_WEIGHT * (it.prop("StunDuration") / CF_STUN_REF_DUR_S)
         elif nm == "Hollow Point":
             stats["life_thresh_wd"] += it.prop("BaseAttackDamagePercent") / 100.0
             shred = abs(it.prop("BulletArmorReduction")) / 100.0
-            stats["bullet_shred_sources"].append(0.60 * shred)
-            stats["team_single_b_shred_sources"].append(0.40 * shred)
+            stats["bullet_shred_sources"].append(HOLLOW_POINT_SELF_SHRED_UPTIME * shred)
+            stats["team_single_b_shred_sources"].append(HOLLOW_POINT_TEAM_SHRED_UPTIME * shred)
         elif nm == "Weakening Headshot":
-            shred = abs(it.prop("BulletResistReduction")) / 100.0
-            stats["bullet_shred_sources"].append(0.48 * shred)
-            stats["team_single_b_shred_sources"].append(0.35 * shred)
+            stats["weak_hs_b_shred"] = max(stats["weak_hs_b_shred"], abs(it.prop("BulletResistReduction")) / 100.0)
         elif nm == "Crippling Headshot":
-            b_sh = 0.65 * (abs(it.prop("BulletResistReduction")) / 100.0)
-            s_sh = 0.65 * (abs(it.prop("MagicResistReduction")) / 100.0)
-            stats["bullet_shred_sources"].append(b_sh)
-            stats["team_single_b_shred_sources"].append(0.65 * b_sh)
-            stats["spirit_shred_sources"].append(s_sh)
-            stats["team_spirit_shred_sources"].append(0.65 * s_sh)
-            stats["antiheal_sources"].append(0.65 * (abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0))
+            stats["cripp_hs_b_shred"] = max(stats["cripp_hs_b_shred"], abs(it.prop("BulletResistReduction")) / 100.0)
+            stats["cripp_hs_s_shred"] = max(stats["cripp_hs_s_shred"], abs(it.prop("MagicResistReduction")) / 100.0)
+            ah_raw = abs(it.prop("HealAmpRegenPenaltyPercent") or it.prop("HealAmpReceivePenaltyPercent")) / 100.0
+            stats["cripp_hs_ah"] = max(stats["cripp_hs_ah"], ah_raw)
         elif nm == "Escalating Resilience":
             stats["esc_res_per_shot"] = it.prop("BulletResistPerStack") / 100.0
             stats["esc_res_max"] = it.prop("MaxArmorStacks") / 100.0
-        elif nm == "Weighted Shots":
-            # Matches Slowing Bullets identical BuildUpPerShot=0.70 / 5s buildup mechanic
-            stats["enemy_slow_sources"].append(0.18 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.18 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
-        elif nm == "Slowing Bullets":
-            stats["enemy_slow_sources"].append(0.18 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.18 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+        elif nm in ("Weighted Shots", "Slowing Bullets"):
+            stats["slow_bullet_buildup"] = max(stats["slow_bullet_buildup"], it.prop("BuildUpPerShot"))
+            stats["slow_bullet_pct"] = max(stats["slow_bullet_pct"], abs(it.prop("SlowPercent")) / 100.0)
+            stats["slow_bullet_dash"] = max(stats["slow_bullet_dash"], abs(it.prop("GroundDashReductionPercent")) / 100.0)
+            stats["slow_bullet_dur"] = max(stats["slow_bullet_dur"], it.prop("SlowDuration"))
         elif nm == "Active Reload":
             stats["active_reload_fr"] = it.prop("BonusFireRate") / 100.0
             stats["active_reload_ls"] = it.prop("BulletLifestealPercent") / 100.0
             stats["active_reload_ms"] = it.prop("BonusMoveSpeed")
         elif nm == "Kinetic Dash":
-            # Dash-Jump buff ends on reload (Blasted auto-reloads) and consumes stamina to trigger
-            stats["fire_rate_pct"] += 0.20 * (it.prop("BonusFireRate") / 100.0)
-            stats["clip_size_flat"] += 0.25 * it.prop("BonusClipSize")
+            stats["kdash_fr"] = max(stats["kdash_fr"], it.prop("BonusFireRate") / 100.0)
+            stats["kdash_clip"] = max(stats["kdash_clip"], it.prop("BonusClipSize"))
+            stats["kdash_dur"] = max(stats["kdash_dur"], it.prop("AbilityDuration"))
         elif nm == "Fleetfoot":
-            stats["bonus_move_speed"] += 0.18 * it.prop("ActiveBonusMoveSpeed")
+            stats["bonus_move_speed"] += FLEETFOOT_ACTIVE_UPTIME * it.prop("ActiveBonusMoveSpeed")
             if it.non_innate("SlowResistancePercent") > 0:
-                stats["slow_resist_sources"].append(0.18 * (it.non_innate("SlowResistancePercent") / 100.0))
+                stats["slow_resist_sources"].append(FLEETFOOT_ACTIVE_UPTIME * (it.non_innate("SlowResistancePercent") / 100.0))
         elif nm == "Heroic Aura":
-            stats["fire_rate_pct"] += 0.22 * (it.non_innate("BonusFireRate") / 100.0)
-            stats["fire_rate_pct_5s_extra"] += 0.08 * (it.non_innate("BonusFireRate") / 100.0)
-            stats["bonus_move_speed"] += 0.20 * it.prop("ActiveBonusMoveSpeed")
+            stats["fire_rate_pct"] += HEROIC_AURA_FR_UPTIME * (it.non_innate("BonusFireRate") / 100.0)
+            stats["fire_rate_pct_5s_extra"] += HEROIC_AURA_FR_5S_EXTRA * (it.non_innate("BonusFireRate") / 100.0)
+            stats["bonus_move_speed"] += HEROIC_AURA_MS_UPTIME * it.prop("ActiveBonusMoveSpeed")
+            if it.non_innate("BulletResist") > 0:
+                stats["heroic_aura_self_bres"] = max(stats["heroic_aura_self_bres"], it.non_innate("BulletResist") / 100.0)
         elif nm == "Frenzy":
             # LowHealthThreshold=50%: deferred to BillyCombatModel for realistic below-50%-HP opener vs sustained uptime
             stats["low_hp_fr"] += it.prop("FervorFireRate") / 100.0
@@ -883,19 +1064,21 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Ballistic Enchantment":
             stats["bash_imbue_range_pct"] += abs(it.prop("TechRangeMultiplier")) / 100.0
             stats["ballistic_wd_per_hero"] += it.prop("WeaponPowerPerStack") / 100.0
+            stats["ballistic_wd_nonhero"] = max(stats["ballistic_wd_nonhero"], it.prop("WeaponPowerPerStackNonHero") / 100.0)
+            stats["ballistic_nonhero_cap"] = max(stats["ballistic_nonhero_cap"], it.prop("NonHeroStackLimit"))
         elif nm == "Surge of Power":
             stats["imbued_ram_sp"] += it.prop("ImbuedTechPower")
-            stats["fire_rate_pct"] += 0.60 * (it.prop("FireRateBonus") / 100.0)
-            stats["bonus_move_speed"] += 0.60 * it.prop("BonusMoveSpeed") + 0.35
+            stats["fire_rate_pct"] += SURGE_BUFF_UPTIME * (it.prop("FireRateBonus") / 100.0)
+            stats["bonus_move_speed"] += SURGE_BUFF_UPTIME * it.prop("BonusMoveSpeed") + SURGE_CAST_SPRINT_MS_EQUIV
         elif nm == "Quicksilver Reload":
-            stats["extra_reloads_avoided"] += 0.85
-            stats["fire_rate_pct"] += 0.65 * (it.non_innate("BonusFireRate") / 100.0)
+            stats["extra_reloads_avoided"] += QSR_RELOADS_AVOIDED
+            stats["fire_rate_pct"] += QSR_FR_UPTIME * (it.non_innate("BonusFireRate") / 100.0)
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("Damage")
         elif nm == "Mercurial Magnum":
             # Imbued 14s charge-up / 15s CD: +Base Bullet Damage spirit proc lasts "until your next reload" (<=1 clip)
-            stats["extra_reloads_avoided"] += 0.85
-            stats["fire_rate_pct"] += 0.55 * (it.non_innate("BonusFireRate") / 100.0)
+            stats["extra_reloads_avoided"] += MERC_RELOADS_AVOIDED
+            stats["fire_rate_pct"] += MERC_FR_UPTIME * (it.non_innate("BonusFireRate") / 100.0)
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("Damage")
             stats["mercurial_magic_base"] = it.prop("BulletsBonusMagicDamage") / 100.0
@@ -906,11 +1089,11 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
                 it.prop("AbilityChargeUpTime"),
             )
         elif nm == "Restorative Shot":
-            stats["flat_active_heal"] += 0.28 * it.prop("HealFromHero")
-            stats["flat_heal_12s_extra"] += 0.32 * it.prop("HealFromHero")
-            stats["ooc_regen"] += 0.5
+            stats["flat_active_heal"] += RESTORATIVE_SHOT_5S_PROCS * it.prop("HealFromHero")
+            stats["flat_heal_12s_extra"] += RESTORATIVE_SHOT_12S_EXTRA_PROCS * it.prop("HealFromHero")
+            stats["ooc_regen"] += RESTORATIVE_SHOT_OOC_REGEN
         elif nm == "Glass Cannon":
-            stats["fire_rate_pct"] += 2.0 * (it.prop("FireRatePerKill") / 100.0)
+            stats["fire_rate_pct"] += GLASS_CANNON_AVG_KILL_STACKS * (it.prop("FireRatePerKill") / 100.0)
         elif nm == "Blood Tribute":
             # Active 50 HP/s self-drain toggle: deferred to BillyCombatModel for encounter-bounded safe toggle uptime & drain
             stats["blood_tribute_fr"] += it.prop("BonusFireRate") / 100.0
@@ -921,74 +1104,86 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         # --- SPIRIT SHRED ITEMS (including enemy-common items for leak-free Train calibration) ---
         elif nm == "Mystic Vulnerability":
             shred = abs(it.prop("TechArmorDamageReduction")) / 100.0
-            stats["common_s_shred_sources"].append(0.85 * shred)
-            stats["common_team_s_shred_sources"].append(0.65 * shred)
+            stats["common_s_shred_sources"].append(MV_SELF_SHRED_UPTIME * shred)
+            stats["common_team_s_shred_sources"].append(MV_TEAM_SHRED_UPTIME * shred)
         elif nm == "Escalating Exposure":
             # -8% base spirit shred (team) + ~4.5 stacks x 4.5% personal amp (~16% total personal shred equiv)
             base_sh = abs(it.prop("TechArmorDamageReduction")) / 100.0
-            stack_sh = min(0.24, 3.5 * (it.prop("MagicIncreasePerStack") / 100.0))
-            stats["spirit_shred_sources"].append(dim_stack([0.85 * base_sh, 0.70 * stack_sh]))
-            stats["team_spirit_shred_sources"].append(0.70 * base_sh)
+            stack_sh = min(EE_STACK_SHRED_CAP, EE_AVG_STACKS * (it.prop("MagicIncreasePerStack") / 100.0))
+            stats["spirit_shred_sources"].append(dim_stack([EE_BASE_SHRED_UPTIME * base_sh, EE_STACK_UPTIME * stack_sh]))
+            stats["team_spirit_shred_sources"].append(EE_TEAM_SHRED_UPTIME * base_sh)
         elif nm == "Spirit Sap":
             shred = abs(it.prop("MagicResistReduction")) / 100.0
-            stats["spirit_shred_sources"].append(0.65 * shred)
-            stats["team_spirit_shred_sources"].append(0.50 * shred)
-            stats["enemy_sp_theft"] += 0.65 * abs(it.prop("TechPowerReduction"))
+            stats["spirit_shred_sources"].append(SPIRIT_SAP_SELF_UPTIME * shred)
+            stats["team_spirit_shred_sources"].append(SPIRIT_SAP_TEAM_SHRED_UPTIME * shred)
+            stats["enemy_sp_theft"] += SPIRIT_SAP_SELF_UPTIME * abs(it.prop("TechPowerReduction"))
         elif nm == "Spirit Rend":
             base_sh = abs(it.prop("TechArmorDamageReduction")) / 100.0
-            stack_sh = 1.6 * (abs(it.prop("MagicResistReduction")) / 100.0)
-            stats["spirit_shred_sources"].append(dim_stack([0.75 * base_sh, stack_sh]))
-            stats["team_spirit_shred_sources"].append(0.55 * base_sh)
-            stats["spirit_lifesteal_sources"].append(0.75 * (it.prop("AbilityLifestealPercentHero") / 100.0))
+            stack_sh = SPIRIT_REND_AVG_STACKS * (abs(it.prop("MagicResistReduction")) / 100.0)
+            stats["spirit_shred_sources"].append(dim_stack([SPIRIT_REND_BASE_UPTIME * base_sh, stack_sh]))
+            stats["team_spirit_shred_sources"].append(SPIRIT_REND_TEAM_SHRED_UPTIME * base_sh)
+            stats["spirit_lifesteal_sources"].append(SPIRIT_REND_LS_UPTIME * (it.prop("AbilityLifestealPercentHero") / 100.0))
 
         elif nm == "Spirit Strike":
-            stats["proc_spirit_flat_12s"] += 1.2 * it.prop("SpiritDamage")
-            stats["proc_spirit_sp_coeff_12s"] += 1.2 * it.scale("SpiritDamage")
+            stats["proc_spirit_flat_12s"] += SPIRIT_STRIKE_PROCS_12S * it.prop("SpiritDamage")
+            stats["proc_spirit_sp_coeff_12s"] += SPIRIT_STRIKE_PROCS_12S * it.scale("SpiritDamage")
             shred = abs(it.prop("TechArmorDamageReduction")) / 100.0
-            stats["spirit_shred_sources"].append(0.75 * shred)
-            stats["team_spirit_shred_sources"].append(0.50 * shred)
+            stats["spirit_shred_sources"].append(SPIRIT_STRIKE_SELF_SHRED_UPTIME * shred)
+            stats["team_spirit_shred_sources"].append(SPIRIT_STRIKE_TEAM_SHRED_UPTIME * shred)
         elif nm == "Spirit Snatch":
             # Deferred to BillyCombatModel so -30% Light Melee penalty scales ALL stats before Bashdown T3!
-            stats["spirit_snatch_sp"] += 0.85 * it.prop("TechPowerGain")
-            stats["spirit_snatch_sres"] += 0.85 * (it.prop("TechArmorGain") / 100.0)
+            stats["spirit_snatch_sp"] += SPIRIT_SNATCH_BUFF_UPTIME * it.prop("TechPowerGain")
+            stats["spirit_snatch_sres"] += SPIRIT_SNATCH_BUFF_UPTIME * (it.prop("TechArmorGain") / 100.0)
             shred = abs(it.prop("TechArmorDamageReduction")) / 100.0
-            stats["spirit_snatch_shred"] = max(stats["spirit_snatch_shred"], 0.85 * shred)
-            stats["spirit_snatch_team_shred"] = max(stats["spirit_snatch_team_shred"], 0.70 * shred)
-            stats["spirit_snatch_enemy_sp_theft"] += 0.85 * abs(it.prop("TechPowerReduction"))
-            stats["spirit_snatch_proc_flat"] += 1.7 * it.prop("SpiritDamage")
-            stats["spirit_snatch_proc_sp"] += 1.7 * it.scale("SpiritDamage")
+            stats["spirit_snatch_shred"] = max(stats["spirit_snatch_shred"], SPIRIT_SNATCH_BUFF_UPTIME * shred)
+            stats["spirit_snatch_team_shred"] = max(stats["spirit_snatch_team_shred"], SPIRIT_SNATCH_TEAM_SHRED_UPTIME * shred)
+            stats["spirit_snatch_enemy_sp_theft"] += SPIRIT_SNATCH_BUFF_UPTIME * abs(it.prop("TechPowerReduction"))
+            stats["spirit_snatch_proc_flat"] += SPIRIT_SNATCH_PROCS_12S * it.prop("SpiritDamage")
+            stats["spirit_snatch_proc_sp"] += SPIRIT_SNATCH_PROCS_12S * it.scale("SpiritDamage")
         elif nm == "Lifestrike":
             stats["lifestrike_flat_heal"] = it.prop("LifestealHeal")
             stats["lifestrike_flat_boon"] = it.scale("LifestealHeal")
             stats["lifestrike_pct_heal"] = it.prop("LifestealHealPercent") / 100.0
             stats["lifestrike_pct_boon"] = it.scale("LifestealHealPercent") / 100.0
-            stats["enemy_slow_sources"].append(0.78 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["econ_bonus"] += 0.14
+            stats["enemy_slow_sources"].append(LIFESTRIKE_SLOW_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["econ_bonus"] += LIFESTRIKE_ECON_BONUS
         elif nm == "Melee Lifesteal":
             stats["melee_lifesteal_flat"] = it.prop("LifestrikeHeal")
         elif nm == "Torment Pulse":
             stats["torment_pulse_flat"] = it.prop("DamagePulseAmount")
             stats["torment_pulse_sp"] = it.scale("DamagePulseAmount")
-            stats["torment_pulse_cd"] = max(0.5, it.prop("AbilityCooldown"))
+            stats["torment_pulse_cd"] = max(TORMENT_PULSE_MIN_CD_S, it.prop("AbilityCooldown"))
         elif nm == "Mystic Burst":
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
         elif nm == "Arctic Blast":
             stats["aoe_proc_spirit_flat_12s"] += it.prop("Damage")
             stats["aoe_proc_spirit_sp_coeff_12s"] += it.scale("Damage")
-            stats["enemy_slow_sources"].append(0.45 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["control_proc_util"] += 0.45
+            cd = max(12.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            freeze_d = max(0.5, it.prop("FreezeDuration"))
+            stats["enemy_slow_sources"].append(avail * ARCTIC_BLAST_SLOW_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["control_proc_util"] += avail * ARCTIC_BLAST_FREEZE_UTIL * freeze_d
         elif nm == "Focus Lens":
-            s_sh = 0.55 * (abs(it.prop("MagicResistReduction")) / 100.0)
+            s_sh = FOCUS_LENS_DEBUFF_UPTIME * (abs(it.prop("MagicResistReduction")) / 100.0)
             stats["spirit_shred_sources"].append(s_sh)
-            stats["team_spirit_shred_sources"].append(0.60 * s_sh)
-            stats["enemy_sp_theft"] += 0.55 * abs(it.prop("TechPowerReduction"))
-            stats["focus_lens_amp"] += 0.30 * (it.prop("PercentDamage") / 100.0)
+            stats["team_spirit_shred_sources"].append(FOCUS_LENS_TEAM_SHRED_FACTOR * s_sh)
+            stats["enemy_sp_theft"] += FOCUS_LENS_DEBUFF_UPTIME * abs(it.prop("TechPowerReduction"))
+            stats["focus_lens_amp"] += FOCUS_LENS_BURST_AMP_UPTIME * (it.prop("PercentDamage") / 100.0)
+            cd = max(15.0, it.prop("AbilityCooldown"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            sil_d = it.prop("SilenceDuration") if it.prop("SilenceDuration") > 0 else 4.0
+            stats["enemy_silence_st_sources"].append(avail * min(1.0, sil_d / LEGACY_FIGHT_WINDOW_S))
         elif nm == "Cursed Relic":
             # OutgoingDamagePenaltyPercent (-25%) is a SELF damage penalty during Curse per .vdata tooltip
             dur = it.prop("AbilityDuration")
-            cd = max(20.0, it.prop("AbilityCooldown"))
-            avail = min(1.0, 45.0 / cd)
-            stats["self_dmg_pen_pct"] += (avail * (dur / 12.0)) * (abs(it.prop("OutgoingDamagePenaltyPercent")) / 100.0)
+            cd = max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown"))
+            avail = min(1.0, CURSED_RELIC_CADENCE_S / cd)
+            stats["self_dmg_pen_pct"] += (avail * (dur / LEGACY_FIGHT_WINDOW_S)) * (abs(it.prop("OutgoingDamagePenaltyPercent")) / 100.0)
+            c_avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            c_up = c_avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S)
+            stats["enemy_disarm_sources"].append(c_up)
+            stats["enemy_silence_st_sources"].append(c_up)
+            stats["control_proc_util"] += c_avail * CURSED_RELIC_CONTROL_UTIL
 
         elif nm == "Battle Vest":
             stats["life_thresh_wd"] += it.prop("BaseAttackDamagePercent") / 100.0
@@ -1008,17 +1203,21 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
                 stats["global_cdr_sources"].append(it.non_innate("CooldownReduction") / 100.0)
             stats["witchmail_cd_per_hit"] = it.prop("CooldownReductionPerHit")
         elif nm == "Diviner's Kevlar":
-            stats["global_duration_pct"] += it.non_innate("BonusAbilityDurationPercent") / 100.0
             stats["ult_cdr_pct"] = max(stats["ult_cdr_pct"], it.prop("UltimateCooldownReduction") / 100.0)
             stats["kevlar_barrier"] = it.prop("CombatBarrier")
             stats["kevlar_sp"] = it.prop("TechPower")
         elif nm == "Siphon Bullets":
             stats["siphon_hp_pct"] = it.prop("HealthStealPctHero") / 100.0
         elif nm == "Vampiric Burst":
-            stats["fire_rate_pct"] += 0.25 * (it.prop("ActiveBonusFireRate") / 100.0)
-            stats["fire_rate_pct_5s_extra"] += 0.35 * (it.prop("ActiveBonusFireRate") / 100.0)
-            stats["bullet_lifesteal_sources"].append(0.28 * (it.prop("ActiveBonusLifesteal") / 100.0))
-            stats["extra_reloads_avoided"] += 0.55
+            cd = max(15.0, it.prop("AbilityCooldown"))
+            dur = max(1.0, it.prop("AbilityDuration"))
+            avail = min(1.0, VAMP_BURST_FIGHT_CADENCE_S / cd)
+            up12 = avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S)
+            up5 = avail * min(1.0, dur / 5.0)
+            stats["fire_rate_pct"] += up12 * (it.prop("ActiveBonusFireRate") / 100.0)
+            stats["fire_rate_pct_5s_extra"] += max(0.0, up5 - up12) * (it.prop("ActiveBonusFireRate") / 100.0)
+            stats["bullet_lifesteal_sources"].append(up12 * (it.prop("ActiveBonusLifesteal") / 100.0))
+            stats["extra_reloads_avoided"] += avail * VAMP_BURST_OVERFLOW_CLIP_MULT * (it.prop("ActiveReloadPercent") / 100.0)
         elif nm == "Healing Tempo":
             stats["heal_amp_mult"] *= (1.0 + it.prop("HealAmpCastPercent") / 100.0)
             stats["healing_tempo_fr"] = it.non_innate("BonusFireRate") / 100.0
@@ -1027,56 +1226,59 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["return_fire_b_ref"] = it.prop("BulletDamageReflectedPct") / 100.0
             stats["return_fire_s_ref"] = it.prop("SpiritDamageReflectedPct") / 100.0
         elif nm == "Reactive Barrier":
-            avail = min(1.0, REACTIVE_BARRIER_CADENCE_S / max(20.0, it.prop("AbilityCooldown")))
+            avail = min(1.0, REACTIVE_BARRIER_CADENCE_S / max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown")))
             stats["indom_barrier"] += REACTIVE_BARRIER_UPTIME * avail * it.prop("VexBarrierCombatBarrier")
             stats["indom_barrier_sp"] += REACTIVE_BARRIER_UPTIME * avail * it.scale("VexBarrierCombatBarrier")
         elif nm == "Indomitable":
             # Passive auto-cleanse on hard-CC lock + 325(+2*SP) barrier + 20% CooldownReductionOnProc (55s CD)
-            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
-            stats["indom_barrier"] += 0.50 * avail * it.prop("VexBarrierCombatBarrier")
-            stats["indom_barrier_sp"] += 0.50 * avail * it.scale("VexBarrierCombatBarrier")
-            stats["indom_cc_cleanse"] += 0.24 * avail
-            stats["indom_cdr_proc"] += 0.30 * avail * (it.prop("CooldownReductionOnProc") / 100.0)
+            avail = min(1.0, DEF_ACTIVE_CADENCE_S / max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown")))
+            stats["indom_barrier"] += INDOM_BARRIER_UPTIME * avail * it.prop("VexBarrierCombatBarrier")
+            stats["indom_barrier_sp"] += INDOM_BARRIER_UPTIME * avail * it.scale("VexBarrierCombatBarrier")
+            stats["indom_cc_cleanse"] += INDOM_CC_CLEANSE_WEIGHT * avail
+            stats["indom_cdr_proc"] += INDOM_CDR_PROC_WEIGHT * avail * (it.prop("CooldownReductionOnProc") / 100.0)
         elif nm == "Cheat Death":
-            stats["cheat_death_stall"] = 0.07
+            cd = max(30.0, it.prop("AbilityCooldown"))
+            dur = max(1.0, it.prop("DeathImmunityDuration"))
+            avail = min(1.0, CHEAT_DEATH_CADENCE_S / cd)
+            stats["cheat_death_stall"] = max(stats["cheat_death_stall"], avail * CHEAT_DEATH_BASE_STALL * (dur / CHEAT_DEATH_REF_DUR_S))
         elif nm == "Weapon Shielding":
-            stats["barrier_hp_bullet"] += 0.42 * it.prop("CombatBarrier")
-            stats["barrier_hp_bullet_boon"] += 0.42 * it.scale("CombatBarrier")
+            stats["barrier_hp_bullet"] += WEAPON_SHIELD_FOCUS_UPTIME * it.prop("CombatBarrier")
+            stats["barrier_hp_bullet_boon"] += WEAPON_SHIELD_FOCUS_UPTIME * it.scale("CombatBarrier")
             b_r = it.prop("BulletResist") / 100.0
-            stats["temp_b_res_focus"].append(0.42 * b_r)
-            stats["temp_b_res_sust"].append(0.28 * b_r)
+            stats["temp_b_res_focus"].append(WEAPON_SHIELD_FOCUS_UPTIME * b_r)
+            stats["temp_b_res_sust"].append(WEAPON_SHIELD_SUST_UPTIME * b_r)
         elif nm == "Spirit Shielding":
-            stats["barrier_hp_spirit"] += 0.38 * it.prop("CombatBarrier")
-            stats["barrier_hp_spirit_boon"] += 0.38 * it.scale("CombatBarrier")
+            stats["barrier_hp_spirit"] += SPIRIT_SHIELD_FOCUS_UPTIME * it.prop("CombatBarrier")
+            stats["barrier_hp_spirit_boon"] += SPIRIT_SHIELD_FOCUS_UPTIME * it.scale("CombatBarrier")
             s_r = it.prop("TechResist") / 100.0
-            stats["temp_s_res_focus"].append(0.38 * s_r)
-            stats["temp_s_res_sust"].append(0.25 * s_r)
+            stats["temp_s_res_focus"].append(SPIRIT_SHIELD_FOCUS_UPTIME * s_r)
+            stats["temp_s_res_sust"].append(SPIRIT_SHIELD_SUST_UPTIME * s_r)
         elif nm == "Grit":
-            stats["barrier_hp_all"] += 0.45 * it.prop("CombatBarrier")
+            stats["barrier_hp_all"] += GRIT_BARRIER_UPTIME * it.prop("CombatBarrier")
         elif nm == "Guardian Ward":
             # Active shield is telegraphed/popped or baited in high-rank 6v6s
-            stats["barrier_hp_all"] += 0.34 * it.prop("GuardianWardCombatBarrier")
-            stats["bonus_move_speed"] += 0.14 * it.prop("BonusMoveSpeed")
+            stats["barrier_hp_all"] += GUARDIAN_WARD_BARRIER_UPTIME * it.prop("GuardianWardCombatBarrier")
+            stats["bonus_move_speed"] += GUARDIAN_WARD_MS_UPTIME * it.prop("BonusMoveSpeed")
         elif nm == "Divine Barrier":
-            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
-            stats["barrier_hp_all"] += 0.58 * it.prop("CombatBarrier")
-            stats["bonus_move_speed"] += 0.25 * it.prop("BonusMoveSpeed")
-            stats["status_resist_sources"].append(0.16 * avail)
+            avail = min(1.0, DEF_ACTIVE_CADENCE_S / max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown")))
+            stats["barrier_hp_all"] += DIVINE_BARRIER_UPTIME * it.prop("CombatBarrier")
+            stats["bonus_move_speed"] += DIVINE_BARRIER_MS_UPTIME * it.prop("BonusMoveSpeed")
+            stats["status_resist_sources"].append(DIVINE_BARRIER_STATUS_RES * avail)
         elif nm == "Colossus":
             # Telegraphed 7s giant-model active is kited/target-switched in Phantom+/Pro 6v6s
             br = it.prop("BuffBulletResist") / 100.0
             sr = it.prop("BuffTechResist") / 100.0
-            stats["temp_b_res_focus"].append(0.40 * br)
-            stats["temp_s_res_focus"].append(0.40 * sr)
-            stats["temp_b_res_sust"].append(0.24 * br)
-            stats["temp_s_res_sust"].append(0.24 * sr)
+            stats["temp_b_res_focus"].append(COLOSSUS_FOCUS_UPTIME * br)
+            stats["temp_s_res_focus"].append(COLOSSUS_FOCUS_UPTIME * sr)
+            stats["temp_b_res_sust"].append(COLOSSUS_SUST_UPTIME * br)
+            stats["temp_s_res_sust"].append(COLOSSUS_SUST_UPTIME * sr)
             scale_growth = max(0.0, it.prop("ModelScaleGrowth") - 1.0)
-            stats["hitbox_bullet_vuln_focus"] += 0.40 * (0.50 * scale_growth)
-            stats["hitbox_bullet_vuln_sust"] += 0.24 * (0.50 * scale_growth)
-            stats["colossus_active_melee_pct"] = 0.45 * (it.prop("BonusMeleeDamagePercent") / 100.0)
-            stats["enemy_slow_sources"].append(0.45 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.45 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
-            stats["control_proc_util"] += 0.20
+            stats["hitbox_bullet_vuln_focus"] += COLOSSUS_FOCUS_UPTIME * (COLOSSUS_HITBOX_VULN_SCALE * scale_growth)
+            stats["hitbox_bullet_vuln_sust"] += COLOSSUS_SUST_UPTIME * (COLOSSUS_HITBOX_VULN_SCALE * scale_growth)
+            stats["colossus_active_melee_pct"] = COLOSSUS_OFFENSE_UPTIME * (it.prop("BonusMeleeDamagePercent") / 100.0)
+            stats["enemy_slow_sources"].append(COLOSSUS_OFFENSE_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["enemy_dash_red_sources"].append(COLOSSUS_OFFENSE_UPTIME * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+            stats["control_proc_util"] += COLOSSUS_CONTROL_UTIL
         elif nm == "Juggernaut":
             stats["juggernaut_frs"] = abs(it.prop("FireRateSlow")) / 100.0
         elif nm == "Plated Armor":
@@ -1086,7 +1288,9 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["spellbreaker_proc_red"] = it.prop("SpiritDamageReductionProc") / 100.0
         elif nm == "Inhibitor":
             stats["enemy_outgoing_dmg_red"] = max(stats["enemy_outgoing_dmg_red"], abs(it.prop("OutgoingDamagePenaltyPercent")) / 100.0)
-            stats["antiheal_sources"].append(abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
+            stats["inhib_buildup"] = max(stats["inhib_buildup"], it.prop("BuildUpPerShot"))
+            stats["inhib_dur"] = max(stats["inhib_dur"], it.prop("DebuffDuration"))
+            stats["inhib_ah"] = max(stats["inhib_ah"], abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
         elif nm == "Enduring Speed":
             if it.non_innate("SlowResistancePercent") > 0:
                 stats["slow_resist_sources"].append(it.non_innate("SlowResistancePercent") / 100.0)
@@ -1096,19 +1300,21 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
         elif nm == "Unstoppable":
             # Active 5.5s preemptive CC/silence/root/disarm/debuff suppression on 60s CD
             dur = it.prop("AbilityDuration")
-            cd = max(20.0, it.prop("AbilityCooldown"))
-            avail = min(1.0, 50.0 / cd)
-            stats["status_resist_sources"].append(min(0.55, avail * (dur / 12.0)))
-            stats["control_proc_util"] += 0.25 * (dur / 5.5)
+            cd = max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown"))
+            avail = min(1.0, DEF_ACTIVE_CADENCE_S / cd)
+            stats["status_resist_sources"].append(min(UNSTOPPABLE_SR_CAP, avail * (dur / LEGACY_FIGHT_WINDOW_S)))
+            stats["control_proc_util"] += UNSTOPPABLE_CONTROL_UTIL * (dur / UNSTOPPABLE_REF_DUR_S)
+            stats["unstoppable_dur"] = max(stats["unstoppable_dur"], dur)
+            stats["unstoppable_cd"] = max(stats["unstoppable_cd"], cd)
         elif nm == "Dispel Magic":
             # Active purge clears all non-ultimate negative effects (silences, roots, shreds, anti-heal) + post-purge 250 heal & 2m/s (52s CD)
-            avail = min(1.0, 50.0 / max(20.0, it.prop("AbilityCooldown")))
-            stats["purge_active_heal"] += 0.55 * avail * it.prop("HealOnActivate")
-            stats["bonus_move_speed"] += 0.16 * it.prop("ActiveBonusMoveSpeed")
-            stats["status_resist_sources"].append(0.18 * avail)
+            avail = min(1.0, DEF_ACTIVE_CADENCE_S / max(DEF_ACTIVE_MIN_CD_S, it.prop("AbilityCooldown")))
+            stats["purge_active_heal"] += DISPEL_MAGIC_HEAL_UPTIME * avail * it.prop("HealOnActivate")
+            stats["bonus_move_speed"] += DISPEL_MAGIC_MS_UPTIME * it.prop("ActiveBonusMoveSpeed")
+            stats["status_resist_sources"].append(DISPEL_MAGIC_STATUS_RES * avail)
         elif nm == "Fortitude":
-            stats["bonus_move_speed"] += 0.15 * it.prop("BonusMoveSpeed")
-            stats["econ_bonus"] += 0.10
+            stats["bonus_move_speed"] += FORTITUDE_MS_UPTIME * it.prop("BonusMoveSpeed")
+            stats["econ_bonus"] += FORTITUDE_ECON_BONUS
 
         elif nm == "Healbane":
             stats["aoe_antiheal_sources"].append(abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
@@ -1116,80 +1322,85 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["healbane_kill_heal_boon"] += it.scale("HealOnKill")
         elif nm == "Decay":
             # Single-target 10s active ticking on CURRENT HP (~48% avg across kill, ~88% active in 12s -> 4.2x)
-            stats["antiheal_sources"].append(0.85 * (abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0))
-            stats["proc_enemy_hp_pct_12s"] += 4.2 * (it.prop("DotHealthPercent") / 100.0)
+            stats["antiheal_sources"].append(DECAY_ANTIHEAL_UPTIME * (abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0))
+            stats["proc_enemy_hp_pct_12s"] += DECAY_EFF_DWELL_S * (it.prop("DotHealthPercent") / 100.0)
         elif nm == "Toxic Bullets":
-            # Buildup threshold on melee-weaving brawler delays bleed (~4.2s uptime, ~55% anti-heal uptime)
-            stats["antiheal_sources"].append(0.55 * (abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0))
-            stats["proc_enemy_hp_pct_12s"] += 4.2 * (it.prop("DotHealthPercent") / 100.0)
-            stats["proc_enemy_hp_sp_coeff_12s"] += 4.2 * (it.scale("DotHealthPercent") / 100.0)
+            stats["toxic_buildup"] = max(stats["toxic_buildup"], it.prop("BuildUpPerShot"))
+            stats["toxic_dot_pct"] = max(stats["toxic_dot_pct"], it.prop("DotHealthPercent") / 100.0)
+            stats["toxic_dot_sp"] = max(stats["toxic_dot_sp"], it.scale("DotHealthPercent") / 100.0)
+            stats["toxic_dot_dur"] = max(stats["toxic_dot_dur"], it.prop("DotDuration"))
+            stats["toxic_ah"] = max(stats["toxic_ah"], abs(it.prop("HealAmpReceivePenaltyPercent")) / 100.0)
         elif nm == "Scourge":
             dur = max(1.0, it.prop("AbilityDuration"))
             cd = max(10.0, it.prop("AbilityCooldown"))
             avail = min(1.0, SCOURGE_FIGHT_CADENCE_S / cd)
             f_up = avail * min(1.0, dur / 5.0) * SCOURGE_DEF_KITE_FOCUS
-            s_up = avail * min(1.0, dur / 12.0) * SCOURGE_DEF_KITE_SUST
+            s_up = avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S) * SCOURGE_DEF_KITE_SUST
             sr = it.prop("TechResist") / 100.0
             stats["temp_s_res_focus"].append(f_up * sr)
             stats["temp_s_res_sust"].append(s_up * sr)
             stats["status_resist_sources"].append(0.5 * (f_up + s_up) * (it.prop("StatusResistancePercent") / 100.0))
-            aura_dwell_s = min(12.0, dur) * avail * SCOURGE_AURA_DWELL_FRAC
+            aura_dwell_s = min(LEGACY_FIGHT_WINDOW_S, dur) * avail * SCOURGE_AURA_DWELL_FRAC
             stats["aoe_proc_enemy_hp_pct_12s"] += aura_dwell_s * (it.prop("MaxHealthPercentAsDPS") / 100.0)
             stats["aoe_proc_enemy_hp_sp_coeff_12s"] += aura_dwell_s * (it.scale("MaxHealthPercentAsDPS") / 100.0)
         elif nm == "Tankbuster":
             stats["proc_spirit_flat_12s"] += it.prop("Damage")
-            stats["proc_enemy_hp_pct_12s"] += 0.72 * (it.prop("CurrentHealthDamage") / 100.0)
+            stats["proc_enemy_hp_pct_12s"] += TANKBUSTER_CUR_HP_FRAC * (it.prop("CurrentHealthDamage") / 100.0)
         elif nm == "Mystic Slow":
-            stats["enemy_slow_sources"].append(0.70 * (abs(it.prop("MovementSpeedSlow")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.70 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+            stats["enemy_slow_sources"].append(MYSTIC_SLOW_UPTIME * (abs(it.prop("MovementSpeedSlow")) / 100.0))
+            stats["enemy_dash_red_sources"].append(MYSTIC_SLOW_UPTIME * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
         elif nm == "Slowing Hex":
-            stats["enemy_slow_sources"].append(0.35 * (abs(it.prop("SlowPercent")) / 100.0))
-            stats["enemy_dash_red_sources"].append(0.35 * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
+            stats["enemy_slow_sources"].append(SLOWING_HEX_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["enemy_dash_red_sources"].append(SLOWING_HEX_UPTIME * (abs(it.prop("GroundDashReductionPercent")) / 100.0))
         elif nm == "Cold Front":
-            stats["enemy_slow_sources"].append(0.40 * (abs(it.prop("MovementSpeedSlow")) / 100.0))
+            stats["enemy_slow_sources"].append(COLD_FRONT_SLOW_UPTIME * (abs(it.prop("MovementSpeedSlow")) / 100.0))
             stats["aoe_proc_spirit_flat_12s"] += it.prop("Damage")
             stats["aoe_proc_spirit_sp_coeff_12s"] += it.scale("Damage")
         elif nm == "Phantom Strike":
-            stats["gap_close_score"] += 1.0
-            stats["enemy_slow_sources"].append(0.35 * (abs(it.prop("SlowPercent")) / 100.0))
+            stats["gap_close_score"] += PHANTOM_STRIKE_GAP_CLOSE
+            stats["enemy_slow_sources"].append(PHANTOM_STRIKE_SLOW_UPTIME * (abs(it.prop("SlowPercent")) / 100.0))
             stats["proc_spirit_flat_12s"] += it.prop("ImpactDamage")
             stats["proc_spirit_sp_coeff_12s"] += it.scale("ImpactDamage")
-            cd = max(12.0, it.prop("AbilityCooldown"))
+            cd = max(LEGACY_FIGHT_WINDOW_S, it.prop("AbilityCooldown"))
             avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
             dur = it.prop("SlowDuration") if it.prop("SlowDuration") > 0 else PHANTOM_STRIKE_DISARM_DUR_S
-            stats["enemy_disarm_sources"].append(avail * min(1.0, dur / 12.0))
+            stats["enemy_disarm_sources"].append(avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S))
             stats["anti_air_grounding"] = max(stats["anti_air_grounding"], avail * PHANTOM_STRIKE_ANTI_AIR_POWER)
         elif nm == "Majestic Leap":
-            stats["gap_close_score"] += 0.80
-            stats["barrier_hp_all"] += 0.50 * it.prop("CombatBarrier")
-            stats["barrier_hp_all_boon"] += 0.50 * it.scale("CombatBarrier")
-            stats["econ_bonus"] += 0.14
+            stats["gap_close_score"] += MAJESTIC_LEAP_GAP_CLOSE
+            stats["barrier_hp_all"] += MAJESTIC_LEAP_BARRIER_UPTIME * it.prop("CombatBarrier")
+            stats["barrier_hp_all_boon"] += MAJESTIC_LEAP_BARRIER_UPTIME * it.scale("CombatBarrier")
+            stats["econ_bonus"] += MAJESTIC_LEAP_ECON_BONUS
         elif nm == "Warp Stone":
             br = it.prop("BulletResist") / 100.0
-            stats["temp_b_res_focus"].append(0.65 * br)
-            stats["temp_b_res_sust"].append(0.35 * br)
-            stats["gap_close_score"] += 0.65
+            stats["temp_b_res_focus"].append(WARP_STONE_FOCUS_UPTIME * br)
+            stats["temp_b_res_sust"].append(WARP_STONE_SUST_UPTIME * br)
+            stats["gap_close_score"] += WARP_STONE_GAP_CLOSE
         elif nm == "Veil Walker":
-            stats["econ_bonus"] += 0.14
-            stats["bonus_move_speed"] += 0.25 * it.prop("BonusMoveSpeed")
+            stats["econ_bonus"] += VEIL_WALKER_ECON_BONUS
+            stats["bonus_move_speed"] += VEIL_WALKER_MS_UPTIME * it.prop("BonusMoveSpeed")
+            if it.prop("HealOnVeil") > 0:
+                h_v = it.prop("HealOnVeil")
+                stats["flat_heal_12s_extra"] += VEIL_WALKER_VEIL_PROCS_12S * h_v
+                stats["ooc_regen"] += (h_v / max(10.0, it.prop("AbilityCooldown"))) * VEIL_WALKER_OOC_REGEN_SHARE
         elif nm == "Fury Trance":
-            stats["fire_rate_pct"] += 0.25 * (it.prop("ActiveBonusFireRate") / 100.0)
+            stats["fire_rate_pct"] += FURY_TRANCE_FR_UPTIME * (it.prop("ActiveBonusFireRate") / 100.0)
             sr = it.prop("TechResist") / 100.0
-            stats["temp_s_res_focus"].append(0.32 * sr)
-            stats["temp_s_res_sust"].append(0.22 * sr)
-            stats["bonus_move_speed"] += 0.25 * it.prop("ActiveBonusMoveSpeed")
-            stats["utility_penalty"] += 1.50
+            stats["temp_s_res_focus"].append(FURY_TRANCE_SRES_FOCUS_UPTIME * sr)
+            stats["temp_s_res_sust"].append(FURY_TRANCE_SRES_SUST_UPTIME * sr)
+            stats["bonus_move_speed"] += FURY_TRANCE_MS_UPTIME * it.prop("ActiveBonusMoveSpeed")
+            stats["utility_penalty"] += FURY_TRANCE_SELF_SILENCE_PEN
         elif nm == "Ethereal Shift":
             # 4s invulnerability stall (37s CD) + 5s post-exit buffs (+30% Spirit Resist, +3m/s, +20 SP)
-            stats["cheat_death_stall"] = max(stats["cheat_death_stall"], 0.055)
+            stats["cheat_death_stall"] = max(stats["cheat_death_stall"], ESHIFT_STALL_VAL)
             sr = it.prop("TechResist") / 100.0
-            stats["temp_s_res_focus"].append(0.28 * sr)
-            stats["temp_s_res_sust"].append(0.18 * sr)
-            stats["bonus_move_speed"] += 0.22 * it.prop("BonusMoveSpeed")
-            stats["spirit_power"] += 0.22 * it.prop("BonusSpirit")
+            stats["temp_s_res_focus"].append(ESHIFT_SRES_FOCUS_UPTIME * sr)
+            stats["temp_s_res_sust"].append(ESHIFT_SRES_SUST_UPTIME * sr)
+            stats["bonus_move_speed"] += ESHIFT_EXIT_BUFF_UPTIME * it.prop("BonusMoveSpeed")
+            stats["spirit_power"] += ESHIFT_EXIT_BUFF_UPTIME * it.prop("BonusSpirit")
         elif nm == "Alchemical Fire":
             # 5s / 30s CD AoE flask (~2.5s effective target dwell): ramping spirit DPS + Bullet Resist shred
-            dwell = 2.5
+            dwell = ALCH_FIRE_DWELL_S
             end_dps = min(it.prop("DPSMax"), it.prop("DPS") + it.prop("DPSIncrease") * dwell)
             avg_dps = 0.5 * (it.prop("DPS") + end_dps)
             end_sp = min(it.scale("DPSMax"), it.scale("DPS") + it.scale("DPSIncrease") * dwell)
@@ -1197,19 +1408,25 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["aoe_proc_spirit_flat_12s"] += dwell * avg_dps
             stats["aoe_proc_spirit_sp_coeff_12s"] += dwell * avg_sp
             sh = abs(it.prop("BulletArmorReduction")) / 100.0
-            up_sh = min(0.35, dwell / 12.0)
+            up_sh = min(ALCH_FIRE_SHRED_CAP, dwell / LEGACY_FIGHT_WINDOW_S)
             stats["bullet_shred_sources"].append(up_sh * sh)
-            stats["team_single_b_shred_sources"].append(min(0.40, up_sh * 1.25) * sh)
+            stats["team_single_b_shred_sources"].append(min(ALCH_FIRE_TEAM_SHRED_CAP, up_sh * ALCH_FIRE_TEAM_SHRED_MULT) * sh)
         elif nm == "Opening Rounds":
             # +25% Weapon Damage vs targets above 50% HP (~0.48 sustained, +0.25 extra in 5s opener)
             wd = it.prop("BaseAttackDamagePercentBonus") / 100.0
-            stats["weapon_dmg_pct"] += 0.48 * wd
-            stats["weapon_dmg_pct_5s_extra"] += 0.25 * wd
+            stats["weapon_dmg_pct"] += OPENING_ROUNDS_SUST_UPTIME * wd
+            stats["weapon_dmg_pct_5s_extra"] += OPENING_ROUNDS_5S_EXTRA * wd
         elif nm == "Metal Skin":
-            stats["temp_b_res_focus"].append(0.28)
-            stats["temp_b_res_sust"].append(0.14)
-            stats["bonus_move_speed"] += 0.42 * it.prop("ActiveMoveSpeedPenalty")
-            stats["mobility_penalty"] += 1.25
+            cd = max(12.0, it.prop("AbilityCooldown"))
+            dur = max(1.0, it.prop("AbilityDuration"))
+            avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
+            stats["temp_b_res_focus"].append(avail * min(1.0, dur / 5.0) * METAL_SKIN_KITE_FOCUS)
+            stats["temp_b_res_sust"].append(avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S) * METAL_SKIN_KITE_SUST)
+            up12 = avail * min(1.0, dur / LEGACY_FIGHT_WINDOW_S)
+            stats["bonus_move_speed"] += up12 * it.prop("ActiveMoveSpeedPenalty")
+            grav = abs(it.prop("GravityScale")) / 100.0
+            dash = abs(it.prop("GroundDashReductionPercent")) / 100.0
+            stats["mobility_penalty"] += up12 * (METAL_SKIN_GRAV_MOBILITY_W * grav + METAL_SKIN_DASH_MOBILITY_W * dash)
         # --- P3E S1: Weapon On-Hit, Ramp, Crit, Pierce & Cleave ---
         elif nm == "Headshot Booster":
             stats["hs_booster_dmg"] = max(stats["hs_booster_dmg"], it.prop("HeadShotBonusDamage"))
@@ -1348,8 +1565,7 @@ def _aggregate_build_stats_raw(build: list[ShopItem]) -> tuple[dict[str, Any], i
             stats["bullet_shred_sources"].append(sh_up * sh)
             stats["team_single_b_shred_sources"].append(sh_up * RUSTED_BARREL_TEAM_SHRED_FACTOR * sh)
         elif nm == "Suppressor":
-            frs_eff = SUPPRESSOR_SPIRIT_UPTIME * SUPPRESSOR_CLEAVE_FACTOR * SUPPRESSOR_BACKLINE_GUN_REACH * (abs(it.prop("FireRateSlow")) / 100.0)
-            stats["enemy_cleave_frs_sources"].append(frs_eff)
+            stats["suppressor_frs_raw"] = max(stats["suppressor_frs_raw"], SUPPRESSOR_SPIRIT_UPTIME * SUPPRESSOR_CLEAVE_FACTOR * (abs(it.prop("FireRateSlow")) / 100.0))
         elif nm == "Silence Wave":
             cd = max(15.0, it.prop("AbilityCooldown"))
             avail = min(1.0, CTRL_FIGHT_CADENCE_S / cd)
@@ -1493,6 +1709,14 @@ _MAX_STAT_KEYS = {
     "cs_heal", "cs_ms", "cs_sp", "cs_dur", "cs_cd",
     "rebuttal_dmg_bonus", "rebuttal_dur", "rebuttal_heal_pct",
     "ambush_wd", "ambush_sp", "ambush_dur", "ambush_cd",
+    # Phase 3H max-merged stat channels
+    "weak_hs_b_shred", "cripp_hs_b_shred", "cripp_hs_s_shred", "cripp_hs_ah",
+    "slow_bullet_buildup", "slow_bullet_pct", "slow_bullet_dash", "slow_bullet_dur",
+    "toxic_buildup", "toxic_dot_pct", "toxic_dot_sp", "toxic_dot_dur", "toxic_ah",
+    "inhib_buildup", "inhib_dur", "inhib_ah",
+    "kdash_fr", "kdash_clip", "kdash_dur",
+    "heroic_aura_self_bres", "ballistic_wd_nonhero", "ballistic_nonhero_cap",
+    "unstoppable_dur", "unstoppable_cd", "suppressor_frs_raw",
 }
 _OVERRIDE_STAT_KEYS = {"hunter_aura_solo_mult", "torment_pulse_cd"}
 

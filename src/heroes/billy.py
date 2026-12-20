@@ -186,6 +186,33 @@ REBUTTAL_PARRY_BAIT_TAX = 0.030
 SHADOW_WEAVE_FIGHT_CADENCE_S = 30.0
 SHADOW_WEAVE_AMBUSH_RELIABILITY = 0.38
 
+# --- Phase 3H: Legacy .vdata Parity & Item-Ability Synergy Constants ---
+# Gun buildup, SMG headshot shred, Heroic Aura overlap, Kinetic Dash, Ballistic non-hero stacks
+HS_SHRED_TEAM_FACTOR = 0.65            # Team share on single-target headshot shred
+HEROIC_AURA_ALLY_OVERLAP_KEEP = 0.78   # Non-stacking ally-copy discount on Heroic Aura passive +17% BRes
+BALLISTIC_NONHERO_AVG_STACKS = 2.5     # Realistic trooper/neutral stacks carried into fight (max 8, 20s dur)
+KDASH_BASE_UPTIME = 0.28               # Dash-Jump Fire Rate / clip uptime at base stamina
+KDASH_STAM_COEFF = 0.06                # Extra uptime per bonus stamina bar
+KDASH_STAM_CDR_COEFF = 0.08            # Extra uptime per stamina recovery
+KDASH_UPTIME_CAP = 0.58                # Practical Dash-Jump uptime ceiling
+KDASH_CLIP_REL_FACTOR = 0.72           # Bonus ammo realized before manual reload (Blasted melee refills preserve)
+TOXIC_BLEED_REAPPLY_MULT = 1.35        # Sustained firing refresh multiplier on 4s Toxic Bullets bleed
+INHIB_REAPPLY_MULT = 1.40              # Sustained firing refresh multiplier on 5s Inhibitor debuff
+SLOW_BULLET_REAPPLY_MULT = 1.45        # Sustained firing refresh multiplier on 3.5s Slowing/Weighted slow
+
+# Unstoppable + Chain Gang timing, T3 overlap & pre-T3 Mid-Boss secure
+UNSTOP_CG_YANK_SAVE_GAIN = 0.14        # Pre-yank CC/interrupt immunity boosting Chain Gang yank completion
+UNSTOP_CG_T3_OVERLAP_DISCOUNT = 0.45   # Honest post-yank Unstoppable overlap discount once CG T3 is unlocked
+UNSTOP_MIDBOSS_UTIL = 0.22             # Mid-Boss / Rejuv secure utility when CG T3 is not yet unlocked
+
+# Suppressor backline reach & Counterspell parry-reset follow-up
+SUPP_BASE_BACKLINE_REACH = 0.45        # Baseline Billy backline gun-carry reach (matches legacy 0.45)
+SUPP_GAP_REACH_SLOPE = 0.22            # Backline reach gain per unit gap-close / Ram reach / range
+SUPP_BACKLINE_REACH_MIN = 0.28         # Lower bound when heavily kited / low reach
+SUPP_BACKLINE_REACH_MAX = 0.80         # Upper bound with full dive/range kit
+CS_PARRY_RESET_MELEE_OPP = 0.18        # Melee-brawl follow-up parry opportunity after spell-parry reset
+CS_PARRY_RESET_DMG_SAVED = 140.0       # Reference parried melee swing prevented on reset
+
 
 def _ds_keep(values: list[float]) -> float:
     acc = 1.0
@@ -753,6 +780,33 @@ class BillyCombatModel(HeroCombatModel):
         amb_sp = stats["ambush_sp"]
         amb_dur = stats["ambush_dur"]
         amb_cd = stats["ambush_cd"]
+        _l = stats["enemy_silence_st_sources"]
+        silence_st_raw = (1.0 - _ds(_l)) if _l else 0.0
+        weak_hs_b = stats["weak_hs_b_shred"]
+        cripp_hs_b = stats["cripp_hs_b_shred"]
+        cripp_hs_s = stats["cripp_hs_s_shred"]
+        cripp_hs_ah = stats["cripp_hs_ah"]
+        sb_buildup = stats["slow_bullet_buildup"]
+        sb_slow_pct = stats["slow_bullet_pct"]
+        sb_dash_pct = stats["slow_bullet_dash"]
+        sb_slow_dur = stats["slow_bullet_dur"]
+        tox_buildup = stats["toxic_buildup"]
+        tox_dot_pct = stats["toxic_dot_pct"]
+        tox_dot_sp = stats["toxic_dot_sp"]
+        tox_dot_dur = stats["toxic_dot_dur"]
+        tox_ah = stats["toxic_ah"]
+        inh_buildup = stats["inhib_buildup"]
+        inh_dur = stats["inhib_dur"]
+        inh_ah = stats["inhib_ah"]
+        kdash_fr = stats["kdash_fr"]
+        kdash_clip = stats["kdash_clip"]
+        kdash_dur = stats["kdash_dur"]
+        ha_self_bres = stats["heroic_aura_self_bres"]
+        ballistic_nh_wd = stats["ballistic_wd_nonhero"]
+        ballistic_nh_cap = stats["ballistic_nonhero_cap"]
+        unstop_dur = stats["unstoppable_dur"]
+        unstop_cd = stats["unstoppable_cd"]
+        supp_frs_raw = stats["suppressor_frs_raw"]
 
         has_p3e_heal = (mregen_ph > 0.0 or rad_heal > 0.0 or locket_hps > 0.0 or nova_base > 0.0 or rescue_pct > 0.0)
         has_active_heal = (
@@ -805,6 +859,12 @@ class BillyCombatModel(HeroCombatModel):
         ctrl_debuff_stick = 1.0 - (CTRL_DISPEL_TAX_LATE + CTRL_IMMUNITY_TAX_LATE) * late_ctrl_phase
         aa_ground_eff = aa_ground_raw * ctrl_immunity_stick * AIRBORNE_DRAFT_PREVALENCE
         aa_kd_eff = aa_kd_raw * ctrl_immunity_stick * AIRBORNE_DRAFT_PREVALENCE
+        unstop_avail = min(1.0, 50.0 / max(20.0, unstop_cd / item_cdr_boost)) if unstop_cd > 0.0 else 0.0
+        if kdash_fr > 0.0:
+            _kdu = KDASH_BASE_UPTIME + KDASH_STAM_COEFF * bonus_stamina + KDASH_STAM_CDR_COEFF * stamina_cdr
+            kdash_up = (KDASH_UPTIME_CAP if _kdu > KDASH_UPTIME_CAP else _kdu) * min(1.0, max(1.0, kdash_dur) / 7.0)
+        else:
+            kdash_up = 0.0
 
         # Pre-loop MS/Stamina/SP additions for S1/S2/S4/S5/S6
         if locket_hps > 0.0:
@@ -833,6 +893,16 @@ class BillyCombatModel(HeroCombatModel):
         enemy_slow = (1.0 - _ds(_l)) if _l else 0.0
         _l = stats["enemy_dash_red_sources"]
         enemy_dash_red = (1.0 - _ds(_l)) if _l else 0.0
+        if sb_buildup > 0.0:
+            _sb_est_rps = self.base_rps * max(0.5, 1.0 + stats["fire_rate_pct"] + kdash_up * kdash_fr)
+            _sb_shots = 100.0 / max(1.0, sb_buildup * self.base_bullet_dmg)
+            _sb_t = 1.4 + _sb_shots / max(1.0, _sb_est_rps * GUN_HIT_RATE * 0.55)
+            _sb_u = max(0.0, min(12.0 - _sb_t, sb_slow_dur * SLOW_BULLET_REAPPLY_MULT)) / 12.0
+            if _sb_u > 0.0:
+                _sbs = _sb_u * sb_slow_pct
+                _sbd = _sb_u * sb_dash_pct
+                enemy_slow = 1.0 - (1.0 - enemy_slow) * (0.10 if _sbs >= 0.90 else 1.0 - _sbs)
+                enemy_dash_red = 1.0 - (1.0 - enemy_dash_red) * (0.10 if _sbd >= 0.90 else 1.0 - _sbd)
         melee_dist_pct = stats["melee_dist_pct"]
         ram_dur_eff = ((self.ram_dur_base + (self.ram_dur_t2 if ram_t2 else 0.0)) * ram_dur_mult) if ram_unlocked else 0.0
         ram_reach_m = ram_dur_eff * self.ram_charge_speed_mps
@@ -874,7 +944,7 @@ class BillyCombatModel(HeroCombatModel):
         bullet_base = self.base_bullet_dmg + boons * self.bullet_per_boon
         wd_base_core = stats["weapon_dmg_pct"] + invest_wd + stats["cultist_wd_per_boon"] * boons
         _cm = 1.0 + stats["clip_size_pct"]
-        clip = self.base_clip * (0.5 if _cm < 0.5 else _cm) + stats["clip_size_flat"]
+        clip = self.base_clip * (0.5 if _cm < 0.5 else _cm) + stats["clip_size_flat"] + kdash_up * kdash_clip * KDASH_CLIP_REL_FACTOR
         inv_clip = 1.0 / (1.0 if clip < 1.0 else clip)
         _rd = 1.0 + stats["reload_speed_pct"]
         reload_t = self.base_reload / (0.5 if _rd < 0.5 else _rd)
@@ -900,6 +970,9 @@ class BillyCombatModel(HeroCombatModel):
 
         _l = stats["perm_b_res_sources"]
         perm_b_keep = _ds(_l) if _l else 1.0
+        if ha_self_bres > 0.0:
+            _hab = ha_self_bres * HEROIC_AURA_ALLY_OVERLAP_KEEP
+            perm_b_keep *= 0.10 if _hab >= 0.90 else (1.0 - _hab)
         _l = stats["perm_s_res_sources"]
         perm_s_keep = _ds(_l) if _l else 1.0
         _ssres = stats["spirit_snatch_sres"]
@@ -1149,7 +1222,7 @@ class BillyCombatModel(HeroCombatModel):
         enemy_outgoing_dmg_red = stats["enemy_outgoing_dmg_red"]
         ballistic_wd_per_hero = stats["ballistic_wd_per_hero"]
         ah_pen_pre = (1.0 - cp_enemy_ah_mult) * (1.0 - 0.14 * stats["proc_deflection_pct"])
-        fire_rate_pct = stats["fire_rate_pct"]
+        fire_rate_pct = stats["fire_rate_pct"] + kdash_up * kdash_fr
         life_thresh_fr = stats["life_thresh_fr"]
         fire_rate_pct_5s_extra = stats["fire_rate_pct_5s_extra"]
         life_thresh_wd = stats["life_thresh_wd"]
@@ -1497,8 +1570,9 @@ class BillyCombatModel(HeroCombatModel):
                     _post_f = max(0.0, ER_FOCUS_WINDOW_S - self_ult_dur_eff)
                     _post_s = max(2.0, 12.0 - self_ult_dur_eff)
                     _base_u = cg_t3_f * ult_phase_w * _cg_ua_sr * ult_cast_prob
-                    cg_t3_unstop_f = min(0.45, _base_u * min(_post_f, _un_dur) / ER_FOCUS_WINDOW_S)
-                    cg_t3_unstop_s = min(0.45, _base_u * min(_post_s, _un_dur) / 12.0)
+                    _un_ov = (1.0 - UNSTOP_CG_T3_OVERLAP_DISCOUNT * unstop_avail) if unstop_cd > 0.0 else 1.0
+                    cg_t3_unstop_f = min(0.45, _base_u * min(_post_f, _un_dur) / ER_FOCUS_WINDOW_S) * _un_ov
+                    cg_t3_unstop_s = min(0.45, _base_u * min(_post_s, _un_dur) / 12.0) * _un_ov
                 sr_s_k = sr_f_k = sr_base_keep
                 if cg_t3_unstop_s > 0.0:
                     sr_s_k *= 0.10 if cg_t3_unstop_s >= 0.90 else (1.0 - cg_t3_unstop_s)
@@ -1583,8 +1657,16 @@ class BillyCombatModel(HeroCombatModel):
             if st_frs_raw > 0.0:
                 _sfr = st_frs_raw * primary_threat_share * CTRL_TARGET_MATCH_EFF * ctrl_debuff_stick
                 frs_k *= 0.10 if _sfr >= 0.90 else (1.0 - _sfr)
-            if cleave_frs_raw > 0.0:
-                _cfr = cleave_frs_raw * min(0.75, primary_threat_share * eff_cleave_dps_mult) * ctrl_debuff_stick
+            if cleave_frs_raw > 0.0 or supp_frs_raw > 0.0:
+                _c_tot = cleave_frs_raw
+                if supp_frs_raw > 0.0:
+                    _sr_b = SUPP_BASE_BACKLINE_REACH + SUPP_GAP_REACH_SLOPE * (
+                        stats["gap_close_score"] + 1.5 * (ram_gap_frac - self._ram_t2_gap_frac) + 0.06 * bonus_move_speed + 0.8 * global_range_pct
+                    )
+                    _sr_b = SUPP_BACKLINE_REACH_MIN if _sr_b < SUPP_BACKLINE_REACH_MIN else (SUPP_BACKLINE_REACH_MAX if _sr_b > SUPP_BACKLINE_REACH_MAX else _sr_b)
+                    _sv = supp_frs_raw * _sr_b
+                    _c_tot = 1.0 - (1.0 - _c_tot) * (0.10 if _sv >= 0.90 else 1.0 - _sv)
+                _cfr = _c_tot * min(0.75, primary_threat_share * eff_cleave_dps_mult) * ctrl_debuff_stick
                 frs_k *= 0.10 if _cfr >= 0.90 else (1.0 - _cfr)
             eff_fr_slow = 1.0 - frs_k
             if eff_fr_slow > 0.50:
@@ -1623,7 +1705,7 @@ class BillyCombatModel(HeroCombatModel):
 
             inhib_dmg_red = inhib_mult * enemy_outgoing_dmg_red
             melee_res_bonus = 1.0 + melee_res_coeff * melee_res
-            ballistic_wd = ballistic_wd_per_hero * ballistic_cleave_coeff
+            ballistic_wd = ballistic_wd_per_hero * ballistic_cleave_coeff + (ballistic_nh_wd * min(ballistic_nh_cap, BALLISTIC_NONHERO_AVG_STACKS) if ballistic_nh_wd > 0.0 else 0.0)
 
             ally_debuff_ov = ally_debuff_base * phase_ov
             if has_any_ah:
@@ -1721,10 +1803,22 @@ class BillyCombatModel(HeroCombatModel):
             allied_base_dps = cp_focus_dps * 0.52 * allied_followup_mult
             heroic_team_dps = allied_base_dps * heroic_aura_team_mult
 
-            b_ex_sust = (1.0 - eff_fr_slow) * (1.0 - inhib_dmg_red) * hitbox_b_sust * deflect_mult * cc_vuln_sust
-            b_ex_f = (1.0 - eff_fr_slow) * (1.0 - 0.70 * inhib_dmg_red) * hitbox_b_focus * deflect_mult * cc_vuln_focus
-            s_ex_sust_pre = (1.0 - inhib_dmg_red) * (1.0 - sb_sust_red) * evasion_s_term * cc_vuln_sust
-            s_ex_f_pre = (1.0 - 0.70 * inhib_dmg_red) * (1.0 - sb_focus_red) * evasion_s_term * cc_vuln_focus
+            if inh_buildup > 0.0:
+                _inh_shots = 100.0 / max(1.0, inh_buildup * self.base_bullet_dmg)
+                _inh_delay = min(ER_ENTRY_DELAY_CAP_S, ram_lock_5 + bl_lock + (self_bash_anim_lock if bash_unlocked else 0.0))
+                _inh_t = _inh_delay + _inh_shots / max(1.0, base_rps_12 * GUN_HIT_RATE * max(0.25, shoot_mult_12 * 0.65))
+                _inh_u12 = max(0.0, min(12.0 - _inh_t, inh_dur * INHIB_REAPPLY_MULT)) / 12.0
+                _inh_u5 = max(0.0, 5.0 - _inh_t) / 5.0
+                _inh_s = inhib_dmg_red * _inh_u12
+                _inh_f = inhib_dmg_red * _inh_u5
+            else:
+                _inh_u12 = 0.0
+                _inh_s = inhib_dmg_red
+                _inh_f = 0.70 * inhib_dmg_red
+            b_ex_sust = (1.0 - eff_fr_slow) * (1.0 - _inh_s) * hitbox_b_sust * deflect_mult * cc_vuln_sust
+            b_ex_f = (1.0 - eff_fr_slow) * (1.0 - _inh_f) * hitbox_b_focus * deflect_mult * cc_vuln_focus
+            s_ex_sust_pre = (1.0 - _inh_s) * (1.0 - sb_sust_red) * evasion_s_term * cc_vuln_sust
+            s_ex_f_pre = (1.0 - _inh_f) * (1.0 - sb_focus_red) * evasion_s_term * cc_vuln_focus
 
             base_raw_heal_3_5s = combat_regen_3_5_tot + kill_events_3_5s * hb_heal
             base_raw_heal_12s = combat_regen_12_tot + kill_events_12s * hb_heal
@@ -1933,7 +2027,7 @@ class BillyCombatModel(HeroCombatModel):
                         _extra_anim_5 += 0.50 * _cs_av * CS_PARRY_WHIFF_LOCK_S
                     else:
                         _cs_av = 0.0
-                    _cg_yp_raw = CG_BASE_YANK_COMPLETION * _exp(-CG_DUR_LOS_DECAY_PER_S * max(0.0, self_ult_dur_eff - self.ult_dur)) + CG_STICKINESS_LOS_SAVE * _cg_stick_help * max(-0.15, stickiness_mult - 1.0)
+                    _cg_yp_raw = CG_BASE_YANK_COMPLETION * _exp(-CG_DUR_LOS_DECAY_PER_S * max(0.0, self_ult_dur_eff - self.ult_dur)) + CG_STICKINESS_LOS_SAVE * _cg_stick_help * max(-0.15, stickiness_mult - 1.0) + ((UNSTOP_CG_YANK_SAVE_GAIN * unstop_avail * min(1.0, unstop_dur / max(1.0, self_ult_dur_eff))) if (unstop_cd > 0.0 and cg_unlocked) else 0.0)
                     cg_yank_prob = 0.35 if _cg_yp_raw < 0.35 else (0.95 if _cg_yp_raw > 0.95 else _cg_yp_raw)
                     eff_ult_pulled = ult_t * cg_yank_prob
                     cg_bash_clump_add = (eff_ult_cast_prob * ult_phase_w * max(0.0, eff_ult_pulled - 1.0) * CG_BASH_COMBO_SHARE) if cg_unlocked else 0.0
@@ -2158,21 +2252,27 @@ class BillyCombatModel(HeroCombatModel):
                         _ric_t = min(ric_targets, (eff_cleave_dps_mult - 1.0) * RICOCHET_CLEAVE_SCALE)
                         _ric_mult = 1.0 + _ric_t * ric_pct * RICOCHET_SECONDARY_VALUE
                     _gun_cleave_mult = _ric_mult + _ss_cleave
+                    _eff_gun_hr = GUN_HIT_RATE
                     gun_pre_12 = rps_12 * firing_12s * bullet_base * gun_amp_mult * acc_crit * _gun_cleave_mult
                     gun_pre_5 = rps_5 * firing_5s * bullet_base * gun_amp_mult * acc_crit * _gun_cleave_mult
 
-                    # P3E S1 discrete weapon procs (Headshot Booster, Headhunter, Express Shot)
+                    # P3E S1 + P3H discrete weapon procs (Headshot Booster, Headhunter, Weakening/Crippling HS)
                     p3e_wproc_12 = 0.0
                     p3e_wproc_5 = 0.0
                     p3e_hh_heal_12 = 0.0
                     p3e_hh_heal_35 = 0.0
-                    if hs_booster_dmg > 0.0 or hh_base_dmg > 0.0:
-                        _hs_rps12 = rps_12 * GUN_HIT_RATE * BILLY_SPREAD_HS_PROB
-                        _hs_rps5 = rps_5 * GUN_HIT_RATE * BILLY_SPREAD_HS_PROB
+                    _w1_hs_up12 = 0.0
+                    _w1_hs_up5 = 0.0
+                    if hs_booster_dmg > 0.0 or hh_base_dmg > 0.0 or weak_hs_b > 0.0 or cripp_hs_b > 0.0:
+                        _hs_rps12 = rps_12 * _eff_gun_hr * BILLY_SPREAD_HS_PROB
+                        _hs_rps5 = rps_5 * _eff_gun_hr * BILLY_SPREAD_HS_PROB
                         _duty12 = firing_12s / 12.0
                         _t_hs_w = (1.0 / max(0.15, _hs_rps12)) / (0.20 if _duty12 < 0.20 else _duty12)
                         _p_first_12 = (1.0 - _exp(-_hs_rps12 * firing_12s)) * HS_PROC_RELIABILITY
                         _p_first_5 = (1.0 - _exp(-_hs_rps5 * firing_5s)) * HS_PROC_RELIABILITY
+                        if weak_hs_b > 0.0 or cripp_hs_b > 0.0:
+                            _w1_hs_up12 = _p_first_12 * max(0.0, 12.0 - min(10.0, _t_hs_w)) / 12.0
+                            _w1_hs_up5 = _p_first_5 * 0.55
                         if hs_booster_dmg > 0.0:
                             _hb_cd_e = hs_booster_cd / item_cdr_boost
                             _hb_p12 = _p_first_12 + (max(0.0, 12.0 - _t_hs_w) / (_hb_cd_e + _t_hs_w)) * _p_first_12
@@ -2219,6 +2319,33 @@ class BillyCombatModel(HeroCombatModel):
                         _clt_u = (clt_dmg + clt_sp * _sp_eff_enc) * _j_eff
                         _p3e_sproc_12 += _pr12 * _clt_u
                         _p3e_sproc_5 += _pr5 * _clt_u
+                    _w1_ah_add_k = 1.0
+                    if tox_buildup > 0.0:
+                        _tx_shots = 100.0 / max(1.0, tox_buildup * self.base_bullet_dmg)
+                        _tx_delay = min(ER_ENTRY_DELAY_CAP_S, ram_lock_5 + bl_lock + (self_bash_anim_lock if bash_unlocked else 0.0))
+                        _tx_t = _tx_delay + _tx_shots / max(1.0, rps_12 * _eff_gun_hr * max(0.20, firing_12s / 12.0))
+                        _tx_s12 = max(0.0, min(12.0 - _tx_t, tox_dot_dur * TOXIC_BLEED_REAPPLY_MULT))
+                        _tx_s5 = max(0.0, min(5.0 - _tx_t, tox_dot_dur))
+                        _tx_rate = (tox_dot_pct + tox_dot_sp * _sp_eff_enc) * cp_enemy_hp
+                        _p3e_sproc_12 += _tx_s12 * _tx_rate
+                        _p3e_sproc_5 += _tx_s5 * _tx_rate
+                        _tx_ahu = (_tx_s12 / 12.0) * tox_ah
+                        if _tx_ahu > 0.0:
+                            _w1_ah_add_k *= 0.10 if _tx_ahu >= 0.90 else (1.0 - _tx_ahu)
+                    if inh_ah > 0.0 and _inh_u12 > 0.0:
+                        _ia = _inh_u12 * inh_ah
+                        _w1_ah_add_k *= 0.10 if _ia >= 0.90 else (1.0 - _ia)
+                    if cripp_hs_ah > 0.0 and _w1_hs_up12 > 0.0:
+                        _ca = _w1_hs_up12 * cripp_hs_ah
+                        _w1_ah_add_k *= 0.10 if _ca >= 0.90 else (1.0 - _ca)
+                    if _w1_ah_add_k < 1.0:
+                        _a_base = ally_ah_base_0 * phase_ov * (0.65 if hps_override is not None else 1.0)
+                        _a_k0 = 1.0 if _a_base <= 0.0 else (0.10 if _a_base >= 0.90 else 1.0 - _a_base)
+                        _prev_tot = 1.0 - _a_k0 * eff_ah_primary_k
+                        _new_tot = 1.0 - _a_k0 * eff_ah_primary_k * _w1_ah_add_k
+                        _w1_ah_dps = eff_enemy_hps * (_new_tot - _prev_tot) * 0.55
+                    else:
+                        _w1_ah_dps = 0.0
                     if lscroll_dmg > 0.0:
                         _ls_u = eff_ult_cast_prob * ult_phase_w * ult_t * (lscroll_dmg + lscroll_sp * _sp_eff_enc) * LSCROLL_DELAY_LAND_RATE
                         _p3e_sproc_12 += _ls_u
@@ -2256,8 +2383,10 @@ class BillyCombatModel(HeroCombatModel):
                         _b_disarm_k_s = 1.0 - _dm_s
                         _b_disarm_k_f = 1.0 - _dm_f
                     _s_sil_k_s = _s_sil_k_f = 1.0
-                    if silence_aoe_raw > 0.0 or sil_buildup > 0.0:
+                    if silence_aoe_raw > 0.0 or silence_st_raw > 0.0 or sil_buildup > 0.0:
                         _sm_tot = 0.0
+                        if silence_st_raw > 0.0:
+                            _sm_tot += silence_st_raw * ctrl_debuff_stick * primary_threat_share * CTRL_TARGET_MATCH_EFF * SILENCE_MIT_EFF
                         if silence_aoe_raw > 0.0:
                             _sm_tot += silence_aoe_raw * ctrl_debuff_stick * min(0.70, primary_threat_share * eff_cleave_dps_mult) * CTRL_TARGET_MATCH_EFF * SILENCE_MIT_EFF
                         if sil_buildup > 0.0:
@@ -2439,6 +2568,8 @@ class BillyCombatModel(HeroCombatModel):
                         )
                         if cg_t3_f > 0.0 and cp_budget >= 25600 and not is_duel:
                             _cg_util_enc += CG_T3_MIDBOSS_UTIL * cg_t3_f * ult_phase_w * ult_avail
+                    if unstop_cd > 0.0 and cp_budget >= 25600 and not is_duel:
+                        _cg_util_enc += UNSTOP_MIDBOSS_UTIL * (1.0 - cg_t3_f) * unstop_avail
                     _bash_cc_u = 0.24 * _b_wave_cleave_dps * eff_bash_wave_12s
                     _eu = 1.30 * attach_area_gain + ult_cdr_util + los_hold_util + _bash_cc_u + cc_resist_util + static_util_offset + p3e_util_enc + _ram_util_enc + _cg_util_enc
                     engage_utility = _eu if _eu > 0.0 else 0.0
@@ -2446,9 +2577,40 @@ class BillyCombatModel(HeroCombatModel):
                     util_econ_active = (util_n ** util_w) * econ_active_factor
 
                 # --- Lobby-specific resistance, Berserker/Return Fire, EHP & scoring ---
-                b_res_mult = 1.0 - (enemy_b_res - total_b_shred)
-                b_res_mult_5 = 1.0 - (enemy_b_res - total_b_shred_5)
-                s_res_mult = 1.0 - (enemy_s_res - total_s_shred)
+                _eff_b_sh = total_b_shred
+                _eff_b_sh5 = total_b_shred_5
+                _eff_tb_sh = team_b_shred
+                _eff_s_sh = total_s_shred
+                _eff_ts_sh = team_s_shred
+                if _w1_hs_up12 > 0.0 and (weak_hs_b > 0.0 or cripp_hs_b > 0.0):
+                    _hb12_k = 1.0
+                    _hb5_k = 1.0
+                    _htb_k = 1.0
+                    if weak_hs_b > 0.0:
+                        _v12 = _w1_hs_up12 * weak_hs_b
+                        _v5 = _w1_hs_up5 * weak_hs_b
+                        _vt = _v12 * HS_SHRED_TEAM_FACTOR
+                        _hb12_k *= 0.10 if _v12 >= 0.90 else (1.0 - _v12)
+                        _hb5_k *= 0.10 if _v5 >= 0.90 else (1.0 - _v5)
+                        _htb_k *= 0.10 if _vt >= 0.90 else (1.0 - _vt)
+                    if cripp_hs_b > 0.0:
+                        _v12 = _w1_hs_up12 * cripp_hs_b
+                        _v5 = _w1_hs_up5 * cripp_hs_b
+                        _vt = _v12 * HS_SHRED_TEAM_FACTOR
+                        _hb12_k *= 0.10 if _v12 >= 0.90 else (1.0 - _v12)
+                        _hb5_k *= 0.10 if _v5 >= 0.90 else (1.0 - _v5)
+                        _htb_k *= 0.10 if _vt >= 0.90 else (1.0 - _vt)
+                    _eff_b_sh = 1.0 - (1.0 - _eff_b_sh) * _hb12_k
+                    _eff_b_sh5 = 1.0 - (1.0 - _eff_b_sh5) * _hb5_k
+                    _eff_tb_sh = 1.0 - (1.0 - _eff_tb_sh) * _htb_k
+                    if cripp_hs_s > 0.0:
+                        _vs = _w1_hs_up12 * cripp_hs_s
+                        _vts = _vs * HS_SHRED_TEAM_FACTOR
+                        _eff_s_sh = 1.0 - (1.0 - _eff_s_sh) * (0.10 if _vs >= 0.90 else (1.0 - _vs))
+                        _eff_ts_sh = 1.0 - (1.0 - _eff_ts_sh) * (0.10 if _vts >= 0.90 else (1.0 - _vts))
+                b_res_mult = 1.0 - (enemy_b_res - _eff_b_sh)
+                b_res_mult_5 = 1.0 - (enemy_b_res - _eff_b_sh5)
+                s_res_mult = 1.0 - (enemy_s_res - _eff_s_sh)
                 if apierce_chance > 0.0:
                     _ap_gun_12 = ((1.0 - apierce_chance) * b_res_mult + apierce_chance * (1.0 if b_res_mult < 1.0 else b_res_mult)) * (1.0 + apierce_chance * ARMOR_PIERCE_DEFLECT_BONUS)
                     _ap_gun_5 = ((1.0 - apierce_chance) * b_res_mult_5 + apierce_chance * (1.0 if b_res_mult_5 < 1.0 else b_res_mult_5)) * (1.0 + apierce_chance * ARMOR_PIERCE_DEFLECT_BONUS)
@@ -2517,18 +2679,18 @@ class BillyCombatModel(HeroCombatModel):
                 melee_ab_12s = melee_b_12_dmg + melee_s_12_raw * s_res_mult + siphon_dmg_12s + rf_dmg_12s + _sb_dmg_12 + _reb_ref_12
                 melee_ab_5s = melee_b_5_dmg + melee_s_5_raw * s_res_mult + siphon_dmg_5s + _sb_dmg_5
 
-                if has_team_shred:
+                if has_team_shred or _eff_tb_sh != 0.0 or _eff_ts_sh != 0.0:
                     _bd = 1.0 - (enemy_b_res - ally_b_shred)
                     _sd = 1.0 - (enemy_s_res - ally_s_shred)
                     team_shred_dps = (
-                        allied_base_dps * b_share * (team_b_shred / (0.55 if _bd < 0.55 else _bd))
-                        + allied_base_dps * s_share * (team_s_shred / (0.50 if _sd < 0.50 else _sd))
+                        allied_base_dps * b_share * (_eff_tb_sh / (0.55 if _bd < 0.55 else _bd))
+                        + allied_base_dps * s_share * (_eff_ts_sh / (0.50 if _sd < 0.50 else _sd))
                         + heroic_team_dps
                     )
                 else:
                     team_shred_dps = heroic_team_dps
 
-                aux_dps = virtual_antiheal_dps + team_shred_dps + _sb_ah_dps
+                aux_dps = virtual_antiheal_dps + team_shred_dps + _sb_ah_dps + _w1_ah_dps
                 skirmish_dps = ((gun_dmg_12s + melee_ab_12s) * fl_cd_mult * _reb_dmg_mult) / 12.0 + aux_dps
                 burst_5s = (gun_dmg_5s + melee_ab_5s) * fl_cd_mult * _reb_dmg_mult + aux_dps * 5.0
 
@@ -2536,7 +2698,8 @@ class BillyCombatModel(HeroCombatModel):
                     _cs_succ = _cs_av * CS_UNCOND_PARRY_RATE * (0.55 + 0.90 * s_share)
                     _cs_sk_f = 1.0 - _cs_succ * CS_SPELL_MIT_FOCUS
                     _cs_sk_s = 1.0 - _cs_succ * CS_SPELL_MIT_SUST
-                    _cs_heal_l = _cs_succ * cs_heal
+                    _cs_reset_saved = _cs_succ * CS_PARRY_RESET_MELEE_OPP * (0.40 + 1.20 * b_share) * CS_PARRY_RESET_DMG_SAVED
+                    _cs_heal_l = _cs_succ * cs_heal + _cs_reset_saved
                 else:
                     _cs_sk_f = _cs_sk_s = 1.0
                     _cs_heal_l = 0.0
