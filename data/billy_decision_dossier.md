@@ -8,247 +8,246 @@
 ## 2. Phantom+ Meta Benchmarks Scored on Identical Physics
 
 ### Checkpoint: `early_4.8k` (Base Budget: 4,800 souls, max 8 slots)
-- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=0.423 (Spi=0.42/Gun=0.42) | Cost=4,800 | Sl=5 (Act=0) | W/V/S=3200/800/800 | DPS=110 (TeamShred=1) | 5s=634 | FEHP=1629 [S:1630/B:1629/G:1628] | SEHP=1665 | UltR=12.0m | ShredB=6%
+- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=0.424 (Spi=0.43/Gun=0.42) | Cost=4,800 | Sl=5 (Act=0) | W/V/S=3200/800/800 | DPS=110 (TeamShred=1) | 5s=620 | FEHP=1632 [S:1633/B:1632/G:1631] | SEHP=1669 | UltR=12.0m | ShredB=6%
     Items: Extra Charge (T1), Melee Lifesteal (T1), Close Quarters (T1), Monster Rounds (T1), Stalker (T2)
-- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=0.444 (Spi=0.44/Gun=0.45) | Cost=4,800 | Sl=4 (Act=0) | W/V/S=2400/2400/0 | DPS=104 (TeamShred=1) | 5s=611 | FEHP=1837 [S:1793/B:1839/G:1884] | SEHP=1865 | UltR=12.0m | ShredB=6%
+- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=0.454 (Spi=0.45/Gun=0.46) | Cost=4,800 | Sl=4 (Act=0) | W/V/S=2400/2400/0 | DPS=110 (TeamShred=1) | 5s=619 | FEHP=1785 [S:1742/B:1787/G:1832] | SEHP=1871 | UltR=12.0m | ShredB=6%
     Items: Melee Lifesteal (T1), Close Quarters (T1), Battle Vest (T2), Stalker (T2)
 
 ### Checkpoint: `mid_14.4k` (Base Budget: 14,400 souls, max 8 slots)
-- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=1.180 (Spi=1.19/Gun=1.18) | Cost=14,400 (+300 CultistDiv) | Sl=7 (Act=1) | W/V/S=5600/4800/4000 | DPS=260 (TeamShred=5) | 5s=1444 | FEHP=4296 [S:4307/B:4296/G:4283] | SEHP=4285 | UltR=12.7m | ShredB=6%
+- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=1.186 (Spi=1.19/Gun=1.18) | Cost=14,400 (+300 CultistDiv) | Sl=7 (Act=1) | W/V/S=5600/4800/4000 | DPS=261 (TeamShred=5) | 5s=1388 | FEHP=4311 [S:4321/B:4310/G:4298] | SEHP=4305 | UltR=12.7m | ShredB=6%
     Items: Extra Charge (T1), Close Quarters (T1), Battle Vest (T2), Stalker (T2), Spirit Snatch (T3), Lifestrike (T3), Cultist Sacrifice (T3)
-- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=1.214 (Spi=1.21/Gun=1.22) | Cost=14,400 | Sl=6 (Act=0) | W/V/S=4800/4800/4800 | DPS=289 (TeamShred=6) | 5s=1638 | FEHP=4328 [S:4291/B:4331/G:4366] | SEHP=4419 | UltR=12.0m | ShredB=13%
+- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=1.220 (Spi=1.22/Gun=1.22) | Cost=14,400 | Sl=6 (Act=0) | W/V/S=4800/4800/4800 | DPS=290 (TeamShred=6) | 5s=1574 | FEHP=4343 [S:4305/B:4346/G:4382] | SEHP=4440 | UltR=12.0m | ShredB=13%
     Items: Bullet Resist Shredder (T2), Battle Vest (T2), Stalker (T2), Spirit Snatch (T3), Lifestrike (T3), Point Blank (T3)
 
 ### Checkpoint: `late_25.6k` (Base Budget: 25,600 souls, max 10 slots)
-- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=1.930 (Spi=1.98/Gun=1.90) | Cost=25,600 (+700 CultistDiv) | Sl=8 (Act=1) | W/V/S=11200/8000/6400 | DPS=404 (TeamShred=12) | 5s=2128 | FEHP=6873 [S:7115/B:6851/G:6621] | SEHP=7016 | UltR=12.7m | ShredB=20%
+- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=1.939 (Spi=1.99/Gun=1.91) | Cost=25,600 (+700 CultistDiv) | Sl=8 (Act=1) | W/V/S=11200/8000/6400 | DPS=405 (TeamShred=12) | 5s=2017 | FEHP=6897 [S:7139/B:6875/G:6645] | SEHP=7052 | UltR=12.7m | ShredB=20%
     Items: Battle Vest (T2), Stalker (T2), Rapid Recharge (T3), Spirit Snatch (T3), Lifestrike (T3), Spirit Resilience (T3), Cultist Sacrifice (T3), Crushing Fists (T4)
-- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=1.870 (Spi=1.91/Gun=1.84) | Cost=25,600 | Sl=8 (Act=0) | W/V/S=14400/8000/3200 | DPS=398 (TeamShred=11) | 5s=2009 | FEHP=7043 [S:7226/B:7027/G:6851] | SEHP=7070 | UltR=12.0m | ShredB=17%
+- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=1.881 (Spi=1.93/Gun=1.86) | Cost=25,600 | Sl=8 (Act=0) | W/V/S=14400/8000/3200 | DPS=401 (TeamShred=11) | 5s=1926 | FEHP=7063 [S:7246/B:7047/G:6871] | SEHP=7097 | UltR=12.0m | ShredB=17%
     Items: Battle Vest (T2), Stalker (T2), Spirit Snatch (T3), Lifestrike (T3), Spirit Resilience (T3), Berserker (T3), Point Blank (T3), Crushing Fists (T4)
 
 ### Checkpoint: `end_38.4k` (Base Budget: 38,400 souls, max 12 slots)
-- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=2.941 (Spi=2.96/Gun=2.94) | Cost=38,400 (+850 CultistDiv) | Sl=11 (Act=2) | W/V/S=11200/17600/9600 | DPS=476 (TeamShred=17) | 5s=2492 | FEHP=10833 [S:10845/B:10833/G:10819] | SEHP=11092 | UltR=23.2m | ShredB=21%
+- **Phantom_Cluster0_Bashdown (`bashdown_tempo`):** Score=2.957 (Spi=2.97/Gun=2.95) | Cost=38,400 (+850 CultistDiv) | Sl=11 (Act=2) | W/V/S=11200/17600/9600 | DPS=479 (TeamShred=17) | 5s=2356 | FEHP=10871 [S:10882/B:10871/G:10858] | SEHP=11148 | UltR=23.2m | ShredB=21%
     Items: Battle Vest (T2), Stalker (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Dispel Magic (T3), Lifestrike (T3), Spirit Resilience (T3), Cultist Sacrifice (T3), Plated Armor (T4), Crushing Fists (T4)
-- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=2.898 (Spi=2.90/Gun=2.91) | Cost=40,000 | Sl=10 (Act=2) | W/V/S=12800/24000/3200 | DPS=429 (TeamShred=13) | 5s=2158 | FEHP=13560 [S:13329/B:13576/G:13809] | SEHP=13051 | UltR=17.0m | ShredB=12%
+- **Phantom_Cluster1_Brawler (`bashdown_tempo`):** Score=2.939 (Spi=2.94/Gun=2.95) | Cost=40,000 | Sl=10 (Act=2) | W/V/S=12800/24000/3200 | DPS=440 (TeamShred=13) | 5s=2077 | FEHP=13599 [S:13366/B:13614/G:13850] | SEHP=13100 | UltR=17.0m | ShredB=12%
     Items: Battle Vest (T2), Spirit Snatch (T3), Dispel Magic (T3), Lifestrike (T3), Spirit Resilience (T3), Berserker (T3), Point Blank (T3), Colossus (T4), Juggernaut (T4), Crushing Fists (T4)
 
 ### Continuous Progression Curves (`0 -> 38.4k`, Component-Stepped Buy Order, Optimal AP)
-- **Phantom_Cluster0_Bashdown Continuous Curve (0-38.4k Weighted=0.0873):** early_4.8k=0.1440 (Fl=133g) | mid_14.4k=0.0808 (Fl=829g) | late_25.6k=0.0766 (Fl=1386g) | end_38.4k=0.0747 (Fl=1984g)
-- **Phantom_Cluster1_Brawler Continuous Curve (0-38.4k Weighted=0.0875):** early_4.8k=0.1392 (Fl=267g) | mid_14.4k=0.0845 (Fl=667g) | late_25.6k=0.0795 (Fl=686g) | end_38.4k=0.0689 (Fl=2100g)
+- **Phantom_Cluster0_Bashdown Continuous Curve (0-38.4k Weighted=0.0879):** early_4.8k=0.1462 (Fl=133g) | mid_14.4k=0.0811 (Fl=829g) | late_25.6k=0.0769 (Fl=1386g) | end_38.4k=0.0751 (Fl=1984g)
+- **Phantom_Cluster1_Brawler Continuous Curve (0-38.4k Weighted=0.0882):** early_4.8k=0.1416 (Fl=267g) | mid_14.4k=0.0848 (Fl=667g) | late_25.6k=0.0799 (Fl=686g) | end_38.4k=0.0694 (Fl=2100g)
 
 ## 3. Beam-Search Optimal Full-Game Trajectories by Archetype
 
 ### Archetype: `bashdown_tempo`
-- **Optimal Ability Order (Exact 36-Level Unlock+AP DAG):** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (3 AP) -> Blasted T1 (4 AP) -> Unlock Chain Gang (3,200g) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Blasted T2 (12 AP) -> Chain Gang T2 (14 AP) -> Rising Ram T1 (15 AP) -> Rising Ram T2 (17 AP) -> Rising Ram T3 (22 AP) -> Chain Gang T3 (27 AP) -> Blasted T3 (32 AP)
-- **Apples-to-Apples Continuous `J` vs Phantom+ Meta (Shared Baseline):** `J_32m=0.9613, J_42m=0.9621 (+8.0% J_32m / +8.4% J_42m vs Phantom_Cluster0_Bashdown; +7.0% J_32m / +7.8% J_42m vs Phantom_Cluster1_Brawler)`
-  - `Phantom_Cluster0_Bashdown: J_32m=0.8900, J_42m=0.8878 | trips=17 (4, 5, 4, 4) | farm_loss=1516g | sell_loss=400g (sells=1, rebuys=0)`
-  - `Phantom_Cluster1_Brawler: J_32m=0.8987, J_42m=0.8927 | trips=16 (3, 5, 4, 4) | farm_loss=1482g | sell_loss=1600g (sells=2, rebuys=0)`
-- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9500 (raw=0.9649, pres=-0.0149) | trips=20 (5, 7, 3, 5) | farm_loss=1817g | sell_loss=1600g (sells=3, rebuys=0) | cult_div=0g | 4.8k=(6602.0, 10980.0, 17809.0)`
+- **Optimal Ability Order (Exact 36-Level Unlock+AP DAG):** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Blasted T1 (2 AP) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (4 AP) -> Unlock Chain Gang (3,200g) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Blasted T2 (12 AP) -> Rising Ram T1 (13 AP) -> Rising Ram T2 (15 AP) -> Rising Ram T3 (20 AP) -> Chain Gang T2 (22 AP) -> Chain Gang T3 (27 AP) -> Blasted T3 (32 AP)
+- **Apples-to-Apples Continuous `J` vs Phantom+ Meta (Shared Baseline):** `J_32m=0.9511, J_42m=0.9527 (+7.5% J_32m / +8.0% J_42m vs Phantom_Cluster0_Bashdown; +7.0% J_32m / +8.2% J_42m vs Phantom_Cluster1_Brawler)`
+  - `Phantom_Cluster0_Bashdown: J_32m=0.8850, J_42m=0.8822 | trips=17 (4, 5, 4, 4) | farm_loss=1519g | sell_loss=400g (sells=1, rebuys=0)`
+  - `Phantom_Cluster1_Brawler: J_32m=0.8891, J_42m=0.8807 | trips=16 (3, 6, 3, 4) | farm_loss=1482g | sell_loss=1600g (sells=2, rebuys=0)`
+- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9241 (raw=0.9382, pres=-0.0140) | trips=18 (4, 5, 3, 6) | farm_loss=1760g | sell_loss=400g (sells=1, rebuys=0) | cult_div=0g | 4.8k=(6376.0, 16104.0, 26024.0)`
   - `V01 @  2m ( 1186g, sl= 1, + 800g): Extra Charge`
   - `V02 @  3m ( 1800g, sl= 2, + 800g): Extra Health`
-  - `V03 @  4m ( 2438g, sl= 3, + 800g): Monster Rounds`
-  - `V04 @  6m ( 3887g, sl= 4, + 800g): Melee Lifesteal`
-  - `V05 @  7m ( 4708g, sl= 5, + 800g): Sprint Boots`
-  - `V06 @  8m ( 5653g, sl= 6, +1600g): Enchanter's Emblem`
-  - `V07 @  9m ( 6602g, sl= 6, + 800g): Enduring Speed (UPG:Sprint Boots)`
-  - `V08 @ 10m ( 7645g, sl= 7, + 800g): Spirit Strike`
-  - `V09 @ 12m ( 9862g, sl= 7, +2400g): Spirit Snatch (UPG:Spirit Strike)`
-  - `V10 @ 13m (10980g, sl= 7, +1200g): Bullet Resist Shredder (SELL:Monster Rounds)`
-  - `V11 @ 15m (13239g, sl= 8, +1600g): Melee Charge`
-  - `V12 @ 16m (14336g, sl= 7, +2000g): Lifestrike (UPG:Melee Lifesteal, SELL:Extra Health)`
-  - `V13 @ 19m (17809g, sl= 8, +3200g): Hunter's Aura`
-  - `V14 @ 22m (21535g, sl= 9, +4000g): Debuff Reducer + Rapid Recharge (UPG:Extra Charge)`
-  - `V15 @ 25m (25400g, sl=10, +3200g): Bullet Resilience`
-  - `V16 @ 27m (27946g, sl=10, +2400g): Spirit Resilience (SELL:Enduring Speed)`
-  - `V17 @ 29m (30538g, sl=11, +3200g): Greater Expansion`
-  - `V18 @ 34m (37203g, sl=12, +6400g): Colossus`
-  - `V19 @ 38m (42350g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
-  - `V20 @ 41m (46342g, sl=12, +4800g): Spellbreaker (UPG:Debuff Reducer)`
-- **`early_4.8k` Traj #1 (Skills[B2/Bl1/R0/CG1 @6AP]):** Score=0.358 (Spi=0.37/Gun=0.35) | Cost=4,000 | Sl=5 (Act=0) | W/V/S=800/2400/800 | DPS=80 (TeamShred=0) | 5s=484 | FEHP=1855 [S:1856/B:1855/G:1854] | SEHP=1884 | UltR=12.0m | ShredB=0%
-    Items: Extra Charge (T1), Extra Health (T1), Melee Lifesteal (T1), Sprint Boots (T1), Monster Rounds (T1)
-    Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Monster Rounds (@4m/2.4k, +800g) -> Melee Lifesteal (@6m/3.9k, +800g) -> Sprint Boots (@7m/4.7k, +800g)
-- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG2 @17AP]):** Score=1.218 (Spi=1.25/Gun=1.20) | Cost=13,600 (+800 loss) | Sl=7 (Act=0) | W/V/S=1600/6400/5600 | DPS=231 (TeamShred=5) | 5s=1344 | FEHP=4659 [S:4802/B:4647/G:4510] | SEHP=4702 | UltR=12.0m | ShredB=7%
-    Items: Extra Charge (T1), Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Spirit Snatch (T3), Lifestrike (T3)
-    Stage 2 Visits: Enchanter's Emblem (@8m/5.7k, +1600g) -> Enduring Speed (@9m/6.6k, +800g, upg:Sprint Boots) -> Spirit Strike (@10m/7.6k, +800g) -> Spirit Snatch (@12m/9.9k, +2400g, upg:Spirit Strike) -> Bullet Resist Shredder (@13m/11.0k, +1200g, sell:Monster Rounds) -> Melee Charge (@15m/13.2k, +1600g) -> Lifestrike (@16m/14.3k, +2000g, upg:Melee Lifesteal, sell:Extra Health)
-- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG2 @24AP]):** Score=1.998 (Spi=1.96/Gun=2.06) | Cost=24,000 (+800 loss) | Sl=10 (Act=0) | W/V/S=4800/11200/8000 | DPS=347 (TeamShred=14) | 5s=1935 | FEHP=8122 [S:7720/B:8140/G:8570] | SEHP=8273 | UltR=12.0m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Lifestrike (T3), Hunter's Aura (T3)
-    Stage 2 Visits: Hunter's Aura (@19m/17.8k, +3200g) -> Debuff Reducer + Rapid Recharge (@22m/21.5k, +4000g, upg:Extra Charge) -> Bullet Resilience (@25m/25.4k, +3200g)
-- **`late_25.6k` Stage-1 Alt:** Score=2.036 (Spi=2.09/Gun=2.01) | Cost=24,000 (+1,600 loss) | Sl=10 (Act=0) | W/V/S=4800/11200/8000 | DPS=350 (TeamShred=14) | 5s=1958 | FEHP=8746 [S:9038/B:8720/G:8443] | SEHP=8921 | UltR=12.0m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Lifestrike (T3), Spirit Resilience (T3), Hunter's Aura (T3)
-- **`end_38.4k` Traj #1 (Skills[B3/Bl2/R3/CG3 @29AP]):** Score=3.132 (Spi=3.15/Gun=3.13) | Cost=35,200 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=4800/19200/11200 | DPS=426 (TeamShred=20) | 5s=2328 | FEHP=14069 [S:14132/B:14065/G:14001] | SEHP=13767 | UltR=22.1m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Lifestrike (T3), Spirit Resilience (T3), Hunter's Aura (T3), Colossus (T4)
-    Stage 2 Visits: Spirit Resilience (@27m/27.9k, +2400g, sell:Enduring Speed) -> Greater Expansion (@29m/30.5k, +3200g) -> Colossus (@34m/37.2k, +6400g)
-- **`end_38.4k` Stage-1 Alt:** Score=3.098 (Spi=3.08/Gun=3.14) | Cost=35,200 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=4800/19200/11200 | DPS=426 (TeamShred=20) | 5s=2341 | FEHP=12865 [S:12618/B:12881/G:13132] | SEHP=13288 | UltR=22.1m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Lifestrike (T3), Spirit Resilience (T3), Hunter's Aura (T3), Unstoppable (T4)
-- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=3.969 (Spi=4.06/Gun=3.92) | Cost=44,800 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=9600/24000/11200 | DPS=505 (TeamShred=31) | 5s=2656 | FEHP=18982 [S:19798/B:18905/G:18143] | SEHP=18818 | UltR=22.1m | ShredB=28%
-    Items: Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Lifestrike (T3), Spirit Resilience (T3), Hunter's Aura (T3), Colossus (T4), Spellbreaker (T4), Crushing Fists (T4)
-    Stage 2 Visits: Crushing Fists (@38m/42.4k, +4800g, upg:Melee Charge) -> Spellbreaker (@41m/46.3k, +4800g, upg:Debuff Reducer)
+  - `V03 @  4m ( 2438g, sl= 3, + 800g): Close Quarters`
+  - `V04 @  6m ( 3862g, sl= 4, + 800g): Sprint Boots`
+  - `V05 @  9m ( 6376g, sl= 5, +3200g): Bullet Resilience`
+  - `V06 @ 10m ( 7375g, sl= 5, + 800g): Enduring Speed (UPG:Sprint Boots)`
+  - `V07 @ 11m ( 8358g, sl= 6, + 800g): Spirit Strike`
+  - `V08 @ 13m (10458g, sl= 6, +2400g): Spirit Snatch (UPG:Spirit Strike)`
+  - `V09 @ 15m (12677g, sl= 7, +1600g): Enchanter's Emblem`
+  - `V10 @ 18m (16104g, sl= 8, +4000g): Rapid Recharge + Debuff Reducer (UPG:Extra Charge)`
+  - `V11 @ 21m (19655g, sl= 9, +3200g): Spirit Resilience`
+  - `V12 @ 24m (23483g, sl=10, +4400g): Greater Expansion + Melee Charge (SELL:Extra Health)`
+  - `V13 @ 26m (26024g, sl=10, +2400g): Point Blank (UPG:Close Quarters)`
+  - `V14 @ 28m (28608g, sl=11, +1600g): Bullet Resist Shredder`
+  - `V15 @ 31m (32475g, sl=11, +4800g): Juggernaut (UPG:Enduring Speed)`
+  - `V16 @ 34m (36435g, sl=12, +3200g): Hunter's Aura`
+  - `V17 @ 37m (40266g, sl=12, +4800g): Spellbreaker (UPG:Debuff Reducer)`
+  - `V18 @ 41m (45521g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
+- **`early_4.8k` Traj #1 (Skills[B2/Bl1/R0/CG1 @6AP]):** Score=0.383 (Spi=0.39/Gun=0.38) | Cost=3,200 | Sl=4 (Act=0) | W/V/S=800/1600/800 | DPS=86 (TeamShred=0) | 5s=498 | FEHP=1764 [S:1765/B:1764/G:1763] | SEHP=1746 | UltR=12.0m | ShredB=0%
+    Items: Extra Charge (T1), Extra Health (T1), Sprint Boots (T1), Close Quarters (T1)
+    Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Close Quarters (@4m/2.4k, +800g) -> Sprint Boots (@6m/3.9k, +800g)
+- **`mid_14.4k` Traj #1 (Skills[B3/Bl2/R2/CG1 @17AP]):** Score=1.155 (Spi=1.15/Gun=1.16) | Cost=12,000 | Sl=7 (Act=0) | W/V/S=800/7200/4000 | DPS=187 (TeamShred=4) | 5s=1049 | FEHP=5110 [S:5048/B:5115/G:5177] | SEHP=4946 | UltR=12.0m | ShredB=0%
+    Items: Extra Charge (T1), Extra Health (T1), Close Quarters (T1), Enchanter's Emblem (T2), Enduring Speed (T2), Spirit Snatch (T3), Bullet Resilience (T3)
+    Stage 2 Visits: Bullet Resilience (@9m/6.4k, +3200g) -> Enduring Speed (@10m/7.4k, +800g, upg:Sprint Boots) -> Spirit Strike (@11m/8.4k, +800g) -> Spirit Snatch (@13m/10.5k, +2400g, upg:Spirit Strike) -> Enchanter's Emblem (@15m/12.7k, +1600g)
+- **`late_25.6k` Traj #1 (Skills[B3/Bl2/R3/CG2 @24AP]):** Score=1.958 (Spi=2.02/Gun=1.92) | Cost=23,200 (+400 loss) | Sl=10 (Act=0) | W/V/S=2400/11200/9600 | DPS=297 (TeamShred=6) | 5s=1596 | FEHP=8787 [S:9126/B:8757/G:8436] | SEHP=8640 | UltR=15.6m | ShredB=0%
+    Items: Close Quarters (T1), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3)
+    Stage 2 Visits: Rapid Recharge + Debuff Reducer (@18m/16.1k, +4000g, upg:Extra Charge) -> Spirit Resilience (@21m/19.7k, +3200g) -> Greater Expansion + Melee Charge (@24m/23.5k, +4400g, sell:Extra Health)
+- **`late_25.6k` Stage-1 Alt:** Score=2.080 (Spi=2.10/Gun=2.07) | Cost=24,000 (+1,200 loss) | Sl=10 (Act=1) | W/V/S=4800/11200/8000 | DPS=334 (TeamShred=13) | 5s=1748 | FEHP=9411 [S:9533/B:9402/G:9281] | SEHP=9213 | UltR=12.0m | ShredB=9%
+    Items: Cold Front (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3)
+- **`end_38.4k` Traj #1 (Skills[B3/Bl2/R3/CG3 @29AP]):** Score=3.136 (Spi=3.09/Gun=3.23) | Cost=35,200 (+400 loss) | Sl=12 (Act=0) | W/V/S=8000/16000/11200 | DPS=457 (TeamShred=20) | 5s=2296 | FEHP=13180 [S:12553/B:13209/G:13881] | SEHP=13157 | UltR=22.1m | ShredB=15%
+    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Juggernaut (T4)
+    Stage 2 Visits: Point Blank (@26m/26.0k, +2400g, upg:Close Quarters) -> Bullet Resist Shredder (@28m/28.6k, +1600g) -> Juggernaut (@31m/32.5k, +4800g, upg:Enduring Speed) -> Hunter's Aura (@34m/36.4k, +3200g)
+- **`end_38.4k` Stage-1 Alt:** Score=3.114 (Spi=3.10/Gun=3.15) | Cost=35,200 (+2,800 loss) | Sl=12 (Act=1) | W/V/S=4800/16000/14400 | DPS=440 (TeamShred=20) | 5s=2242 | FEHP=12313 [S:12072/B:12328/G:12574] | SEHP=12208 | UltR=22.1m | ShredB=15%
+    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Unstoppable (T4)
+- **`ultra_51.2k` Traj #1 (Skills[B3/Bl3/R3/CG3 @32AP]):** Score=4.013 (Spi=4.00/Gun=4.06) | Cost=44,800 (+400 loss) | Sl=12 (Act=0) | W/V/S=12800/20800/11200 | DPS=538 (TeamShred=31) | 5s=2591 | FEHP=18063 [S:17852/B:18077/G:18292] | SEHP=18228 | UltR=22.1m | ShredB=28%
+    Items: Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Juggernaut (T4), Spellbreaker (T4), Crushing Fists (T4)
+    Stage 2 Visits: Spellbreaker (@37m/40.3k, +4800g, upg:Debuff Reducer) -> Crushing Fists (@41m/45.5k, +4800g, upg:Melee Charge)
 
 ## 4. Draft-Aware Conditional Trajectories (0:00 Enemy Draft Adaptation)
 - Deadlock reveals all 6 enemy heroes at `0:00` and live builds before `mid_14.4k`. Rather than double-hedging both `Bullet Resilience` and `Spirit Resilience` in a blind trajectory, branch directly into the lobby-optimal path below when enemy damage is skewed:
 
 ### Draft Branch: `bashdown_tempo` @ `spirit_skew`
 - **Trigger:** Enemy draft >=4 heavy spirit threats (~29% Bullet / 71% Spirit)
-- **Optimal Ability Order:** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (3 AP) -> Blasted T1 (4 AP) -> Unlock Chain Gang (3,200g) -> Chain Gang T1 (5 AP) -> Blasted T2 (7 AP) -> Bashdown T3 (12 AP) -> Chain Gang T2 (14 AP) -> Rising Ram T1 (15 AP) -> Rising Ram T2 (17 AP) -> Rising Ram T3 (22 AP) -> Chain Gang T3 (27 AP) -> Blasted T3 (32 AP)
-- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9379 (vs Blind in spirit_skew: +1.8% J_32m / +1.7% J_42m) | trips=18 (4, 5, 4, 5) | farm_loss=1699g | sell_loss=0g (sells=0, rebuys=0) | 4.8k=(6383.0, 16401.0, 19915.0)`
-  - `V01 @  2m ( 1186g, sl= 1, + 800g): Extended Magazine`
-  - `V02 @  3m ( 1797g, sl= 2, + 800g): Extra Health`
-  - `V03 @  4m ( 2436g, sl= 3, + 800g): Sprint Boots`
-  - `V04 @  6m ( 3798g, sl= 3, + 800g): Enduring Speed (UPG:Sprint Boots)`
-  - `V05 @  8m ( 5487g, sl= 4, +1600g): Restorative Locket`
-  - `V06 @  9m ( 6383g, sl= 5, +1600g): Enchanter's Emblem`
-  - `V07 @ 10m ( 7399g, sl= 6, + 800g): Spirit Strike`
-  - `V08 @ 12m ( 9568g, sl= 6, +2400g): Spirit Snatch (UPG:Spirit Strike)`
-  - `V09 @ 15m (12929g, sl= 7, +3200g): Spirit Resilience`
-  - `V10 @ 18m (16401g, sl= 8, +3200g): Rapid Recharge`
-  - `V11 @ 19m (17488g, sl= 9, +1600g): Melee Charge`
-  - `V12 @ 21m (19915g, sl= 9, +2400g): Escalating Resilience (UPG:Extended Magazine)`
-  - `V13 @ 24m (23784g, sl=10, +3200g): Greater Expansion`
-  - `V14 @ 28m (29011g, sl=10, +5600g): Colossus (UPG:Extra Health)`
-  - `V15 @ 30m (31552g, sl=11, +1600g): Debuff Reducer`
-  - `V16 @ 34m (36760g, sl=12, +6400g): Witchmail`
-  - `V17 @ 38m (41877g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
-  - `V18 @ 42m (47362g, sl=12, +4800g): Juggernaut (UPG:Enduring Speed)`
-- **`early_4.8k` Branch (Skills[B2/Bl1/R0/CG1 @6AP], +15.4% end vs Blind in `spirit_skew`):** Score=0.413 (Spi=0.43/Gun=0.40) | Cost=4,800 | Sl=4 (Act=1) | W/V/S=800/4000/0 | DPS=82 (TeamShred=0) | 5s=468 | FEHP=2123 [S:2154/B:2121/G:2091] | SEHP=2144 | UltR=12.0m | ShredB=0%
-    Items: Extra Health (T1), Extended Magazine (T1), Enduring Speed (T2), Restorative Locket (T2)
-    Stage 2 Visits: Extended Magazine (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Sprint Boots (@4m/2.4k, +800g) -> Enduring Speed (@6m/3.8k, +800g, upg:Sprint Boots) -> Restorative Locket (@8m/5.5k, +1600g)
-- **`mid_14.4k` Branch (Skills[B3/Bl2/R2/CG2 @17AP], +0.2% end vs Blind in `spirit_skew`):** Score=1.262 (Spi=1.26/Gun=1.26) | Cost=12,800 | Sl=7 (Act=1) | W/V/S=800/8800/3200 | DPS=179 (TeamShred=5) | 5s=1058 | FEHP=6233 [S:6233/B:6233/G:6233] | SEHP=5884 | UltR=12.0m | ShredB=0%
-    Items: Extra Health (T1), Extended Magazine (T1), Enchanter's Emblem (T2), Enduring Speed (T2), Restorative Locket (T2), Spirit Snatch (T3), Spirit Resilience (T3)
-    Stage 2 Visits: Enchanter's Emblem (@9m/6.4k, +1600g) -> Spirit Strike (@10m/7.4k, +800g) -> Spirit Snatch (@12m/9.6k, +2400g, upg:Spirit Strike) -> Spirit Resilience (@15m/12.9k, +3200g)
-- **`late_25.6k` Branch (Skills[B3/Bl2/R3/CG2 @24AP], +2.2% end vs Blind in `spirit_skew`):** Score=2.000 (Spi=2.00/Gun=2.00) | Cost=23,200 | Sl=10 (Act=1) | W/V/S=4800/8800/9600 | DPS=321 (TeamShred=8) | 5s=1784 | FEHP=8164 [S:8164/B:8164/G:8164] | SEHP=8665 | UltR=15.6m | ShredB=0%
-    Items: Extra Health (T1), Enchanter's Emblem (T2), Enduring Speed (T2), Restorative Locket (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Spirit Resilience (T3), Escalating Resilience (T3)
-    Stage 2 Visits: Rapid Recharge (@18m/16.4k, +3200g) -> Melee Charge (@19m/17.5k, +1600g) -> Escalating Resilience (@21m/19.9k, +2400g, upg:Extended Magazine) -> Greater Expansion (@24m/23.8k, +3200g)
-- **`end_38.4k` Branch (Skills[B3/Bl2/R3/CG3 @29AP], +0.1% end vs Blind in `spirit_skew`):** Score=3.167 (Spi=3.17/Gun=3.17) | Cost=36,800 | Sl=12 (Act=2) | W/V/S=4800/22400/9600 | DPS=421 (TeamShred=11) | 5s=2358 | FEHP=13234 [S:13234/B:13234/G:13234] | SEHP=13471 | UltR=22.1m | ShredB=0%
-    Items: Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Restorative Locket (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Spirit Resilience (T3), Escalating Resilience (T3), Colossus (T4), Witchmail (T4)
-    Stage 2 Visits: Colossus (@28m/29.0k, +5600g, upg:Extra Health) -> Debuff Reducer (@30m/31.6k, +1600g) -> Witchmail (@34m/36.8k, +6400g)
-- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], -0.8% end vs Blind in `spirit_skew`):** Score=4.058 (Spi=4.06/Gun=4.06) | Cost=46,400 | Sl=12 (Act=2) | W/V/S=9600/27200/9600 | DPS=507 (TeamShred=19) | 5s=2722 | FEHP=17596 [S:17596/B:17596/G:17596] | SEHP=18503 | UltR=22.1m | ShredB=18%
-    Items: Debuff Reducer (T2), Enchanter's Emblem (T2), Restorative Locket (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Spirit Resilience (T3), Escalating Resilience (T3), Colossus (T4), Juggernaut (T4), Witchmail (T4), Crushing Fists (T4)
-    Stage 2 Visits: Crushing Fists (@38m/41.9k, +4800g, upg:Melee Charge) -> Juggernaut (@42m/47.4k, +4800g, upg:Enduring Speed)
+- **Optimal Ability Order:** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (3 AP) -> Blasted T1 (4 AP) -> Unlock Chain Gang (3,200g) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Rising Ram T1 (11 AP) -> Rising Ram T2 (13 AP) -> Chain Gang T2 (15 AP) -> Rising Ram T3 (20 AP) -> Chain Gang T3 (25 AP) -> Blasted T2 (27 AP) -> Blasted T3 (32 AP)
+- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9458 (vs Blind in spirit_skew: +3.7% J_32m / +3.8% J_42m) | trips=19 (5, 5, 4, 5) | farm_loss=1692g | sell_loss=1200g (sells=2, rebuys=0) | 4.8k=(6533.0, 15286.0, 18736.0)`
+  - `V01 @  2m ( 1186g, sl= 1, + 800g): Extra Charge`
+  - `V02 @  3m ( 1800g, sl= 2, + 800g): Extra Health`
+  - `V03 @  4m ( 2438g, sl= 3, + 800g): Close Quarters`
+  - `V04 @  6m ( 3863g, sl= 4, + 800g): Sprint Boots`
+  - `V05 @  7m ( 4672g, sl= 4, + 800g): Enduring Speed (UPG:Sprint Boots)`
+  - `V06 @  8m ( 5590g, sl= 5, +1600g): Enchanter's Emblem`
+  - `V07 @  9m ( 6533g, sl= 6, + 800g): Melee Lifesteal`
+  - `V08 @ 10m ( 7554g, sl= 7, + 800g): Spirit Strike`
+  - `V09 @ 12m ( 9643g, sl= 7, +2400g): Spirit Snatch (UPG:Spirit Strike)`
+  - `V10 @ 15m (13010g, sl= 7, +2800g): Spirit Resilience (SELL:Melee Lifesteal)`
+  - `V11 @ 17m (15286g, sl= 7, +2400g): Rapid Recharge (UPG:Extra Charge)`
+  - `V12 @ 18m (16392g, sl= 8, +1600g): Melee Charge`
+  - `V13 @ 20m (18736g, sl= 8, +2400g): Point Blank (UPG:Close Quarters)`
+  - `V14 @ 23m (22557g, sl=10, +3200g): Debuff Reducer + Bullet Resist Shredder`
+  - `V15 @ 27m (27770g, sl=10, +5600g): Colossus (UPG:Extra Health)`
+  - `V16 @ 30m (31682g, sl=11, +3200g): Greater Expansion`
+  - `V17 @ 34m (36942g, sl=11, +5600g): Witchmail (SELL:Enduring Speed)`
+  - `V18 @ 36m (39476g, sl=12, +3200g): Bullet Resilience`
+  - `V19 @ 40m (44573g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
+- **`early_4.8k` Branch (Skills[B2/Bl1/R0/CG1 @6AP], +11.0% end vs Blind in `spirit_skew`):** Score=0.425 (Spi=0.43/Gun=0.42) | Cost=4,000 | Sl=4 (Act=0) | W/V/S=800/2400/800 | DPS=89 (TeamShred=0) | 5s=511 | FEHP=1844 [S:1841/B:1844/G:1846] | SEHP=1827 | UltR=12.0m | ShredB=0%
+    Items: Extra Charge (T1), Extra Health (T1), Close Quarters (T1), Enduring Speed (T2)
+    Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Close Quarters (@4m/2.4k, +800g) -> Sprint Boots (@6m/3.9k, +800g) -> Enduring Speed (@7m/4.7k, +800g, upg:Sprint Boots)
+- **`mid_14.4k` Branch (Skills[B3/Bl1/R2/CG2 @17AP], +3.2% end vs Blind in `spirit_skew`):** Score=1.192 (Spi=1.19/Gun=1.19) | Cost=12,000 (+400 loss) | Sl=7 (Act=0) | W/V/S=800/7200/4000 | DPS=183 (TeamShred=5) | 5s=1048 | FEHP=5668 [S:5668/B:5668/G:5668] | SEHP=5287 | UltR=12.0m | ShredB=0%
+    Items: Extra Charge (T1), Extra Health (T1), Close Quarters (T1), Enchanter's Emblem (T2), Enduring Speed (T2), Spirit Snatch (T3), Spirit Resilience (T3)
+    Stage 2 Visits: Enchanter's Emblem (@8m/5.6k, +1600g) -> Melee Lifesteal (@9m/6.5k, +800g) -> Spirit Strike (@10m/7.6k, +800g) -> Spirit Snatch (@12m/9.6k, +2400g, upg:Spirit Strike) -> Spirit Resilience (@15m/13.0k, +2800g, sell:Melee Lifesteal)
+- **`late_25.6k` Branch (Skills[B3/Bl1/R3/CG2 @24AP], -5.0% end vs Blind in `spirit_skew`):** Score=1.933 (Spi=1.93/Gun=1.93) | Cost=21,600 (+400 loss) | Sl=10 (Act=0) | W/V/S=4800/8800/8000 | DPS=347 (TeamShred=9) | 5s=1814 | FEHP=7967 [S:7967/B:7967/G:7967] | SEHP=7708 | UltR=12.0m | ShredB=6%
+    Items: Extra Health (T1), Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Spirit Resilience (T3), Point Blank (T3)
+    Stage 2 Visits: Rapid Recharge (@17m/15.3k, +2400g, upg:Extra Charge) -> Melee Charge (@18m/16.4k, +1600g) -> Point Blank (@20m/18.7k, +2400g, upg:Close Quarters) -> Debuff Reducer + Bullet Resist Shredder (@23m/22.6k, +3200g)
+- **`end_38.4k` Branch (Skills[B3/Bl2/R3/CG3 @29AP], +4.6% end vs Blind in `spirit_skew`):** Score=3.225 (Spi=3.23/Gun=3.23) | Cost=35,200 (+1,200 loss) | Sl=11 (Act=1) | W/V/S=4800/19200/11200 | DPS=486 (TeamShred=12) | 5s=2438 | FEHP=12362 [S:12362/B:12362/G:12362] | SEHP=11718 | UltR=22.1m | ShredB=6%
+    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Spirit Resilience (T3), Point Blank (T3), Colossus (T4), Witchmail (T4)
+    Stage 2 Visits: Colossus (@27m/27.8k, +5600g, upg:Extra Health) -> Greater Expansion (@30m/31.7k, +3200g) -> Witchmail (@34m/36.9k, +5600g, sell:Enduring Speed)
+- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], +4.3% end vs Blind in `spirit_skew`):** Score=4.178 (Spi=4.18/Gun=4.18) | Cost=43,200 (+1,200 loss) | Sl=12 (Act=1) | W/V/S=9600/22400/11200 | DPS=581 (TeamShred=20) | 5s=2779 | FEHP=16806 [S:16806/B:16806/G:16806] | SEHP=16824 | UltR=22.1m | ShredB=23%
+    Items: Bullet Resist Shredder (T2), Debuff Reducer (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Point Blank (T3), Colossus (T4), Witchmail (T4), Crushing Fists (T4)
+    Stage 2 Visits: Bullet Resilience (@36m/39.5k, +3200g) -> Crushing Fists (@40m/44.6k, +4800g, upg:Melee Charge)
 
 ### Draft Branch: `bashdown_tempo` @ `gun_skew`
 - **Trigger:** Enemy draft >=3 gun/melee carries (~63% Bullet / 37% Spirit)
 - **Optimal Ability Order:** Unlock Bashdown (0g) -> Bashdown T1 (1 AP) -> Unlock Blasted (500g) -> Blasted T1 (2 AP) -> Unlock Rising Ram (1,400g) -> Bashdown T2 (4 AP) -> Unlock Chain Gang (3,200g) -> Chain Gang T1 (5 AP) -> Bashdown T3 (10 AP) -> Rising Ram T1 (11 AP) -> Rising Ram T2 (13 AP) -> Chain Gang T2 (15 AP) -> Rising Ram T3 (20 AP) -> Chain Gang T3 (25 AP) -> Blasted T2 (27 AP) -> Blasted T3 (32 AP)
-- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9386 (vs Blind in gun_skew: +3.8% J_32m / +3.9% J_42m) | trips=18 (4, 4, 4, 6) | farm_loss=1855g | sell_loss=1600g (sells=3, rebuys=0) | 4.8k=(6501.0, 15200.0, 21244.0)`
+- **v9.0 Continuous Timeline (`1..42m`):** `J=0.9371 (vs Blind in gun_skew: +2.8% J_32m / +2.7% J_42m) | trips=18 (4, 5, 4, 5) | farm_loss=1768g | sell_loss=800g (sells=1, rebuys=0) | 4.8k=(6373.0, 12710.0, 19774.0)`
   - `V01 @  2m ( 1186g, sl= 1, + 800g): Extra Charge`
   - `V02 @  3m ( 1800g, sl= 2, + 800g): Extra Health`
-  - `V03 @  4m ( 2431g, sl= 3, + 800g): Close Quarters`
-  - `V04 @  6m ( 3855g, sl= 4, + 800g): Melee Lifesteal`
-  - `V05 @  8m ( 5596g, sl= 5, +1600g): Battle Vest`
-  - `V06 @  9m ( 6501g, sl= 6, +1600g): Enduring Speed`
-  - `V07 @ 12m ( 9574g, sl= 7, +3200g): Bullet Resilience`
-  - `V08 @ 15m (12917g, sl= 8, +3200g): Spirit Snatch`
-  - `V09 @ 17m (15200g, sl= 8, +2400g): Rapid Recharge (UPG:Extra Charge)`
-  - `V10 @ 20m (18725g, sl= 9, +3200g): Hunter's Aura`
-  - `V11 @ 22m (21244g, sl= 9, +2400g): Point Blank (UPG:Close Quarters)`
-  - `V12 @ 25m (25079g, sl=10, +3200g): Greater Expansion`
-  - `V13 @ 28m (28960g, sl=10, +4800g): Juggernaut (UPG:Enduring Speed)`
-  - `V14 @ 30m (31520g, sl=11, +2800g): Enchanter's Emblem + Melee Charge (SELL:Melee Lifesteal)`
-  - `V15 @ 33m (35412g, sl=11, +2800g): Spirit Resilience (SELL:Extra Health)`
-  - `V16 @ 34m (36655g, sl=12, +1600g): Bullet Resist Shredder`
-  - `V17 @ 38m (41758g, sl=12, +5600g): Colossus (SELL:Battle Vest)`
-  - `V18 @ 42m (47252g, sl=12, +4800g): Crushing Fists (UPG:Melee Charge)`
-- **`early_4.8k` Branch (Skills[B2/Bl1/R0/CG1 @6AP], +28.4% end vs Blind in `gun_skew`):** Score=0.460 (Spi=0.46/Gun=0.46) | Cost=4,800 | Sl=5 (Act=0) | W/V/S=800/3200/800 | DPS=91 (TeamShred=0) | 5s=550 | FEHP=2104 [S:2053/B:2107/G:2159] | SEHP=2134 | UltR=12.0m | ShredB=0%
-    Items: Extra Charge (T1), Extra Health (T1), Melee Lifesteal (T1), Close Quarters (T1), Battle Vest (T2)
-    Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Close Quarters (@4m/2.4k, +800g) -> Melee Lifesteal (@6m/3.9k, +800g) -> Battle Vest (@8m/5.6k, +1600g)
-- **`mid_14.4k` Branch (Skills[B3/Bl1/R2/CG2 @17AP], +0.2% end vs Blind in `gun_skew`):** Score=1.193 (Spi=1.19/Gun=1.19) | Cost=12,800 | Sl=8 (Act=0) | W/V/S=800/8000/4000 | DPS=182 (TeamShred=2) | 5s=1092 | FEHP=5664 [S:5664/B:5664/G:5664] | SEHP=5339 | UltR=12.0m | ShredB=0%
-    Items: Extra Charge (T1), Extra Health (T1), Melee Lifesteal (T1), Close Quarters (T1), Battle Vest (T2), Enduring Speed (T2), Spirit Snatch (T3), Bullet Resilience (T3)
-    Stage 2 Visits: Enduring Speed (@9m/6.5k, +1600g) -> Bullet Resilience (@12m/9.6k, +3200g) -> Spirit Snatch (@15m/12.9k, +3200g)
-- **`late_25.6k` Branch (Skills[B3/Bl1/R3/CG2 @24AP], -5.8% end vs Blind in `gun_skew`):** Score=1.963 (Spi=1.96/Gun=1.96) | Cost=24,000 | Sl=10 (Act=0) | W/V/S=6400/8000/9600 | DPS=340 (TeamShred=14) | 5s=1916 | FEHP=8066 [S:8066/B:8066/G:8066] | SEHP=7867 | UltR=15.6m | ShredB=9%
-    Items: Extra Health (T1), Melee Lifesteal (T1), Battle Vest (T2), Enduring Speed (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Hunter's Aura (T3), Point Blank (T3)
-    Stage 2 Visits: Rapid Recharge (@17m/15.2k, +2400g, upg:Extra Charge) -> Hunter's Aura (@20m/18.7k, +3200g) -> Point Blank (@22m/21.2k, +2400g, upg:Close Quarters) -> Greater Expansion (@25m/25.1k, +3200g)
-- **`end_38.4k` Branch (Skills[B3/Bl2/R3/CG3 @29AP], +2.7% end vs Blind in `gun_skew`):** Score=3.219 (Spi=3.22/Gun=3.22) | Cost=35,200 (+800 loss) | Sl=12 (Act=0) | W/V/S=8000/16000/11200 | DPS=448 (TeamShred=23) | 5s=2427 | FEHP=14168 [S:14168/B:14168/G:14168] | SEHP=14145 | UltR=22.1m | ShredB=15%
-    Items: Bullet Resist Shredder (T2), Battle Vest (T2), Enchanter's Emblem (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Juggernaut (T4)
-    Stage 2 Visits: Juggernaut (@28m/29.0k, +4800g, upg:Enduring Speed) -> Enchanter's Emblem + Melee Charge (@30m/31.5k, +2800g, sell:Melee Lifesteal) -> Spirit Resilience (@33m/35.4k, +2800g, sell:Extra Health) -> Bullet Resist Shredder (@34m/36.7k, +1600g)
-- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], +4.1% end vs Blind in `gun_skew`):** Score=4.072 (Spi=4.07/Gun=4.07) | Cost=44,800 (+1,600 loss) | Sl=12 (Act=1) | W/V/S=12800/20800/11200 | DPS=547 (TeamShred=37) | 5s=2834 | FEHP=18063 [S:18063/B:18063/G:18063] | SEHP=17867 | UltR=22.1m | ShredB=28%
-    Items: Bullet Resist Shredder (T2), Enchanter's Emblem (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Colossus (T4), Juggernaut (T4), Crushing Fists (T4)
-    Stage 2 Visits: Colossus (@38m/41.8k, +5600g, sell:Battle Vest) -> Crushing Fists (@42m/47.3k, +4800g, upg:Melee Charge)
+  - `V03 @  4m ( 2438g, sl= 3, + 800g): Close Quarters`
+  - `V04 @  6m ( 3862g, sl= 4, + 800g): Sprint Boots`
+  - `V05 @  9m ( 6373g, sl= 5, +3200g): Bullet Resilience`
+  - `V06 @ 10m ( 7385g, sl= 5, + 800g): Enduring Speed (UPG:Sprint Boots)`
+  - `V07 @ 11m ( 8369g, sl= 6, + 800g): Spirit Strike`
+  - `V08 @ 13m (10485g, sl= 6, +2400g): Spirit Snatch (UPG:Spirit Strike)`
+  - `V09 @ 15m (12710g, sl= 6, +2400g): Rapid Recharge (UPG:Extra Charge)`
+  - `V10 @ 18m (16194g, sl= 8, +3200g): Battle Vest + Melee Charge`
+  - `V11 @ 21m (19774g, sl= 9, +3200g): Hunter's Aura`
+  - `V12 @ 23m (22291g, sl=10, +3200g): Spirit Resilience`
+  - `V13 @ 25m (24823g, sl=10, +2400g): Point Blank (UPG:Close Quarters)`
+  - `V14 @ 28m (28748g, sl=11, +3200g): Greater Expansion`
+  - `V15 @ 31m (32648g, sl=11, +4800g): Juggernaut (UPG:Enduring Speed)`
+  - `V16 @ 34m (36635g, sl=12, +3200g): Superior Cooldown`
+  - `V17 @ 38m (41737g, sl=12, +5600g): Colossus (UPG:Extra Health)`
+  - `V18 @ 41m (45723g, sl=11, +4000g): Crushing Fists (UPG:Melee Charge, SELL:Battle Vest)`
+- **`early_4.8k` Branch (Skills[B2/Bl1/R0/CG1 @6AP], +0.0% end vs Blind in `gun_skew`):** Score=0.383 (Spi=0.39/Gun=0.38) | Cost=3,200 | Sl=4 (Act=0) | W/V/S=800/1600/800 | DPS=86 (TeamShred=0) | 5s=498 | FEHP=1764 [S:1765/B:1764/G:1763] | SEHP=1746 | UltR=12.0m | ShredB=0%
+    Items: Extra Charge (T1), Extra Health (T1), Sprint Boots (T1), Close Quarters (T1)
+    Stage 2 Visits: Extra Charge (@2m/1.2k, +800g) -> Extra Health (@3m/1.8k, +800g) -> Close Quarters (@4m/2.4k, +800g) -> Sprint Boots (@6m/3.9k, +800g)
+- **`mid_14.4k` Branch (Skills[B3/Bl1/R2/CG2 @17AP], +4.1% end vs Blind in `gun_skew`):** Score=1.211 (Spi=1.21/Gun=1.21) | Cost=12,800 | Sl=6 (Act=0) | W/V/S=800/5600/6400 | DPS=213 (TeamShred=2) | 5s=1220 | FEHP=4968 [S:4968/B:4968/G:4968] | SEHP=4762 | UltR=12.0m | ShredB=0%
+    Items: Extra Health (T1), Close Quarters (T1), Enduring Speed (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3)
+    Stage 2 Visits: Bullet Resilience (@9m/6.4k, +3200g) -> Enduring Speed (@10m/7.4k, +800g, upg:Sprint Boots) -> Spirit Strike (@11m/8.4k, +800g) -> Spirit Snatch (@13m/10.5k, +2400g, upg:Spirit Strike) -> Rapid Recharge (@15m/12.7k, +2400g, upg:Extra Charge)
+- **`late_25.6k` Branch (Skills[B3/Bl1/R3/CG2 @24AP], +8.2% end vs Blind in `gun_skew`):** Score=2.067 (Spi=2.07/Gun=2.07) | Cost=24,800 | Sl=10 (Act=0) | W/V/S=8000/10400/6400 | DPS=346 (TeamShred=14) | 5s=1808 | FEHP=9305 [S:9305/B:9305/G:9305] | SEHP=9051 | UltR=12.0m | ShredB=9%
+    Items: Extra Health (T1), Battle Vest (T2), Enduring Speed (T2), Melee Charge (T2), Rapid Recharge (T3), Spirit Snatch (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3)
+    Stage 2 Visits: Battle Vest + Melee Charge (@18m/16.2k, +3200g) -> Hunter's Aura (@21m/19.8k, +3200g) -> Spirit Resilience (@23m/22.3k, +3200g) -> Point Blank (@25m/24.8k, +2400g, upg:Close Quarters)
+- **`end_38.4k` Branch (Skills[B3/Bl2/R3/CG3 @29AP], +0.1% end vs Blind in `gun_skew`):** Score=3.259 (Spi=3.26/Gun=3.26) | Cost=36,000 | Sl=12 (Act=0) | W/V/S=8000/15200/12800 | DPS=455 (TeamShred=20) | 5s=2271 | FEHP=13394 [S:13394/B:13394/G:13394] | SEHP=13378 | UltR=22.1m | ShredB=9%
+    Items: Extra Health (T1), Battle Vest (T2), Melee Charge (T2), Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Juggernaut (T4)
+    Stage 2 Visits: Greater Expansion (@28m/28.7k, +3200g) -> Juggernaut (@31m/32.6k, +4800g, upg:Enduring Speed) -> Superior Cooldown (@34m/36.6k, +3200g)
+- **`ultra_51.2k` Branch (Skills[B3/Bl3/R3/CG3 @32AP], +1.8% end vs Blind in `gun_skew`):** Score=4.147 (Spi=4.15/Gun=4.15) | Cost=44,800 (+800 loss) | Sl=11 (Act=1) | W/V/S=12800/19200/12800 | DPS=568 (TeamShred=35) | 5s=2703 | FEHP=16916 [S:16916/B:16916/G:16916] | SEHP=16825 | UltR=22.1m | ShredB=25%
+    Items: Greater Expansion (T3), Rapid Recharge (T3), Spirit Snatch (T3), Superior Cooldown (T3), Bullet Resilience (T3), Spirit Resilience (T3), Hunter's Aura (T3), Point Blank (T3), Colossus (T4), Juggernaut (T4), Crushing Fists (T4)
+    Stage 2 Visits: Colossus (@38m/41.7k, +5600g, upg:Extra Health) -> Crushing Fists (@41m/45.7k, +4000g, upg:Melee Charge, sell:Battle Vest)
 
 ## 5. Pinned Dual-Column Binary Utility Opportunity-Cost Matrix
 
-### Swap Costs into `bashdown_tempo` @ `mid_14.4k` (14,400 base souls)
+### Swap Costs into `bashdown_tempo` @ `mid_14.4k` (14,400 base souls; 12,000g spent, 2,400g banked for next T4)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | BP Tier Δ | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Debuff Reducer | T2 vit | Melee Charge | -0.9% | binary | -9.1% | +4.2% | +8.0k V | 0 | -0.98% (17.9%) | Cheap passive 25% status/CC resistance |
-| Return Fire | T2 vit | Enchanter's Emblem | -3.7% | Gun:-1.2% | -0.3% | -5.4% | OK | 0 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Healbane | T2 vit | Melee Charge | -3.2% | Sus:-2.5% | -8.0% | +0.2% | +8.0k V | 0 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Slowing Hex | T2 spi | Bullet Resist Shredder | -5.3% | binary | -7.5% | -4.5% | OK | 0 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Dispel Magic | T3 vit | Enchanter's Emblem + Melee Charge | -5.3% | binary | -10.8% | -0.0% | +8.0k V | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Greater Expansion | T3 spi | Bullet Resist Shredder + Melee Charge | -5.4% | binary | -12.0% | -2.7% | OK | 0 | +2.14% (29.2%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Warp Stone | T3 vit | Enchanter's Emblem + Melee Charge | -7.9% | Gun:-5.5% | -11.7% | -1.8% | +8.0k V | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Metal Skin | T3 vit | Enchanter's Emblem + Melee Charge | -10.6% | Gun:-6.3% | -17.0% | +6.7% | +8.0k V | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Superior Duration | T3 spi | Bullet Resist Shredder + Melee Charge | -6.5% | binary | -14.1% | +0.6% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Majestic Leap | T3 vit | Enchanter's Emblem + Melee Charge | -6.7% | binary | -11.6% | -4.1% | +8.0k V | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Decay | T3 spi | Bullet Resist Shredder + Melee Charge | -7.5% | Sus:-6.8% | -7.1% | -5.5% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Toxic Bullets | T3 wea | Spirit Snatch | -9.1% | Sus:-8.8% | -3.6% | -12.3% | +4.8k W, -4.8k S | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Knockdown | T3 spi | Bullet Resist Shredder + Melee Charge | -9.0% | binary | -14.9% | -5.3% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Stamina Mastery | T3 vit | Enchanter's Emblem + Melee Charge | -9.8% | binary | -11.6% | -8.8% | +8.0k V | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Counterspell | T3 vit | Bullet Resist Shredder + Melee Charge | -12.4% | Spi:-10.5% | -22.4% | -3.1% | +8.0k V, -4.8k S | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
+| Return Fire | T2 vit | Enchanter's Emblem | -5.8% | Gun:-2.5% | -0.4% | -7.4% | OK | 0 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Debuff Reducer | T2 vit | Enchanter's Emblem | -3.3% | binary | +0.7% | -6.0% | OK | 0 | -0.98% (17.9%) | Cheap passive 25% status/CC resistance |
+| Healbane | T2 vit | Enchanter's Emblem | -5.3% | Sus:-4.5% | +1.8% | -9.4% | OK | 0 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Slowing Hex | T2 spi | Enchanter's Emblem | -5.9% | binary | +5.2% | -12.1% | +4.8k S | 0 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Counterspell | T3 vit | Bullet Resilience | -12.9% | Spi:-7.9% | +0.4% | -17.3% | OK | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
+| Dispel Magic | T3 vit | Bullet Resilience | -8.0% | binary | +1.9% | -11.6% | OK | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Majestic Leap | T3 vit | Bullet Resilience | -8.4% | binary | +1.5% | -14.3% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Greater Expansion | T3 spi | Spirit Snatch | -8.6% | binary | -16.5% | -7.3% | OK | 0 | +2.14% (29.2%) | Global +30% range/radius across all abilities + 10% TechResist |
+| Warp Stone | T3 vit | Spirit Snatch | -12.3% | Gun:-9.1% | -21.4% | -4.9% | +8.0k V | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Decay | T3 spi | Spirit Snatch | -11.2% | Sus:-10.4% | -11.1% | -11.0% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Metal Skin | T3 vit | Spirit Snatch | -16.0% | Gun:-11.2% | -28.2% | +1.3% | +8.0k V | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Superior Duration | T3 spi | Spirit Snatch | -11.6% | binary | -18.0% | -7.7% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Stamina Mastery | T3 vit | Bullet Resilience | -11.8% | binary | +1.5% | -19.0% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Toxic Bullets | T3 wea | Spirit Snatch | -12.6% | Sus:-12.3% | -10.5% | -13.5% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Knockdown | T3 spi | Spirit Snatch | -12.8% | binary | -19.1% | -10.9% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
 
-### Swap Costs into `bashdown_tempo` @ `late_25.6k` (25,600 base souls)
-| Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | BP Tier Δ | +Loss | CtrlWPA (Pick) | Matchup Role |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **Debuff Reducer** | T2 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | -0.98% (17.9%) | Cheap passive 25% status/CC resistance |
-| Greater Expansion | T3 spi | Bullet Resilience | -0.6% | binary | +6.8% | -13.2% | -11.2k V, +11.2k S | 0 | +2.14% (29.2%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Healbane | T2 vit | Debuff Reducer | -2.9% | Sus:-1.3% | +0.9% | -5.2% | OK | 0 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Witchmail | T4 vit | Hunter's Aura + Bullet Resilience | -8.4% | Spi:-1.3% | -5.1% | -14.0% | -4.8k W | 0 | -0.38% (5.1%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
-| Toxic Bullets | T3 wea | Hunter's Aura | -2.8% | Sus:-2.1% | +2.9% | -8.0% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Decay | T3 spi | Bullet Resilience | -4.2% | Sus:-2.6% | +10.4% | -16.4% | -11.2k V, +11.2k S | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Dispel Magic | T3 vit | Bullet Resilience | -2.7% | binary | +1.2% | -7.8% | OK | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Return Fire | T2 vit | Debuff Reducer | -3.5% | Gun:-2.7% | -1.6% | -3.2% | OK | 0 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Spellbreaker | T4 vit | Rapid Recharge + Bullet Resilience + upg:Debuff Reducer (+Extra Charge) | -8.9% | Spi:-2.8% | -11.2% | -0.1% | -8.0k S | 0 | +1.13% (11.5%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
-| Counterspell | T3 vit | Bullet Resilience | -7.0% | Spi:-4.0% | -0.0% | -13.7% | OK | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
-| Superior Duration | T3 spi | Bullet Resilience | -4.2% | binary | +3.1% | -11.2% | -11.2k V, +11.2k S | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Majestic Leap | T3 vit | Bullet Resilience | -4.8% | binary | +0.1% | -11.5% | OK | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Slowing Hex | T2 spi | Debuff Reducer | -5.7% | binary | -2.2% | -8.1% | -11.2k V | 0 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Knockdown | T3 spi | Bullet Resilience | -5.9% | binary | +2.6% | -16.3% | -11.2k V, +11.2k S | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Stamina Mastery | T3 vit | Bullet Resilience | -6.6% | binary | +0.1% | -15.1% | OK | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Scourge | T4 spi | Hunter's Aura + Bullet Resilience | -12.3% | Spi:-6.9% | -4.2% | -16.9% | -4.8k W, -11.2k V, +11.2k S | 0 | +0.12% (9.9%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
-| Silencer | T4 wea | Hunter's Aura + Bullet Resilience | -12.9% | Spi:-7.0% | -2.5% | -19.6% | +8.0k W, -11.2k V | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
-| Metal Skin | T3 vit | Bullet Resilience | -6.6% | Gun:-7.9% | -3.7% | -1.8% | OK | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Warp Stone | T3 vit | Bullet Resilience | -5.0% | Gun:-8.0% | +0.1% | -9.0% | OK | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Unstoppable | T4 vit | Rapid Recharge + Bullet Resilience + upg:Debuff Reducer (+Extra Charge) | -8.0% | binary | -7.7% | -12.8% | -8.0k S | 0 | -1.70% (8.1%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
-| Focus Lens | T4 spi | Hunter's Aura + Bullet Resilience | -13.2% | Spi:-8.4% | -0.2% | -22.9% | -4.8k W, -11.2k V, +11.2k S | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
-| Crippling Headshot | T4 wea | Hunter's Aura + Bullet Resilience | -12.0% | Sus:-11.6% | +2.9% | -23.3% | +8.0k W, -11.2k V | 0 | -0.86% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
-| Indomitable | T4 vit | Hunter's Aura + Bullet Resilience | -12.2% | binary | -13.5% | -13.1% | -4.8k W | 0 | +0.82% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
-| Transcendent Cooldown | T4 spi | Hunter's Aura + Bullet Resilience | -12.7% | binary | -6.5% | -24.0% | -4.8k W, -11.2k V, +11.2k S | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
-| Divine Barrier | T4 vit | Hunter's Aura + Bullet Resilience | -13.2% | binary | -12.7% | -16.8% | -4.8k W | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
-| Plated Armor | T4 vit | Hunter's Aura + Bullet Resilience | -11.6% | Gun:-14.0% | -15.3% | -7.8% | -4.8k W | 0 | -0.09% (16.7%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
-| Phantom Strike | T4 vit | Hunter's Aura + Bullet Resilience | -14.3% | binary | -4.6% | -23.0% | -4.8k W | 0 | -0.31% (6.0%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
-| Ethereal Shift | T4 spi | Hunter's Aura + Bullet Resilience | -18.1% | binary | -15.4% | -18.5% | -4.8k W, -11.2k V, +11.2k S | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
-| Refresher | T4 spi | Hunter's Aura + Bullet Resilience | -19.7% | binary | -12.4% | -25.6% | -4.8k W, -11.2k V, +11.2k S | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
-| Cursed Relic | T4 spi | Hunter's Aura + Bullet Resilience | -21.0% | binary | -18.3% | -24.6% | -4.8k W, -11.2k V, +11.2k S | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
-| Inhibitor | T4 vit | Hunter's Aura + Bullet Resilience | -16.1% | Gun:-21.1% | -12.1% | -21.3% | -4.8k W | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
-
-### Swap Costs into `bashdown_tempo` @ `end_38.4k` (38,400 base souls; 36,800g spent, 1,600g banked for next T4)
+### Swap Costs into `bashdown_tempo` @ `late_25.6k` (25,600 base souls; 23,600g spent, 2,000g banked for next T4)
 | Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | BP Tier Δ | +Loss | CtrlWPA (Pick) | Matchup Role |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **Debuff Reducer** | T2 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | -0.98% (17.9%) | Cheap passive 25% status/CC resistance |
 | **Greater Expansion** | T3 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +2.14% (29.2%) | Global +30% range/radius across all abilities + 10% TechResist |
-| Witchmail | T4 vit | Colossus | -0.8% | Spi:+1.1% | +3.3% | -10.0% | OK | 0 | -0.38% (5.1%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
-| Spellbreaker | T4 vit | Greater Expansion + upg:Debuff Reducer | -3.6% | Spi:-1.5% | -7.0% | +17.2% | +22.4k V, -11.2k S | 0 | +1.13% (11.5%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
-| Plated Armor | T4 vit | Colossus | -5.5% | Gun:-2.1% | -6.6% | -4.5% | OK | 0 | -0.09% (16.7%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
-| Healbane | T2 vit | Lifestrike | -4.1% | Sus:-2.2% | -1.0% | -4.9% | OK | 1600 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
-| Toxic Bullets | T3 wea | Greater Expansion | -3.9% | Sus:-3.1% | +6.1% | -4.8% | +8.0k W, -11.2k S | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
-| Decay | T3 spi | Greater Expansion | -5.9% | Sus:-4.0% | +3.0% | -3.4% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
-| Warp Stone | T3 vit | Spirit Resilience | -8.3% | Gun:-4.2% | +0.4% | -12.4% | OK | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
-| Unstoppable | T4 vit | Greater Expansion + upg:Debuff Reducer | -4.3% | binary | -2.7% | +4.1% | +22.4k V, -11.2k S | 0 | -1.70% (8.1%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
-| Dispel Magic | T3 vit | Greater Expansion | -4.7% | binary | -5.8% | +7.0% | +22.4k V, -11.2k S | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
-| Scourge | T4 spi | Colossus | -5.3% | Spi:-4.8% | +4.0% | -12.8% | -16.0k V, +16.0k S | 0 | +0.12% (9.9%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
-| Return Fire | T2 vit | Lifestrike | -5.9% | Gun:-5.2% | -3.8% | -2.2% | OK | 1600 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
-| Indomitable | T4 vit | Colossus | -5.3% | binary | -4.6% | -9.4% | OK | 0 | +0.82% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
-| Transcendent Cooldown | T4 spi | Colossus | -5.3% | binary | +2.0% | -19.7% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
-| Superior Duration | T3 spi | Greater Expansion | -5.6% | binary | -4.2% | +0.2% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
-| Focus Lens | T4 spi | Colossus | -5.8% | Spi:-5.8% | +9.3% | -18.6% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
-| Divine Barrier | T4 vit | Colossus | -6.1% | binary | -3.9% | -13.0% | OK | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
-| Metal Skin | T3 vit | Spirit Resilience | -11.6% | Gun:-6.4% | -5.7% | -7.6% | OK | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
-| Stamina Mastery | T3 vit | Greater Expansion | -6.6% | binary | -6.4% | -0.9% | +22.4k V, -11.2k S | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
-| Phantom Strike | T4 vit | Colossus | -6.8% | binary | +3.9% | -18.7% | OK | 0 | -0.31% (6.0%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
-| Crippling Headshot | T4 wea | Colossus | -7.4% | Sus:-6.9% | +5.6% | -19.4% | +11.2k W, -16.0k V | 0 | -0.86% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
-| Majestic Leap | T3 vit | Greater Expansion | -7.0% | binary | -6.5% | +2.2% | +22.4k V, -11.2k S | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
-| Slowing Hex | T2 spi | Lifestrike | -7.2% | binary | -3.9% | -5.6% | OK | 1600 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
-| Silencer | T4 wea | Colossus | -8.1% | Spi:-7.2% | +0.2% | -15.4% | +11.2k W, -16.0k V | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
-| Knockdown | T3 spi | Greater Expansion | -7.6% | binary | -4.6% | -3.3% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
-| Counterspell | T3 vit | Greater Expansion | -7.3% | Spi:-7.7% | -7.1% | +0.5% | +22.4k V, -11.2k S | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
-| Inhibitor | T4 vit | Colossus | -8.8% | Gun:-8.9% | -3.4% | -17.4% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
-| Ethereal Shift | T4 spi | Colossus | -10.7% | binary | -6.9% | -14.1% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
-| Refresher | T4 spi | Colossus | -12.3% | binary | -3.9% | -21.4% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
-| Cursed Relic | T4 spi | Colossus | -14.0% | binary | -10.2% | -20.4% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
+| Toxic Bullets | T3 wea | Greater Expansion | -0.7% | Sus:+0.0% | +12.9% | -5.0% | +4.8k W, -8.0k S | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Witchmail | T4 vit | Debuff Reducer + Greater Expansion | -3.4% | Spi:-0.4% | +3.2% | +2.3% | +16.0k V, -8.0k S | 0 | -0.38% (5.1%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
+| Decay | T3 spi | Greater Expansion | -2.6% | Sus:-0.6% | +5.1% | -3.0% | OK | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Healbane | T2 vit | Debuff Reducer | -2.8% | Sus:-0.8% | +1.2% | -5.5% | OK | 0 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Warp Stone | T3 vit | Spirit Resilience | -5.7% | Gun:-1.8% | +0.9% | -11.2% | OK | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Unstoppable | T4 vit | Greater Expansion + upg:Debuff Reducer | -2.1% | binary | -2.5% | +3.1% | +16.0k V, -8.0k S | 0 | -1.70% (8.1%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
+| Return Fire | T2 vit | Debuff Reducer | -2.8% | Gun:-2.2% | -1.9% | -2.4% | OK | 0 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Spellbreaker | T4 vit | Greater Expansion + upg:Debuff Reducer | -4.7% | Spi:-2.5% | -6.8% | +15.0% | +16.0k V, -8.0k S | 0 | +1.13% (11.5%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
+| Dispel Magic | T3 vit | Spirit Resilience | -2.9% | binary | +1.6% | -8.7% | OK | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Superior Duration | T3 spi | Greater Expansion | -3.4% | binary | -3.2% | +2.7% | OK | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Metal Skin | T3 vit | Spirit Resilience | -9.4% | Gun:-4.0% | -5.6% | -5.3% | OK | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Plated Armor | T4 vit | Debuff Reducer + Spirit Resilience | -10.0% | Gun:-4.0% | -2.6% | -7.4% | OK | 0 | -0.09% (16.7%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
+| Slowing Hex | T2 spi | Melee Charge | -4.5% | binary | -7.0% | -2.4% | +11.2k S | 0 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Majestic Leap | T3 vit | Greater Expansion | -4.6% | binary | -5.8% | +0.5% | -8.0k S | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Knockdown | T3 spi | Greater Expansion | -5.1% | binary | -4.2% | -2.8% | OK | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Transcendent Cooldown | T4 spi | Greater Expansion + Melee Charge | -5.9% | binary | -1.3% | -5.0% | +11.2k S | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
+| Stamina Mastery | T3 vit | Greater Expansion | -6.7% | binary | -5.8% | -3.9% | -8.0k S | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Scourge | T4 spi | Greater Expansion + Melee Charge | -7.7% | Spi:-7.1% | -1.1% | +3.3% | +11.2k S | 0 | +0.12% (9.9%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
+| Counterspell | T3 vit | Greater Expansion | -7.3% | Spi:-7.8% | -6.4% | -2.1% | -8.0k S | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
+| Indomitable | T4 vit | Debuff Reducer + Greater Expansion | -8.1% | binary | -7.0% | +4.0% | +16.0k V, -8.0k S | 0 | +0.82% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
+| Divine Barrier | T4 vit | Debuff Reducer + Greater Expansion | -8.3% | binary | -6.2% | +0.8% | +16.0k V, -8.0k S | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
+| Crippling Headshot | T4 wea | Greater Expansion + Melee Charge | -8.8% | Sus:-8.3% | +2.6% | -4.5% | +4.8k W, -8.0k S | 0 | -0.86% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
+| Focus Lens | T4 spi | Greater Expansion + Melee Charge | -8.6% | Spi:-8.4% | +2.5% | -3.7% | +11.2k S | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
+| Phantom Strike | T4 vit | Debuff Reducer + Greater Expansion | -8.9% | binary | +3.5% | -7.3% | +16.0k V, -8.0k S | 0 | -0.31% (6.0%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
+| Silencer | T4 wea | Greater Expansion + Melee Charge | -10.3% | Spi:-9.1% | -3.4% | -0.6% | +4.8k W, -8.0k S | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
+| Inhibitor | T4 vit | Debuff Reducer + Spirit Resilience | -12.9% | Gun:-10.4% | +0.9% | -19.3% | OK | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
+| Ethereal Shift | T4 spi | Greater Expansion + Melee Charge | -13.5% | binary | -12.8% | +1.6% | +11.2k S | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
+| Refresher | T4 spi | Greater Expansion + Melee Charge | -15.2% | binary | -10.3% | -7.0% | +11.2k S | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
+| Cursed Relic | T4 spi | Greater Expansion + Melee Charge | -16.7% | binary | -16.5% | -5.7% | +11.2k S | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
+
+### Swap Costs into `bashdown_tempo` @ `end_38.4k` (38,400 base souls; 35,600g spent, 2,800g banked for next T4)
+| Utility Item | T/Cat | Best Pinned Swap | Neutral Δ | Trigger Lobby Δ | DPS Δ | FocusEHP Δ | BP Tier Δ | +Loss | CtrlWPA (Pick) | Matchup Role |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Debuff Reducer** | T2 vit | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | -0.98% (17.9%) | Cheap passive 25% status/CC resistance |
+| **Greater Expansion** | T3 spi | *(already in core)* | 0.0% | CORE | 0.0% | 0.0% | OK | 0 | +2.14% (29.2%) | Global +30% range/radius across all abilities + 10% TechResist |
+| Witchmail | T4 vit | Bullet Resist Shredder + Juggernaut (+Enduring Speed) | -1.1% | Spi:+5.8% | +2.4% | -8.3% | -11.2k S | 0 | -0.38% (5.1%) | 22% Spirit Resist + -4s ability CD per >=75 spirit hit |
+| Spellbreaker | T4 vit | Juggernaut + upg:Debuff Reducer (+Enduring Speed) | -1.4% | Spi:+4.1% | -0.9% | +1.4% | OK | 0 | +1.13% (11.5%) | 18% Spirit Resist + 25% Status Resist + 65% burst nuke block (9s CD) |
+| Healbane | T2 vit | Bullet Resist Shredder | -2.1% | Sus:-0.2% | -3.7% | -2.1% | -11.2k S | 0 | +0.15% (29.4%) | Cheap AoE -35% anti-heal + 170 HealOnKill in 6v6 brawls |
+| Unstoppable | T4 vit | Juggernaut + upg:Debuff Reducer (+Enduring Speed) | -1.0% | binary | +3.7% | -10.2% | OK | 0 | -1.70% (8.1%) | 5.5s preemptive CC/silence immunity during Chain Gang engage |
+| Decay | T3 spi | Hunter's Aura | -3.7% | Sus:-1.8% | -2.6% | -6.1% | -8.0k W | 0 | low-n (0.0%) | -55% targeted anti-heal + 1.95%/s current-HP bleed |
+| Toxic Bullets | T3 wea | Hunter's Aura | -2.7% | Sus:-1.9% | +1.7% | -7.7% | OK | 0 | low-n (0.0%) | -40% gun anti-heal + % max-HP bleed vs tanks |
+| Transcendent Cooldown | T4 spi | Point Blank + Bullet Resist Shredder (+Close Quarters) | -2.0% | binary | -4.5% | -2.3% | -8.0k W, +16.0k S | 0 | low-n (0.0%) | Global 25% ability CDR + 25% item CDR (Colossus/Scourge/Kevlar) |
+| Scourge | T4 spi | Bullet Resist Shredder + Juggernaut (+Enduring Speed) | -6.0% | Spi:-2.1% | +2.8% | -11.1% | -16.0k V, +16.0k S | 0 | +0.12% (9.9%) | Active +40% Spirit Resist + 20% Status Resist + AoE % max-HP aura |
+| Focus Lens | T4 spi | Bullet Resist Shredder + Juggernaut (+Enduring Speed) | -5.9% | Spi:-2.5% | +9.5% | -17.0% | -16.0k V, +16.0k S | 0 | low-n (0.0%) | 4.5s Silence + 35% delayed dmg amp + -9% SRes + -30 enemy SP |
+| Dispel Magic | T3 vit | Hunter's Aura | -2.6% | binary | -9.3% | +1.6% | -8.0k W | 0 | +1.24% (23.3%) | Cleanse silences/roots/anti-heal + 250 heal + 2m/s |
+| Return Fire | T2 vit | Bullet Resist Shredder | -2.9% | Gun:-2.8% | -6.4% | +0.1% | -11.2k S | 0 | -5.20% (2.6%) | 6.5s reflect 65% bullet / 25% spirit damage + 10% Bullet Resist |
+| Slowing Hex | T2 spi | Bullet Resist Shredder | -3.5% | binary | -5.8% | -2.8% | OK | 0 | -0.17% (38.8%) | Active dash/movement-ability mute to trap targets in Chain Gang |
+| Plated Armor | T4 vit | Point Blank + Bullet Resist Shredder (+Close Quarters) | -6.2% | Gun:-3.9% | -16.6% | +14.4% | -8.0k W, +22.4k V, -11.2k S | 0 | -0.09% (16.7%) | 30% bullet deflection + 50% on-hit proc block (cuts Toxic Bullets) |
+| Superior Duration | T3 spi | Hunter's Aura | -4.9% | binary | -9.0% | -2.8% | -8.0k W | 0 | low-n (0.0%) | Global +28% ability/item duration + 8% Bullet Resist |
+| Majestic Leap | T3 vit | Hunter's Aura | -5.0% | binary | -10.1% | -2.6% | -8.0k W | 0 | low-n (0.0%) | Macro flank engage + high-ground LoS holding + barrier |
+| Indomitable | T4 vit | Point Blank + Bullet Resist Shredder (+Close Quarters) | -5.1% | binary | -15.0% | +11.0% | -8.0k W, +22.4k V, -11.2k S | 0 | +0.82% (2.3%) | Auto-cleanse next stun/silence/root + 325(+2*SP) barrier + 10% B/S res |
+| Counterspell | T3 vit | Hunter's Aura | -6.7% | Spi:-5.6% | -10.6% | -4.8% | -8.0k W | 0 | -4.84% (12.1%) | Skill-check parry cleanse |
+| Knockdown | T3 spi | Hunter's Aura | -5.7% | binary | -9.8% | -6.0% | -8.0k W | 0 | low-n (0.0%) | Long-range stun & anti-air grounding (Vindicta/Talon/Lash/Seven) |
+| Silencer | T4 wea | Point Blank + Bullet Resist Shredder (+Close Quarters) | -7.0% | Spi:-5.8% | -10.4% | +3.5% | +11.2k W, -11.2k S | 0 | low-n (0.0%) | 4s on-hit bullet Silence vs caster hyper-carries |
+| Divine Barrier | T4 vit | Point Blank + Bullet Resist Shredder (+Close Quarters) | -5.8% | binary | -14.6% | +6.8% | -8.0k W, +22.4k V, -11.2k S | 0 | low-n (0.0%) | Cleanse + 600 combat barrier + 2.75m/s + 10% range |
+| Warp Stone | T3 vit | Hunter's Aura | -5.6% | Gun:-6.4% | -10.1% | -1.5% | -8.0k W | 0 | -2.79% (9.3%) | 11m blink + 30% Bullet Resist for 6s (-7.66% 22m JointAME!) |
+| Crippling Headshot | T4 wea | Point Blank + Bullet Resist Shredder (+Close Quarters) | -6.9% | Sus:-6.4% | -5.1% | -2.3% | +11.2k W, -11.2k S | 0 | -0.86% (6.4%) | -16% Bullet/Spirit shred + -40% anti-heal on headshot |
+| Phantom Strike | T4 vit | Point Blank + Bullet Resist Shredder (+Close Quarters) | -6.7% | binary | -8.1% | -0.5% | -8.0k W, +22.4k V, -11.2k S | 0 | -0.31% (6.0%) | 25m teleport + anti-air pull-down + 3s Disarm & 40% slow |
+| Stamina Mastery | T3 vit | Hunter's Aura | -6.7% | binary | -10.1% | -6.7% | -8.0k W | 0 | low-n (0.0%) | +2 Stamina, +18% stamina CDR, extra air jump/dash + skillshot evasion |
+| Metal Skin | T3 vit | Hunter's Aura | -7.9% | Gun:-7.5% | -14.7% | +4.4% | -8.0k W | 0 | -3.61% (6.1%) | 5s bullet immunity (with -1.5m/s move & -20% dash penalty) |
+| Inhibitor | T4 vit | Point Blank + Bullet Resist Shredder (+Close Quarters) | -7.9% | Gun:-8.7% | -13.7% | +1.4% | -8.0k W, +22.4k V, -11.2k S | 0 | low-n (0.0%) | -30% ALL outgoing enemy damage & -40% anti-heal |
+| Ethereal Shift | T4 spi | Point Blank + Bullet Resist Shredder (+Close Quarters) | -9.5% | binary | -15.6% | +5.0% | -8.0k W, +16.0k S | 0 | low-n (0.0%) | 4.0s invulnerable stall + 30% Spirit Resist / 3m/s exit buff |
+| Refresher | T4 spi | Point Blank + Bullet Resist Shredder (+Close Quarters) | -11.3% | binary | -13.1% | -4.4% | -8.0k W, +16.0k S | 0 | low-n (0.0%) | Double Chain Gang + double Rising Ram/Bashdown full reset |
+| Cursed Relic | T4 spi | Point Blank + Bullet Resist Shredder (+Close Quarters) | -13.0% | binary | -18.7% | -3.3% | -8.0k W, +16.0k S | 0 | low-n (0.0%) | 3.25s Interrupt + Silence + Disarm + Item Mute + -25% outgoing dmg |
