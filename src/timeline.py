@@ -1054,6 +1054,55 @@ def optimize_action_plan(
                 else:
                     break
 
+            # --- MOVE 0b (P3.6): Atomic paired temporary buy->sell cleanup ---
+            for _ in range(3):
+                best_pc = None
+                for vi, v in enumerate(cur_vis):
+                    for bi in v.buy_ids:
+                        sell_vjs = [vj for vj in range(vi + 1, len(cur_vis)) if bi in cur_vis[vj].sell_ids]
+                        if not sell_vjs:
+                            continue
+                        vj = sell_vjs[0]
+                        p_st = _prefix_for(vi)
+                        # Variant A: strip bi from vi.buy_ids and all later sell_ids
+                        cand_trials: list[tuple[list[ShopVisit], str]] = [
+                            (_replace_at_visit(cur_vis, vi, bi, None), f"r{rnd} PairClean {sbid[bi].name}@V{vi+1}->V{vj+1}")
+                        ]
+                        # Variants B/C: if vi also carried an explicit sell (e.g. bundled filler forced an early sell),
+                        # test canceling it at vi or deferring it to vj where bi was sold.
+                        if len(v.buy_ids) >= 2 and v.sell_ids:
+                            nb_vi = tuple(b for b in v.buy_ids if b != bi)
+                            for sid in v.sell_ids:
+                                ns_vi = tuple(s for s in v.sell_ids if s != sid)
+                                # Variant B: cancel co-sell at vi
+                                t_can = list(cur_vis)
+                                t_can[vi] = ShopVisit(buy_ids=nb_vi, sell_ids=ns_vi)
+                                for k in sell_vjs:
+                                    t_can[k] = ShopVisit(buy_ids=t_can[k].buy_ids, sell_ids=tuple(s for s in t_can[k].sell_ids if s != bi))
+                                cand_trials.append((t_can, f"r{rnd} PairClean+Cancel {sbid[bi].name}/{sbid[sid].name}@V{vi+1}->V{vj+1}"))
+                                # Variant C: defer co-sell from vi to vj
+                                t_def = list(cur_vis)
+                                t_def[vi] = ShopVisit(buy_ids=nb_vi, sell_ids=ns_vi)
+                                for k in sell_vjs:
+                                    ns_k = tuple(s for s in t_def[k].sell_ids if s != bi)
+                                    if k == vj and sid not in ns_k:
+                                        ns_k = ns_k + (sid,)
+                                    t_def[k] = ShopVisit(buy_ids=t_def[k].buy_ids, sell_ids=ns_k)
+                                cand_trials.append((t_def, f"r{rnd} PairClean+Defer {sbid[bi].name}/{sbid[sid].name}@V{vi+1}->V{vj+1}"))
+                        for raw_t, desc in cand_trials:
+                            rep = _strip_rebuys_and_legalize(raw_t)
+                            if rep is None:
+                                continue
+                            use_p = p_st if (len(rep) >= vi and rep[:vi] == cur_vis[:vi]) else None
+                            sc = evaluator.evaluate_score_fast(rep, prefix_state=use_p)
+                            if sc > cur_ev.total_score + 1e-6 and (best_pc is None or sc > best_pc[0]):
+                                best_pc = (sc, rep, desc)
+                if best_pc is not None:
+                    _commit(best_pc[1], best_pc[2])
+                    improved_rnd = True
+                else:
+                    break
+
             # --- MOVE 1: Bundle / Split adjacent shop visits ---
             for _ in range(4):
                 best_b = None

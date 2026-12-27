@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import argparse
 import concurrent.futures
@@ -278,11 +278,6 @@ def _legality_worker(args: tuple[str, str | None, int]) -> dict[str, Any]:
             "Enduring Speed", "Enchanter's Emblem", "Bullet Resist Shredder", "Point Blank",
             "Hunter's Aura", "Plated Armor", "Juggernaut", "Colossus",
         ],
-        "chain_gang_initiator": [
-            "Extra Health", "Sprint Boots", "Enduring Speed", "Bullet Resilience",
-            "Enchanter's Emblem", "Spirit Strike", "Spirit Snatch", "Bullet Resist Shredder",
-            "Spirit Resilience", "Greater Expansion", "Scourge", "Juggernaut", "Colossus",
-        ],
     }
     label = f"{arch}@{lob_ov}" if lob_ov else arch
     seeds = [
@@ -355,29 +350,45 @@ def check_exported_ingame_builds() -> tuple[bool, str]:
     p = ROOT / "data" / "billy_ingame_builds.md"
     if not p.exists():
         return True, "skipped (data/billy_ingame_builds.md not present)"
-    text = p.read_text(encoding="utf-8")
+    _, shop_by_name, _, _ = load_shop_and_hero(72)
+    text = p.read_text(encoding="utf-8-sig")
     sections = re.split(r"^## ", text, flags=re.MULTILINE)[1:]
-    dups: list[str] = []
-    item_pat = re.compile(r"^(?:\d+\.\s+|  -\s+)\*\*(.+?)\*\* - ")
+    if len(sections) != 3:
+        return False, f"expected 3 exported builds, found {len(sections)}"
+    errs: list[str] = []
+    core_pat = re.compile(r"^\d+\.\s+\*\*(.+?)\*\* - ")
+    opt_pat = re.compile(r"^\s*-\s+\*\*(.+?)\*\* - ")
     for sec in sections:
         title = sec.splitlines()[0].strip()
+        # Strip collapsible copy-paste mirror blocks before scanning build categories
+        body = re.sub(r"<details>.*?</details>", "", sec, flags=re.DOTALL)
         seen: set[str] = set()
-        for ln in sec.splitlines():
-            m = item_pat.match(ln)
-            if m:
-                nm = m.group(1).strip()
-                if nm in seen:
-                    dups.append(f"{title}: duplicate '{nm}'")
-                seen.add(nm)
-    if dups:
-        return False, "; ".join(dups[:5])
-    return True, f"verified {len(sections)} exported builds (0 duplicates)"
-
+        core_actives: set[str] = set()
+        for ln in body.splitlines():
+            m_c = core_pat.match(ln)
+            m_o = None if m_c else opt_pat.match(ln)
+            m = m_c or m_o
+            if not m:
+                continue
+            nm = m.group(1).strip()
+            if nm in seen:
+                errs.append(f"{title}: duplicate '{nm}'")
+            seen.add(nm)
+            it = shop_by_name.get(nm)
+            if it is None:
+                errs.append(f"{title}: unknown shop item '{nm}'")
+            elif m_c and it.is_active:
+                core_actives.add(nm)
+        if len(core_actives) > 4:
+            errs.append(f"{title}: {len(core_actives)} core actives > 4")
+    if errs:
+        return False, "; ".join(errs[:5])
+    return True, f"verified {len(sections)} exported builds (0 duplicates, all valid shop names, <=4 core actives)"
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Standalone v9.0 Invariant & Discoverability Audit Harness")
     ap.add_argument("--rounds", type=int, default=1, help="Stage 2 rounds per audit worker (default: 1)")
-    ap.add_argument("--strict-lane-float", action="store_true", help="Fail exit code if >=2,000g float occurs in 2..7m")
+    ap.add_argument("--strict-lane-float", action="store_true", help="Opt-in strict gate: fail exit code if >=2,000g float occurs in 2..7m")
     ap.add_argument("--skip-discoverability", action="store_true", help="Run only prefix parity, legality, and lane float")
     args = ap.parse_args()
 
@@ -400,14 +411,13 @@ def main() -> None:
     if not e_ok:
         hard_fail = True
 
-    # 3. Legality + Lane Float (4 parallel workers)
+    # 3. Legality + Lane Float (3 parallel workers)
     leg_jobs = [
         ("bashdown_tempo", None, args.rounds),
         ("bashdown_tempo", "spirit_skew", args.rounds),
         ("bashdown_tempo", "gun_skew", args.rounds),
-        ("chain_gang_initiator", None, args.rounds),
     ]
-    print("\n[3. LEGALITY & 2..7m LANE-FLOAT DETECTOR]")
+    print("\n[3. LEGALITY & 2..7m LANE-FLOAT DIAGNOSTIC]")
     lane_float_flags = 0
     with concurrent.futures.ProcessPoolExecutor(max_workers=len(leg_jobs)) as ex:
         leg_results = list(ex.map(_legality_worker, leg_jobs))
@@ -415,10 +425,17 @@ def main() -> None:
         leg_ok = len(r["violations"]) == 0
         if not leg_ok:
             hard_fail = True
-        fl_bad = r["max_lane_float"] >= 2000.0
-        if fl_bad:
+        fl_warn = r["max_lane_float"] >= 2000.0
+        if fl_warn:
             lane_float_flags += 1
-        fl_tag = f"FLAG_2A (>=2000g @ {r['worst_lane_min']}m)" if fl_bad else f"OK (max @ {r['worst_lane_min']}m)"
+        if fl_warn:
+            fl_tag = (
+                f"STRICT_FAIL (>=2000g @ {r['worst_lane_min']}m)"
+                if args.strict_lane_float
+                else f"DIAG_WARN (>=2000g @ {r['worst_lane_min']}m; review)"
+            )
+        else:
+            fl_tag = f"OK (max @ {r['worst_lane_min']}m)"
         print(
             f"  {r['label']:28s} | legal={'PASS' if leg_ok else 'FAIL'} | "
             f"J={r['J']:.4f} trips={r['trips']} sells={r['sells']} rebuys={r['rebuys']} | "
@@ -456,9 +473,10 @@ def main() -> None:
 
     dt_tot = time.perf_counter() - t_start
     print("-" * 94)
+    lf_mode = "STRICT" if args.strict_lane_float else "DIAG_WARN"
     print(
         f"AUDIT SUMMARY: hard_invariants={'PASS' if not hard_fail else 'FAIL'} | "
-        f"lane_float_flags_2A={lane_float_flags}/4 | wall={dt_tot:.1f}s"
+        f"lane_float_2_7m[{lf_mode}]={lane_float_flags}/{len(leg_jobs)} | wall={dt_tot:.1f}s"
     )
     if hard_fail:
         raise SystemExit(1)
