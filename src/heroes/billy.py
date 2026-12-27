@@ -4,7 +4,10 @@ import math
 import re
 from typing import Any
 
-from items_v4 import boons_and_ap_at_souls, dim_stack, parse_level_curve
+from items_v4 import (
+    SLOWHEX_MOVE_SIL_UTIL,
+    boons_and_ap_at_souls, dim_stack, parse_level_curve,
+)
 from .base import BuildMetrics, Checkpoint, EncounterRegime, HeroCombatModel, LobbyRegime
 
 _EXP = math.exp
@@ -213,27 +216,27 @@ CS_PARRY_RESET_DMG_SAVED = 140.0       # Reference parried melee swing prevented
 # --- Phase 3I: Unified 5s/12s Fight Clock & Shared 12s Stamina Pool Constants ---
 # Verified .vdata active cast delays (seconds) and base cooldowns for combat actives
 ACTIVE_ITEM_CAST_LOCKS: tuple[tuple[str, float, float], ...] = (
-    ("Phantom Strike", 0.35, 32.0),
-    ("Refresher", 0.60, 230.0),
+    ("Phantom Strike", 0.35, 35.0),
+    ("Refresher", 0.60, 300.0),
     ("Scourge", 0.25, 35.0),
-    ("Healing Nova", 0.25, 65.0),
-    ("Capacitor", 0.20, 45.0),
-    ("Vortex Web", 0.20, 32.0),
-    ("Echo Shard", 0.20, 21.0),
-    ("Guardian Ward", 0.20, 40.0),
-    ("Divine Barrier", 0.20, 30.0),
-    ("Alchemical Fire", 0.20, 28.0),
-    ("Magic Carpet", 0.20, 35.0),
-    ("Silence Wave", 0.10, 30.0),
-    ("Slowing Hex", 0.10, 25.0),
-    ("Spirit Sap", 0.10, 26.0),
-    ("Focus Lens", 0.10, 30.0),
-    ("Rusted Barrel", 0.10, 25.0),
-    ("Disarming Hex", 0.10, 35.0),
-    ("Decay", 0.10, 32.0),
-    ("Knockdown", 0.10, 40.0),
+    ("Healing Nova", 0.25, 60.0),
+    ("Capacitor", 0.20, 40.0),
+    ("Vortex Web", 0.20, 42.0),
+    ("Echo Shard", 0.20, 30.0),
+    ("Guardian Ward", 0.20, 60.0),
+    ("Divine Barrier", 0.20, 55.0),
+    ("Alchemical Fire", 0.20, 30.0),
+    ("Magic Carpet", 0.20, 32.0),
+    ("Silence Wave", 0.10, 42.0),
+    ("Slowing Hex", 0.10, 29.0),
+    ("Spirit Sap", 0.10, 22.0),
+    ("Focus Lens", 0.10, 40.0),
+    ("Rusted Barrel", 0.10, 16.0),
+    ("Disarming Hex", 0.10, 16.0),
+    ("Decay", 0.10, 30.0),
+    ("Knockdown", 0.10, 35.0),
     ("Restorative Locket", 0.10, 20.0),
-    ("Cursed Relic", 0.10, 45.0),
+    ("Cursed Relic", 0.10, 55.0),
 )
 STAM_START_BANK_FRAC = 0.85            # Share of max stamina banked entering a fight
 STAM_RESERVE_BARS = 1.0                # Reactive stamina reserve kept for dodge/retreat
@@ -838,6 +841,10 @@ class BillyCombatModel(HeroCombatModel):
         unstop_dur = stats["unstoppable_dur"]
         unstop_cd = stats["unstoppable_cd"]
         supp_frs_raw = stats["suppressor_frs_raw"]
+        eshift_stasis_s = stats["eshift_stasis_s"]
+        eshift_stall = stats["eshift_stall"]
+        ally_save_util = stats["ally_save_util"]
+        slowhex_move_sil = stats["slowing_hex_move_sil"]
 
         has_p3e_heal = (mregen_ph > 0.0 or rad_heal > 0.0 or locket_hps > 0.0 or nova_base > 0.0 or rescue_pct > 0.0)
         has_active_heal = (
@@ -1345,13 +1352,14 @@ class BillyCombatModel(HeroCombatModel):
         bar_b_amt = stats["barrier_hp_bullet"] + stats["barrier_hp_bullet_boon"] * boons
         bar_s_amt = stats["barrier_hp_spirit"] + stats["barrier_hp_spirit_boon"] * boons
         bar_all_base = stats["barrier_hp_all"] + stats["barrier_hp_all_boon"] * boons
-        cd_mult = 1.0 + stats["cheat_death_stall"]
-        cd_mult_s = 1.0 + 0.5 * stats["cheat_death_stall"]
+        cd_mult = 1.0 + stats["cheat_death_stall"] + eshift_stall
+        cd_mult_s = 1.0 + 0.5 * stats["cheat_death_stall"] + 0.5 * eshift_stall
         static_util_offset = (
             ram_aa_util
             + stats["control_proc_util"] - stats["utility_penalty"]
             + AA_GROUND_UTIL_GAIN * aa_ground_eff
             + AA_KD_UTIL_GAIN * aa_kd_eff
+            + slowhex_move_sil * SLOWHEX_MOVE_SIL_UTIL * ctrl_debuff_stick
         )
 
         phase_ov = 0.20 if cp_budget <= 4800 else (0.60 if cp_budget <= 14400 else 1.00)
@@ -2042,8 +2050,8 @@ class BillyCombatModel(HeroCombatModel):
                         ult_cdr_util = ult_cdr_util_const * ult_value_mult
 
                     eff_ult_cast_prob = ult_cast_prob * ult_avail
-                    _extra_anim_12 = 0.0
-                    _extra_anim_5 = 0.0
+                    _extra_anim_12 = eshift_stasis_s
+                    _extra_anim_5 = 0.35 * eshift_stasis_s
                     if rescue_pct > 0.0:
                         _res_av = min(1.0, RESCUE_FIGHT_CADENCE_S / max(15.0, rescue_cd / item_cdr_boost))
                         _extra_anim_12 += _res_av * rescue_chan_s * RESCUE_CHANNEL_LOCK_FRAC
@@ -2470,6 +2478,8 @@ class BillyCombatModel(HeroCombatModel):
                             p3e_util_enc += _res_av * RESCUE_ALLY_SAVE_UTIL * (eff_cleave_dps_mult - 1.0)
                     if ult_stun_dur > 0.0:
                         p3e_util_enc += eff_ult_cast_prob * ult_phase_w * ult_t * (ult_stun_dur / 0.75) * LSCROLL_STUN_UTIL * ctrl_immunity_stick
+                    if ally_save_util > 0.0 and not is_duel:
+                        p3e_util_enc += ally_save_util * min(1.0, max(0.0, eff_cleave_dps_mult - 1.0))
                     if ref_cd > 0.0 and cp_budget >= 25600 and not is_duel:
                         p3e_util_enc += ref_avail * REFRESHER_MIDBOSS_UTIL
 
