@@ -350,24 +350,40 @@ def check_exported_ingame_builds() -> tuple[bool, str]:
     p = ROOT / "data" / "billy_ingame_builds.md"
     if not p.exists():
         return True, "skipped (data/billy_ingame_builds.md not present)"
-    text = p.read_text(encoding="utf-8")
+    _, shop_by_name, _, _ = load_shop_and_hero(72)
+    text = p.read_text(encoding="utf-8-sig")
     sections = re.split(r"^## ", text, flags=re.MULTILINE)[1:]
-    dups: list[str] = []
-    item_pat = re.compile(r"^(?:\d+\.\s+|  -\s+)\*\*(.+?)\*\* - ")
+    if len(sections) != 3:
+        return False, f"expected 3 exported builds, found {len(sections)}"
+    errs: list[str] = []
+    core_pat = re.compile(r"^\d+\.\s+\*\*(.+?)\*\* - ")
+    opt_pat = re.compile(r"^\s*-\s+\*\*(.+?)\*\* - ")
     for sec in sections:
         title = sec.splitlines()[0].strip()
+        # Strip collapsible copy-paste mirror blocks before scanning build categories
+        body = re.sub(r"<details>.*?</details>", "", sec, flags=re.DOTALL)
         seen: set[str] = set()
-        for ln in sec.splitlines():
-            m = item_pat.match(ln)
-            if m:
-                nm = m.group(1).strip()
-                if nm in seen:
-                    dups.append(f"{title}: duplicate '{nm}'")
-                seen.add(nm)
-    if dups:
-        return False, "; ".join(dups[:5])
-    return True, f"verified {len(sections)} exported builds (0 duplicates)"
-
+        core_actives: set[str] = set()
+        for ln in body.splitlines():
+            m_c = core_pat.match(ln)
+            m_o = None if m_c else opt_pat.match(ln)
+            m = m_c or m_o
+            if not m:
+                continue
+            nm = m.group(1).strip()
+            if nm in seen:
+                errs.append(f"{title}: duplicate '{nm}'")
+            seen.add(nm)
+            it = shop_by_name.get(nm)
+            if it is None:
+                errs.append(f"{title}: unknown shop item '{nm}'")
+            elif m_c and it.is_active:
+                core_actives.add(nm)
+        if len(core_actives) > 4:
+            errs.append(f"{title}: {len(core_actives)} core actives > 4")
+    if errs:
+        return False, "; ".join(errs[:5])
+    return True, f"verified {len(sections)} exported builds (0 duplicates, all valid shop names, <=4 core actives)"
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Standalone v9.0 Invariant & Discoverability Audit Harness")
