@@ -1,0 +1,5475 @@
+{
+  "schema_version": "v11_audit_packet_v1",
+  "batch_id": 2,
+  "hero_count": 11,
+  "train_source": {
+    "parquet_path": "data/v11_prebroker_train.parquet",
+    "n_matches": 9882,
+    "min_start_time_utc": "2026-11-30 03:00:55+00:00",
+    "max_start_time_utc": "2026-12-09 23:57:03+00:00"
+  },
+  "heroes": [
+    {
+      "hero_id": 31,
+      "name": "Lash",
+      "class_name": "hero_lash",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "assassin",
+        "complexity": 3,
+        "max_health": 740.0,
+        "max_move_speed": 7.2,
+        "sprint_speed": 2.1,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 2.0,
+        "tech_armor_damage_reduction": 10.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_lash_set",
+        "name": "Tale of The Tape",
+        "bullet_damage": 8.8,
+        "bullets": 1.0,
+        "cycle_time": 0.2625,
+        "clip_size": 29.0,
+        "reload_duration": 2.35,
+        "bullet_speed": 25000.0,
+        "damage_falloff_start_range": 629.92,
+        "damage_falloff_end_range": 1889.76,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 3.0,
+        "intra_burst_cycle_time": 0.084
+      },
+      "telemetry": {
+        "n_all_matches": 5186,
+        "n_enemy_matches": 3087,
+        "enemy_pick_rate_pct": 31.24,
+        "enemy_wr_vs_billy_pct": 53.51,
+        "bullet_dmg_share_pct": 27.7,
+        "ability_dmg_share_pct": 72.3,
+        "bullet_kill_share_pct": 39.8,
+        "melee_kill_share_pct": 7.6,
+        "ability_kill_share_pct": 52.7,
+        "dist_lt20m_pct": 78.8,
+        "dist_ge30m_pct": 21.2,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 48.4,
+          "20": 30.4,
+          "30": 14.6,
+          "40": 4.7,
+          "50": 1.3,
+          "75": 0.6,
+          "100": 0.1,
+          "inf": 0.0
+        },
+        "mean_player_healing": 7756.2,
+        "mean_self_healing": 7749.6,
+        "mean_teammate_healing": 6.6,
+        "mean_pheal_no_fortitude": 7755.4,
+        "mean_heal_lost": 291.7,
+        "fortitude_buy_rate_pct": 0.2,
+        "healing_rite_buy_rate_pct": 2.6,
+        "mean_player_barriering": 397.4,
+        "mean_teammate_barriering": 2.2,
+        "mean_absorption_provided": 685.9,
+        "mean_parry_success": 2.86,
+        "mean_parry_miss": 4.4,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 99.4
+          },
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 98.7
+          },
+          {
+            "name": "Quicksilver Reload",
+            "buy_rate_pct": 89.0
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 88.4
+          },
+          {
+            "name": "Headshot Booster",
+            "buy_rate_pct": 84.0
+          },
+          {
+            "name": "Stamina Mastery",
+            "buy_rate_pct": 74.4
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 3561817145,
+          "class_name": "citadel_ability_lash_down_strike",
+          "name": "Ground Strike",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_CAST_ON_ZIPLINE"
+          ],
+          "description": {
+            "desc": "Stomp the ground beneath you, damaging enemies in front of you. If you perform Ground Strike while airborne, you quickly dive towards the ground. Damage grows slower after 25m."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "18.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityPostCastDuration": "0.4",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "MinAimAngle": "60",
+            "Radius": "10m",
+            "SlowDuration": "0",
+            "StompDamage": {
+              "value": "60.0",
+              "scale": 0.7905,
+              "scale_type": "ETechPower"
+            },
+            "StompDamagePerMeterPrimary": {
+              "value": "5.5",
+              "scale": 0.04,
+              "scale_type": ""
+            },
+            "StompDamagePerMeterSecondary": {
+              "value": "4.2",
+              "scale": 0.008137,
+              "scale_type": ""
+            },
+            "StompDamagePrimaryRange": "25m",
+            "StompVerticalThreshold": "118",
+            "StrikeVelocity": "50m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-10.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Struck enemies are knocked up and slowed by 40% for 3s",
+              "property_upgrades": [
+                {
+                  "name": "EnemySlowPct",
+                  "bonus": "40",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SlowDuration",
+                  "bonus": "3",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StompBounceHeight",
+                  "bonus": "400",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TossDuration",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Damage Per Meter +120% and improved scaling",
+              "property_upgrades": [
+                {
+                  "name": "StompDamagePerMeterPrimary",
+                  "bonus": "0.04",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "StompDamagePerMeterPrimary",
+                  "bonus": "120",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StompDamagePerMeterSecondary",
+                  "bonus": "0.008137",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "StompDamagePerMeterSecondary",
+                  "bonus": "120",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 2670099061,
+          "class_name": "citadel_ability_lash",
+          "name": "Grapple",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_MOVEMENT",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Pull yourself through the air toward a target. Using Grapple also resets your limit of air jumps and dashes ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "30m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "35.0",
+            "AbilityCooldownBetweenCharge": "2",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "JumpSlowResistance": "0.667",
+            "JumpVelocity": "20m",
+            "LashFriendlies": "1",
+            "WeaponDamageBonusDuration": "0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-17.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+20m Cast Range and gain +7.0 Weapon Damage for 6s",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "20m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "WeaponDamageBonus",
+                  "bonus": "7.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "WeaponDamageBonusDuration",
+                  "bonus": "6",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+1 Charges OnCast : +1 Stamina and +60% Air Control +4m Jump Velocity",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "RestoreStaminaOnUse",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AirControlPercent",
+                  "bonus": "60",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "JumpVelocity",
+                  "bonus": "4m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 519124136,
+          "class_name": "ability_lash_flog",
+          "name": "Flog",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING"
+          ],
+          "description": {
+            "desc": "Strike enemies in front of you with your whip, healing for a portion of the damage dealt."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "26.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "30",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "65.0",
+              "scale": 0.85,
+              "scale_type": "ETechPower"
+            },
+            "EnemySlowDuration": "0",
+            "HealPctVsHeroes": "40",
+            "HealPctVsNonHeroes": "16",
+            "TargetingConeAngle": "40"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "Apply -28% Move speed for 3s",
+              "property_upgrades": [
+                {
+                  "name": "EnemySlowDuration",
+                  "bonus": "3",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "EnemySlowPct",
+                  "bonus": "28",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Apply -30% Fire Rate -16.0s Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-16.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "FireRateSlow",
+                  "bonus": "30",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+80.0 Damage +25.0 Attack angle +15.0% Heal",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "80.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TargetingConeAngle",
+                  "bonus": "25.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealPctVsHeroes",
+                  "bonus": "15.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealPctVsNonHeroes",
+                  "bonus": "6.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 397010810,
+          "class_name": "citadel_ability_lash_ultimate",
+          "name": "Death Slam",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_CAST_RANGE_IS_2D"
+          ],
+          "description": {
+            "desc": "Focus on enemies to connect whips to them. After channeling, connected enemies are lifted and stunned then slammed into the ground. Your victims and any enemies in the landing zone will be damaged and slowed . Press to throw connected enemies early. Enemies that are not in line of sight or go out of range during the latch time will not be grabbed."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.3",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "2.3",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "170.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "6",
+            "BoostTime": "1.0",
+            "ChannelMoveSpeed": "-1",
+            "HangTime": "0.6",
+            "ImpactDamage": {
+              "value": "105.0",
+              "scale": 0.974938,
+              "scale_type": "ETechPower"
+            },
+            "ImpactRadius": "6m",
+            "LiftHeight": "6m",
+            "LockonConeAngle": "40",
+            "LosingLockGraceTime": "0.4",
+            "MaxLockonStacks": "1",
+            "NotInConeLosesLock": "1",
+            "SlamSpeed": "1600",
+            "SlowDuration": "4",
+            "SlowPercent": "40",
+            "StunDuration": "0",
+            "ThrowDistance": {
+              "value": "14m",
+              "scale": 0.14,
+              "scale_type": "ETechPower"
+            },
+            "ThrowStraightDuration": "1.5",
+            "TimeToGainLockonStack": "0.7",
+            "TimeToLoseLockonStack": "2",
+            "UpBoostSpeed": "400"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "ThrowDistance",
+                  "bonus": "12m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-35.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Stun enemies in Radius for 1.2s +6m Cast Range",
+              "property_upgrades": [
+                {
+                  "name": "StunDuration",
+                  "bonus": "1.2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "6m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 65,
+      "name": "Venator",
+      "class_name": "hero_priest",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "marksman",
+        "complexity": 2,
+        "max_health": 775.0,
+        "max_move_speed": 6.4,
+        "sprint_speed": 1.0,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 125.0,
+        "base_health_regen": 2.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_priest_set",
+        "name": "51:20",
+        "bullet_damage": 8.0,
+        "bullets": 1.0,
+        "cycle_time": 0.126,
+        "clip_size": 33.0,
+        "reload_duration": 2.8,
+        "bullet_speed": 62500.0,
+        "damage_falloff_start_range": 708.661,
+        "damage_falloff_end_range": 1850.394,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 3681,
+        "n_enemy_matches": 2102,
+        "enemy_pick_rate_pct": 21.27,
+        "enemy_wr_vs_billy_pct": 46.43,
+        "bullet_dmg_share_pct": 96.1,
+        "ability_dmg_share_pct": 3.9,
+        "bullet_kill_share_pct": 82.2,
+        "melee_kill_share_pct": 16.5,
+        "ability_kill_share_pct": 1.3,
+        "dist_lt20m_pct": 72.7,
+        "dist_ge30m_pct": 27.3,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 41.5,
+          "20": 31.2,
+          "30": 15.9,
+          "40": 6.6,
+          "50": 2.4,
+          "75": 1.8,
+          "100": 0.3,
+          "inf": 0.3
+        },
+        "mean_player_healing": 7172.8,
+        "mean_self_healing": 7172.5,
+        "mean_teammate_healing": 0.3,
+        "mean_pheal_no_fortitude": 4295.9,
+        "mean_heal_lost": 351.4,
+        "fortitude_buy_rate_pct": 57.3,
+        "healing_rite_buy_rate_pct": 0.3,
+        "mean_player_barriering": 121.7,
+        "mean_teammate_barriering": 0.3,
+        "mean_absorption_provided": 542.5,
+        "mean_parry_success": 4.37,
+        "mean_parry_miss": 3.62,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Restorative Shot",
+            "buy_rate_pct": 93.3
+          },
+          {
+            "name": "Battle Vest",
+            "buy_rate_pct": 91.8
+          },
+          {
+            "name": "Close Quarters",
+            "buy_rate_pct": 78.6
+          },
+          {
+            "name": "Monster Rounds",
+            "buy_rate_pct": 73.5
+          },
+          {
+            "name": "Cultist Sacrifice",
+            "buy_rate_pct": 72.7
+          },
+          {
+            "name": "Fleetfoot",
+            "buy_rate_pct": 67.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 911307831,
+          "class_name": "ability_priest_flashbang",
+          "name": "Consecrating Grenade",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Fire a grenade that bounces before exploding, dealing weapon damage and setting enemies on fire. Burning targets deal pure damage to enemies in the area and suffer from reduced healing ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.03",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "25",
+            "AbilityCooldownBetweenCharge": "3",
+            "AbilityDuration": "0",
+            "AbilityPostCastDuration": "0.15",
+            "AbilityUnitTargetLimit": "1",
+            "BounceGrenadeSpeed": "1100",
+            "BounceLifetime": "0.5",
+            "BurnDuration": "3.5",
+            "BurnLingerDuration": "0.15",
+            "BurnRadius": "4.5m",
+            "CameraTurnRateMax": "15",
+            "ChannelMoveSpeed": "-1",
+            "DPS": {
+              "value": "10",
+              "scale": 1.6,
+              "scale_type": "ELevelUpBoons"
+            },
+            "Damage": {
+              "value": "35",
+              "scale": 1.0,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "HealAmpReceivePenaltyPercent": "-30",
+            "HealAmpRegenPenaltyPercent": "-30",
+            "PreBounceLifetime": "15",
+            "Radius": "4.5m",
+            "TickRate": "0.2"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+1.5m Radius & +1.0s Burn Duration",
+              "property_upgrades": [
+                {
+                  "name": "Radius",
+                  "bonus": "1.5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BurnRadius",
+                  "bonus": "1.5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BurnDuration",
+                  "bonus": "1.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "-20% Incoming Healing and allow Charges",
+              "property_upgrades": [
+                {
+                  "name": "HealAmpReceivePenaltyPercent",
+                  "bonus": "-20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealAmpRegenPenaltyPercent",
+                  "bonus": "-20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 1764146857,
+          "class_name": "ability_priest_knockback",
+          "name": "Gutshot",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Fire a blast with your shotgun, dealing weapon damage and pushing enemies back. Enemies near a wall receive stun and take bonus weapon damage ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.25",
+            "AbilityCastRange": "10m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "20",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "99",
+            "BonusDamage": {
+              "value": "30",
+              "scale": 0.8,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "BonusKnockbackDistance": "3.5m",
+            "BuffDuration": "0",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "60",
+              "scale": 0.7,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "DebuffDuration": "0",
+            "KnockbackSpeed": "1200",
+            "MaxPushForceHorizontal": "1400",
+            "MaxPushForceVertical": "500",
+            "PushForce": "6",
+            "SelfPushForce": "500",
+            "StunDuration": "0.6",
+            "TargetingConeAngle": "60",
+            "WallStunDistance": "7m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "25",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-10s Ability Cooldown and +0.4s Stun Duration",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StunDuration",
+                  "bonus": "0.4",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "On Wall Stun: Your next heavy melee is blessed",
+              "property_upgrades": [
+                {
+                  "name": "BuffDuration",
+                  "bonus": "5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 11154161,
+          "class_name": "ability_priest_beartrap",
+          "name": "Hex-Lined Snap Trap",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PREVENT_TRAINING_BOT_USAGE",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Kick a trap that arms after a brief delay. The trap springs on the first enemy it touches, dealing spirit damage , applying immobilize , and revealing enemies for a duration afterwards."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "2",
+            "AbilityCooldown": "28",
+            "AbilityCooldownBetweenCharge": "8",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ArmTime": "0.5",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "80",
+              "scale": 2.2,
+              "scale_type": ""
+            },
+            "ImmobilizeDuration": "1.25",
+            "Lifetime": "30",
+            "Radius": "2m",
+            "RevealDuration": "6",
+            "TetherDuration": "0.6",
+            "TetherRadius": "0.3m",
+            "TickRate": "0.1",
+            "TrapHeight": "2m",
+            "TripUpSpeed": "250"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-11",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "ImmobilizeDuration",
+                  "bonus": "1.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+1 Charge Deal +30% damage against revealed targets",
+              "property_upgrades": [
+                {
+                  "name": "IncomingDamagePercentFromCaster",
+                  "bonus": "30",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 2918874166,
+          "class_name": "ability_priest_weaponswap",
+          "name": "Ira Domini",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CANNOT_CANCEL_DURING_CHANNEL",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_REFUND_HALF_COOLDOWN_ON_CHANNEL_INTERRUPT",
+            "CITADEL_ABILITY_BEHAVIOR_COUNTS_AS_ABILITY_USE"
+          ],
+          "description": {
+            "desc": "Load your crossbow with 3 stakes , dealing massively increased weapon damage . The final stake is blessed , dealing bonus pure damage and executing low-health enemies."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.3",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "160",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "15",
+            "AbilityUnitTargetLimit": "1",
+            "BonusAmpToVampire": "5",
+            "BonusDamage": {
+              "value": "95",
+              "scale": 3.6,
+              "scale_type": "ELevelUpBoons"
+            },
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "120",
+              "scale": 1.5,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "ExecuteThreshold": "8",
+            "ExplodeRadius": "0.2m",
+            "PushForce": "500",
+            "SlowDuration": "0",
+            "StakeCount": "3",
+            "SwapEndDelay": "0.6"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "While Active: Gain 1.2 m/s Move Speed",
+              "property_upgrades": [
+                {
+                  "name": "BonusMoveSpeed",
+                  "bonus": "1.2m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-15s Ability Cooldown and +65 Bonus Damage",
+              "property_upgrades": [
+                {
+                  "name": "BonusDamage",
+                  "bonus": "65",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "All Stakes are Blessed",
+              "property_upgrades": [
+                {
+                  "name": "AllStakesBlessed",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 2,
+      "name": "Seven",
+      "class_name": "hero_gigawatt",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "mystic",
+        "complexity": 1,
+        "max_health": 695.0,
+        "max_move_speed": 6.7,
+        "sprint_speed": 1.8,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 1.0,
+        "crit_damage_received_scale": 0.45
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_gigawatt_set",
+        "name": "Cold Calculus",
+        "bullet_damage": 11.23,
+        "bullets": 1.0,
+        "cycle_time": 0.2625,
+        "clip_size": 29.0,
+        "reload_duration": 2.35,
+        "bullet_speed": 25000.0,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 3.0,
+        "intra_burst_cycle_time": 0.084
+      },
+      "telemetry": {
+        "n_all_matches": 3683,
+        "n_enemy_matches": 2075,
+        "enemy_pick_rate_pct": 21.0,
+        "enemy_wr_vs_billy_pct": 56.0,
+        "bullet_dmg_share_pct": 21.1,
+        "ability_dmg_share_pct": 78.9,
+        "bullet_kill_share_pct": 28.2,
+        "melee_kill_share_pct": 4.5,
+        "ability_kill_share_pct": 67.3,
+        "dist_lt20m_pct": 52.2,
+        "dist_ge30m_pct": 47.8,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 21.1,
+          "20": 31.1,
+          "30": 22.7,
+          "40": 12.5,
+          "50": 6.8,
+          "75": 4.7,
+          "100": 0.7,
+          "inf": 0.4
+        },
+        "mean_player_healing": 6122.4,
+        "mean_self_healing": 6121.3,
+        "mean_teammate_healing": 1.0,
+        "mean_pheal_no_fortitude": 6061.2,
+        "mean_heal_lost": 254.6,
+        "fortitude_buy_rate_pct": 1.2,
+        "healing_rite_buy_rate_pct": 0.9,
+        "mean_player_barriering": 796.3,
+        "mean_teammate_barriering": 3.2,
+        "mean_absorption_provided": 1101.8,
+        "mean_parry_success": 2.93,
+        "mean_parry_miss": 3.27,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Escalating Exposure",
+            "buy_rate_pct": 95.7
+          },
+          {
+            "name": "Monster Rounds",
+            "buy_rate_pct": 93.6
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 93.1
+          },
+          {
+            "name": "Cultist Sacrifice",
+            "buy_rate_pct": 86.6
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 81.7
+          },
+          {
+            "name": "Arcane Surge",
+            "buy_rate_pct": 81.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 1065103387,
+          "class_name": "citadel_ability_lightning_ball",
+          "name": "Lightning Ball",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Shoot a ball of lightning that travels in a straight line. Does damage to all targets in its radius . Slows down when damaging enemies and stops if it hits the world."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "26.0",
+            "AbilityCooldownBetweenCharge": "6",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "1.3m",
+            "DPS": {
+              "value": "75.0",
+              "scale": 0.5,
+              "scale_type": "ETechPower"
+            },
+            "MaxLifetime": "5",
+            "MinShockDuration": "0.5",
+            "ShockRadius": "4.25m",
+            "TickRate": "0.1"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-28% move speed on hit targets and +1s Lifetime",
+              "property_upgrades": [
+                {
+                  "name": "SlowPercent",
+                  "bonus": "28",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MaxLifetime",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+58.5 DPS and +1.75m radius",
+              "property_upgrades": [
+                {
+                  "name": "DPS",
+                  "bonus": "58.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "ShockRadius",
+                  "bonus": "1.75m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 1074714947,
+          "class_name": "citadel_ability_static_charge",
+          "name": "Static Charge",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_ALWAYS_PREVIEW_RADIUS",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_USE_INSTANT_CAST_UNIT_TARGET_UI",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Apply a charge to a target enemy hero. After a short duration, the static charge stuns and damages enemies within the radius."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "15m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "42.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "1.3m",
+            "Damage": {
+              "value": "35.0",
+              "scale": 0.792137,
+              "scale_type": "ETechPower"
+            },
+            "ShockDelay": "3.5",
+            "ShockRadius": "5m",
+            "StunDuration": "0.9"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+7m Radius +5m Cast range",
+              "property_upgrades": [
+                {
+                  "name": "ShockRadius",
+                  "bonus": "7m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+1.1s Stun Duration +160 Damage",
+              "property_upgrades": [
+                {
+                  "name": "StunDuration",
+                  "bonus": "1.1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Damage",
+                  "bonus": "160",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 539192269,
+          "class_name": "ability_power_surge",
+          "name": "Power Surge",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Power up your weapon with a shock effect, making your bullets proc shock damage on your target . This shock damage bounces to enemies near your target. Occurs once per burst shot."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "50.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "10",
+            "AbilityUnitTargetLimit": "1",
+            "BonusPerChain": {
+              "value": "10",
+              "scale": 0.32,
+              "scale_type": "ETechPower"
+            },
+            "ChainCount": "4",
+            "ChainRadius": "10m",
+            "ChainTickRate": "0.2",
+            "ChannelMoveSpeed": "-1",
+            "DamagePerChain": {
+              "value": "10",
+              "scale": 0.14,
+              "scale_type": "ETechPower"
+            },
+            "DebuffDuration": "0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-18.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+3m Move Speed +8 Damage and increased scaling",
+              "property_upgrades": [
+                {
+                  "name": "BonusMoveSpeed",
+                  "bonus": "3m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BonusPerChain",
+                  "bonus": "8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DamagePerChain",
+                  "bonus": "8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BonusPerChain",
+                  "bonus": "0.23",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "DamagePerChain",
+                  "bonus": "0.23",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+10s Duration Applies -15% Spirit Resist",
+              "property_upgrades": [
+                {
+                  "name": "TechResistDebuff",
+                  "bonus": "-15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DebuffDuration",
+                  "bonus": "10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 2061574352,
+          "class_name": "citadel_ability_storm_cloud",
+          "name": "Storm Cloud",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_EXCLUSIVE_USE",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Channel an expanding storm cloud around you that damages all enemies within its radius. Enemies do not take damage when they are out of line-of-sight."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "7",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "205.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "CameraDistance": "600",
+            "CloudHeight": "120",
+            "DPS": {
+              "value": "95.0",
+              "scale": 0.6,
+              "scale_type": "ETechPower"
+            },
+            "DamageInterval": "0.3",
+            "EndingSoonTime": "2",
+            "ExpandTime": "3.5",
+            "FlightControlEnabled": "1.5m",
+            "InitialRadius": "10m",
+            "LightningStrikeDamage": {
+              "value": "75.0",
+              "scale": 0.5,
+              "scale_type": ""
+            },
+            "LightningStrikeDelay": "0.25",
+            "LightningStrikeKnockBackForce": "500",
+            "LightningStrikeRadius": "7m",
+            "LightningStrikes": "1",
+            "Radius": "30m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+55% Bullet Resist while channeling Storm Cloud",
+              "property_upgrades": [
+                {
+                  "name": "BulletResistOnActive",
+                  "bonus": "55",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+7s Channel Time +10m Final Radius +5m Initial Radius",
+              "property_upgrades": [
+                {
+                  "name": "Radius",
+                  "bonus": "10m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "InitialRadius",
+                  "bonus": "5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityChannelTime",
+                  "bonus": "7",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+65.0 DPS +4m Flight Speed",
+              "property_upgrades": [
+                {
+                  "name": "DPS",
+                  "bonus": "65.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "FlightControlEnabled",
+                  "bonus": "4m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 10,
+      "name": "Paradox",
+      "class_name": "hero_chrono",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "marksman",
+        "complexity": 3,
+        "max_health": 695.0,
+        "max_move_speed": 6.7,
+        "sprint_speed": 1.6,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 1.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_chrono_set",
+        "name": "Trade Secret",
+        "bullet_damage": 7.07,
+        "bullets": 1.0,
+        "cycle_time": 0.294,
+        "clip_size": 40.0,
+        "reload_duration": 2.585,
+        "bullet_speed": 20669.3,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 5.0,
+        "intra_burst_cycle_time": 0.0735
+      },
+      "telemetry": {
+        "n_all_matches": 3679,
+        "n_enemy_matches": 1989,
+        "enemy_pick_rate_pct": 20.13,
+        "enemy_wr_vs_billy_pct": 47.26,
+        "bullet_dmg_share_pct": 34.0,
+        "ability_dmg_share_pct": 66.0,
+        "bullet_kill_share_pct": 54.1,
+        "melee_kill_share_pct": 8.4,
+        "ability_kill_share_pct": 37.5,
+        "dist_lt20m_pct": 46.3,
+        "dist_ge30m_pct": 53.7,
+        "dist_median_m": 25,
+        "dist_band_pct": {
+          "10": 20.3,
+          "20": 26.0,
+          "30": 20.3,
+          "40": 12.7,
+          "50": 7.5,
+          "75": 9.1,
+          "100": 2.9,
+          "inf": 1.3
+        },
+        "mean_player_healing": 4422.4,
+        "mean_self_healing": 4419.6,
+        "mean_teammate_healing": 2.8,
+        "mean_pheal_no_fortitude": 2332.0,
+        "mean_heal_lost": 235.2,
+        "fortitude_buy_rate_pct": 41.5,
+        "healing_rite_buy_rate_pct": 0.7,
+        "mean_player_barriering": 1881.6,
+        "mean_teammate_barriering": 18.6,
+        "mean_absorption_provided": 2086.0,
+        "mean_parry_success": 4.48,
+        "mean_parry_miss": 4.79,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 79.0
+          },
+          {
+            "name": "High-Velocity Rounds",
+            "buy_rate_pct": 78.3
+          },
+          {
+            "name": "Battle Vest",
+            "buy_rate_pct": 77.8
+          },
+          {
+            "name": "Restorative Shot",
+            "buy_rate_pct": 73.1
+          },
+          {
+            "name": "Sharpshooter",
+            "buy_rate_pct": 71.3
+          },
+          {
+            "name": "Long Range",
+            "buy_rate_pct": 68.5
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 58655583,
+          "class_name": "citadel_ability_chrono_pulse_grenade",
+          "name": "Pulse Grenade",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE_FIRED_AS_BULLET",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Throw a grenade that begins pulsing when it lands. Each pulse expands the radius and applies spirit damage , time slow, and stacking increased damage for Paradox against the victim."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "32.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "3.2",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "DamageAmplificationPerStack": "4",
+            "DebuffDuration": "8.0",
+            "MovementSlowDuration": "0.2",
+            "PulseDamage": {
+              "value": "35.0",
+              "scale": 0.3,
+              "scale_type": "ETechPower"
+            },
+            "PulseInterval": "0.8",
+            "Radius": "5.5m",
+            "RadiusIncreasePerPulse": "1m",
+            "SlowPercent": "20"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-12",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+20.0 Pulse Damage and increased Spirit scaling",
+              "property_upgrades": [
+                {
+                  "name": "PulseDamage",
+                  "bonus": "20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "PulseDamage",
+                  "bonus": "0.5",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+4.0% Damage Amp and +1.6s Duration",
+              "property_upgrades": [
+                {
+                  "name": "DamageAmplificationPerStack",
+                  "bonus": "4.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "1.6",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 1366719170,
+          "class_name": "citadel_ability_chrono_time_wall",
+          "name": "Time Wall",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_CANCEL_DURING_CAST_DELAY",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST"
+          ],
+          "description": {
+            "desc": "Create a time warping wall that stops time for all enemy projectiles and bullets that touch it and increases the speed and damage of friendly bullets. Enemies that touch the wall will be briefly slowed ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "200",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "25.0",
+            "AbilityCooldownBetweenCharge": "2",
+            "AbilityDuration": "5.5",
+            "AbilityUnitTargetLimit": "1",
+            "AuraEffectDuration": "2",
+            "ChannelMoveSpeed": "1.3m",
+            "DebuffDuration": "0",
+            "FriendlyBulletDamageBonus": "30",
+            "MovementSlowPct": "64",
+            "TimeScaleDuration": "0.5",
+            "TimeWallDepth": "0.5m",
+            "TimeWallDepthVisualScale": "0.16",
+            "TimeWallFormationTime": "0.5",
+            "TimeWallHeight": "4m",
+            "TimeWallTimeScale": "0.0001",
+            "TimeWallTimeScaleFriendly": "2",
+            "TimeWallWidth": "8m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+3.5s Duration +3m Width +1m Height",
+              "property_upgrades": [
+                {
+                  "name": "TimeWallWidth",
+                  "bonus": "3m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TimeWallHeight",
+                  "bonus": "1m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "3.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Silences enemies for 2.3s +35.0% Weapon Damage",
+              "property_upgrades": [
+                {
+                  "name": "FriendlyBulletDamageBonus",
+                  "bonus": "35.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DebuffDuration",
+                  "bonus": "2.3",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+2 Ability Charges",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "3",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 1128670012,
+          "class_name": "citadel_ability_chrono_kinetic_carbine",
+          "name": "Kinetic Carbine",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DONT_BREAK_INVISIBILITY",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SPRINT",
+            "CITADEL_ABILITY_BEHAVIOR_CASTABLE_WHILE_BUSY",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT"
+          ],
+          "description": {
+            "desc": "Charge up a powerful shot of time energy, dealing spirit damage and applying a Time-Stop to enemies hit. The damage dealt increases with weapon damage . Move speed is increased while charging. While in the air and charging, to timeslow your movement."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "28.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "AirMoveIncreasePercent": "20",
+            "BonusBulletSpeed": "100",
+            "BulletRadiusOverride": "16.0",
+            "BulletTimeScale": "0.01",
+            "ChannelMoveSpeed": "-1",
+            "HeadshotBonus": "14.0",
+            "MaxBonusBulletDamage": {
+              "value": "5.0",
+              "scale": 110.0,
+              "scale_type": "EWeaponPower"
+            },
+            "MaxChargeDuration": "2.5",
+            "MaxSlowDuration": "0.4",
+            "MinBonusBulletDamage": {
+              "value": "5.0",
+              "scale": 10.0,
+              "scale_type": "EWeaponPower"
+            },
+            "MinSlowDuration": "0.25",
+            "MoveSpeedWhileShootingPenaltyReduction": "100",
+            "ProjectileTimeScale": "0.01",
+            "ShotCount": "1",
+            "SpeedBoostDuration": "3.5",
+            "SpeedChange": {
+              "value": "25",
+              "scale": 0.13,
+              "scale_type": "ETechPower"
+            },
+            "TimeScaleDebuff": "90",
+            "TimeWarpRadius": "5m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "MaxSlowDuration",
+                  "bonus": "0.4",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-12.0s Cooldown Increases Speed Scaling",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-12.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SpeedChange",
+                  "bonus": "0.06",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+2s Charge Hold Duration and +40% Damage Scaling",
+              "property_upgrades": [
+                {
+                  "name": "SpeedBoostDuration",
+                  "bonus": "2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MaxBonusBulletDamage",
+                  "bonus": "40",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "EWeaponPower"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 2917891787,
+          "class_name": "citadel_ability_chrono_swap",
+          "name": "Paradoxical Swap",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_CLEAVE_DISABLED",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING",
+            "CITADEL_ABILITY_BEHAVIOR_ALLOW_ALT_CAST"
+          ],
+          "description": {
+            "desc": "Fire a projectile that swaps your position with the target enemy hero."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "25m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "95.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BarrierDuration": "0",
+            "ChannelMoveSpeed": "1.3m",
+            "CombatBarrier": "0",
+            "DistanceToMaxTime": "30m",
+            "InitialFreezeTime": "0.25",
+            "InitialHeight": "350",
+            "MinSwapTime": "0.6",
+            "MultiSwap": "0m",
+            "SwapDamage": {
+              "value": "150.0",
+              "scale": 1.1,
+              "scale_type": "ETechPower"
+            },
+            "SwapTime": "1.0",
+            "TickRate": "0.25"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "200 Barrier for 8s. Barrier scales with Spirit",
+              "property_upgrades": [
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "200",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BarrierDuration",
+                  "bonus": "8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "1.5",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-30s Cooldown and +13m Cast Range",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "13m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-30",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Swaps all enemies within 7m of hit target and +10% Max Health Damage",
+              "property_upgrades": [
+                {
+                  "name": "MultiSwap",
+                  "bonus": "7m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MaxHealthDamage",
+                  "bonus": "10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 1,
+      "name": "Infernus",
+      "class_name": "hero_inferno",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "mystic",
+        "complexity": 1,
+        "max_health": 785.0,
+        "max_move_speed": 6.7,
+        "sprint_speed": 1.6,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 2.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_inferno_set",
+        "name": "Incendiary Remarks",
+        "bullet_damage": 5.72,
+        "bullets": 1.0,
+        "cycle_time": 0.105,
+        "clip_size": 27.0,
+        "reload_duration": 2.25,
+        "bullet_speed": 26000.0,
+        "damage_falloff_start_range": 708.661,
+        "damage_falloff_end_range": 2165.35,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 2847,
+        "n_enemy_matches": 1513,
+        "enemy_pick_rate_pct": 15.31,
+        "enemy_wr_vs_billy_pct": 47.52,
+        "bullet_dmg_share_pct": 24.0,
+        "ability_dmg_share_pct": 76.0,
+        "bullet_kill_share_pct": 17.0,
+        "melee_kill_share_pct": 5.0,
+        "ability_kill_share_pct": 78.1,
+        "dist_lt20m_pct": 64.7,
+        "dist_ge30m_pct": 35.3,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 32.7,
+          "20": 32.1,
+          "30": 16.7,
+          "40": 8.3,
+          "50": 4.1,
+          "75": 4.0,
+          "100": 1.0,
+          "inf": 1.0
+        },
+        "mean_player_healing": 8639.4,
+        "mean_self_healing": 8637.7,
+        "mean_teammate_healing": 1.6,
+        "mean_pheal_no_fortitude": 8186.6,
+        "mean_heal_lost": 305.8,
+        "fortitude_buy_rate_pct": 9.8,
+        "healing_rite_buy_rate_pct": 2.9,
+        "mean_player_barriering": 1059.9,
+        "mean_teammate_barriering": 0.8,
+        "mean_absorption_provided": 1371.5,
+        "mean_parry_success": 4.86,
+        "mean_parry_miss": 3.81,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Improved Spirit",
+            "buy_rate_pct": 96.5
+          },
+          {
+            "name": "Extra Spirit",
+            "buy_rate_pct": 94.1
+          },
+          {
+            "name": "Spirit Lifesteal",
+            "buy_rate_pct": 87.3
+          },
+          {
+            "name": "Titanic Magazine",
+            "buy_rate_pct": 82.5
+          },
+          {
+            "name": "Toxic Bullets",
+            "buy_rate_pct": 80.9
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 80.5
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 491391007,
+          "class_name": "ability_incendiary_projectile",
+          "name": "Napalm",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Spew an incendiary mixture, dealing spirit damage , applying slow , and coating targets in napalm ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.1",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "25.0",
+            "AbilityCooldownBetweenCharge": "6",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "18m",
+            "Damage": {
+              "value": "40.0",
+              "scale": 0.6,
+              "scale_type": "ETechPower"
+            },
+            "DebuffDuration": "8",
+            "GrowthPerMeter": "0.475m",
+            "HeightOffGround": "50",
+            "IncomingDamagePercentFromCaster": "16",
+            "InitialWidth": "1.5m",
+            "LifestealPercentHero": "0",
+            "ParticleRadiusMultiplier": "1.15",
+            "SlowDuration": "4",
+            "SlowPercent": "28",
+            "TickRate": "0.5"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Napalm Effect: + 20% Lifesteal",
+              "property_upgrades": [
+                {
+                  "name": "LifestealPercentHero",
+                  "bonus": "20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Napalm Effect: +17% Damage Taken and -33% Healing",
+              "property_upgrades": [
+                {
+                  "name": "IncomingDamagePercentFromCaster",
+                  "bonus": "17",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealAmpReceivePenaltyPercent",
+                  "bonus": "-33",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealAmpRegenPenaltyPercent",
+                  "bonus": "-33",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 3516947824,
+          "class_name": "ability_flame_dash",
+          "name": "Flame Dash",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PREVENT_BOT_USAGE",
+            "CITADEL_ABILITY_BEHAVIOR_MOVEMENT",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Dash forward, gaining slow resistance while leaving a flaming trail that deals spirit damage over time . Hold [W] while active to dash farther."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "38.0",
+            "AbilityCooldownBetweenCharge": "14",
+            "AbilityDuration": "3.0",
+            "AbilityUnitTargetLimit": "1",
+            "AuraLingerDuration": "1.0",
+            "ChannelMoveSpeed": "18m",
+            "DPS": {
+              "value": "30.0",
+              "scale": 0.7,
+              "scale_type": ""
+            },
+            "DashAirSpeed": "8m",
+            "DashSpeed": "12m",
+            "DebuffDuration": "0",
+            "FlameAuraRadius": "4.5m",
+            "FlameDashJumpBonus": "50",
+            "GroundAuraSpacing": "1m",
+            "GroundFlameDuration": "4",
+            "SideMoveSpeedReduction": "-65",
+            "SlowResistance": "50",
+            "SpeedBurstSpeed": "20m",
+            "TickRate": "0.5"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-12.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+1.0s Trail Duration and +20.0 DPS",
+              "property_upgrades": [
+                {
+                  "name": "DPS",
+                  "bonus": "20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "GroundFlameDuration",
+                  "bonus": "1.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Enable 2 Ability Charges with 14s Recharge time",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 1593133799,
+          "class_name": "ability_afterburn",
+          "name": "Afterburn",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CLEAVE_DISABLED",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT"
+          ],
+          "description": {
+            "desc": "Weapon hits build up a burning effect, dealing spirit damage over time . Abilities refresh to the base burn duration and weapon hits extend it."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BuildUpBulletPercentPerHit": "8.1",
+            "BuildUpDuration": "17",
+            "BurnDuration": "3",
+            "BurnDurationBase": "3",
+            "ChannelMoveSpeed": "-1",
+            "CritBuildup": "15.4",
+            "DPS": {
+              "value": "14.0",
+              "scale": 0.66,
+              "scale_type": ""
+            },
+            "RefillDuration": "0.5",
+            "RefillDurationCrit": "1.0",
+            "TickRate": "0.5"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "DPS",
+                  "bonus": "16",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Burn Effect: -35% Spirit Damage",
+              "property_upgrades": [
+                {
+                  "name": "OutgoingTechDamagePercent",
+                  "bonus": "-35",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+3.0s Max Burn Duration",
+              "property_upgrades": [
+                {
+                  "name": "BurnDuration",
+                  "bonus": "3.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 1142270357,
+          "class_name": "ability_fire_bomb",
+          "name": "Concussive Combustion",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_CASTABLE_WHILE_BUSY",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT"
+          ],
+          "description": {
+            "desc": "Become a living bomb, dealing spirit damage and applying stun to all nearby enemies after a delay. Once cast, Concussive Combustion cannot be interrupted."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "190.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BuffDuration": "0",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "125.0",
+              "scale": 0.974938,
+              "scale_type": ""
+            },
+            "ExplodeDelay": "3.25",
+            "LifeStealPercentOnHit": "0",
+            "Radius": "12m",
+            "SlowDuration": "0",
+            "StunDuration": "1.25"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "100",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-65.0s Cooldown and +100.0% Explosion Lifesteal",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-65.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "LifeStealPercentOnHit",
+                  "bonus": "100.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+0.9s Stun Duration and +10m Radius Increased Spirit Scaling",
+              "property_upgrades": [
+                {
+                  "name": "StunDuration",
+                  "bonus": "0.9",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Radius",
+                  "bonus": "10m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Damage",
+                  "bonus": "0.4",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 14,
+      "name": "Holliday",
+      "class_name": "hero_astro",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "marksman",
+        "complexity": 3,
+        "max_health": 740.0,
+        "max_move_speed": 8.2,
+        "sprint_speed": 1.6,
+        "stamina": 2.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 2.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_astro_set",
+        "name": "Doc's Orders",
+        "bullet_damage": 19.7,
+        "bullets": 1.0,
+        "cycle_time": 0.4725,
+        "clip_size": 8.0,
+        "reload_duration": 2.75,
+        "bullet_speed": 45500.0,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 2590,
+        "n_enemy_matches": 1308,
+        "enemy_pick_rate_pct": 13.24,
+        "enemy_wr_vs_billy_pct": 49.01,
+        "bullet_dmg_share_pct": 44.2,
+        "ability_dmg_share_pct": 55.8,
+        "bullet_kill_share_pct": 49.6,
+        "melee_kill_share_pct": 9.3,
+        "ability_kill_share_pct": 41.2,
+        "dist_lt20m_pct": 59.4,
+        "dist_ge30m_pct": 40.6,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 27.9,
+          "20": 31.4,
+          "30": 20.4,
+          "40": 10.8,
+          "50": 5.2,
+          "75": 3.5,
+          "100": 0.4,
+          "inf": 0.2
+        },
+        "mean_player_healing": 2738.9,
+        "mean_self_healing": 2734.8,
+        "mean_teammate_healing": 4.1,
+        "mean_pheal_no_fortitude": 2447.3,
+        "mean_heal_lost": 280.0,
+        "fortitude_buy_rate_pct": 5.1,
+        "healing_rite_buy_rate_pct": 1.0,
+        "mean_player_barriering": 336.8,
+        "mean_teammate_barriering": 10.2,
+        "mean_absorption_provided": 556.9,
+        "mean_parry_success": 5.97,
+        "mean_parry_miss": 4.04,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 99.3
+          },
+          {
+            "name": "Rapid Recharge",
+            "buy_rate_pct": 98.5
+          },
+          {
+            "name": "Recharging Rush",
+            "buy_rate_pct": 90.0
+          },
+          {
+            "name": "Extra Stamina",
+            "buy_rate_pct": 67.8
+          },
+          {
+            "name": "Stamina Mastery",
+            "buy_rate_pct": 66.7
+          },
+          {
+            "name": "Dispel Magic",
+            "buy_rate_pct": 49.6
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 1235098866,
+          "class_name": "ability_explosive_barrel",
+          "name": "Powder Keg",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_IGNORE_SELECTION_MASH_PROTECTION",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_ALLOW_ALT_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_CAST_IMMEDIATE_ON_OTHER_ABILITY"
+          ],
+          "description": {
+            "desc": "Throw a barrel that explodes after a delay, dealing spirit damage , setting enemies on fire and applying knockup . The barrel can be detonated early by being shot , melee'd , or detonated by another barrel. The burn stacks, so overlapping barrels burn for their combined damage. Can be Alt-Cast to place the barrel in front of Holliday."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.125",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "2",
+            "AbilityCooldown": "28.0",
+            "AbilityCooldownBetweenCharge": "7.5",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ArmTime": "0.1",
+            "BarrelHeavyMeleeForceForward": "1800",
+            "BarrelHeavyMeleeForceUp": "300",
+            "BarrelLifetime": "8",
+            "BarrelLightMeleeForceForward": "1400",
+            "BarrelLightMeleeForceUp": "300",
+            "BarrelPitchMax": "90",
+            "BarrelPitchMin": "2",
+            "BarrelRollSpeedMoveAir": "10m",
+            "BarrelRollSpeedMoveMin": "20m",
+            "BarrelScale": "1.3",
+            "BurnDuration": "3",
+            "ChannelMoveSpeed": "-1",
+            "DPS": {
+              "value": "13.3333",
+              "scale": 0.175,
+              "scale_type": "ETechPower"
+            },
+            "ImpactDamage": {
+              "value": "40.0",
+              "scale": 0.525,
+              "scale_type": "ETechPower"
+            },
+            "MinTimeBeforeDestroy": "0.1",
+            "Radius": "6m",
+            "TickRate": "0.5",
+            "TossDuration": "0.4",
+            "TossSpeed": "140"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+40 Impact Damage +13.3333 Burn Damage per Second -5 s Charge Time Improved Spirit Scaling",
+              "property_upgrades": [
+                {
+                  "name": "ImpactDamage",
+                  "bonus": "40",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DPS",
+                  "bonus": "13.3333",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCooldownBetweenCharge",
+                  "bonus": "-5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "ImpactDamage",
+                  "bonus": "0.25",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "DPS",
+                  "bonus": "0.083333",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 2240607294,
+          "class_name": "ability_bounce_pad",
+          "name": "Bounce Pad",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_MOVEMENT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Drop a bounce pad in the world that launches any hero . You explode on landing, dealing Damage to any nearby enemies. The explosion can only occur once per person per Bounce Pad."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.08",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "41",
+            "AbilityCooldownBetweenCharge": "3.5",
+            "AbilityDuration": "22",
+            "AbilityUnitTargetLimit": "1",
+            "AirControlAccelPercent": "50",
+            "AirControlPercent": "100",
+            "BarrelBounceVelocity": "800",
+            "BarrelUpFactor": "1",
+            "BounceVelocity": "750",
+            "ChannelMoveSpeed": "-1",
+            "MinAirTimeForStomp": "0.2",
+            "PlaceDistance": "200",
+            "Radius": "9m",
+            "Scale": "1",
+            "SpeedOnLandDuration": "0",
+            "StompDamage": {
+              "value": "60.0",
+              "scale": 0.372,
+              "scale_type": "ETechPower"
+            },
+            "StompStunDuration": "0",
+            "TossSpeed": "500",
+            "UpFactor": "1.2",
+            "VerticalDifferenceTolerance": "60"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "-10s Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "You and allies gain a +4m/s move speed bonus for 4s on landing",
+              "property_upgrades": [
+                {
+                  "name": "SpeedOnLand",
+                  "bonus": "4m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SpeedOnLandDuration",
+                  "bonus": "4",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+0.7s Stomp Stun",
+              "property_upgrades": [
+                {
+                  "name": "StompStunDuration",
+                  "bonus": "0.7",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 4179229681,
+          "class_name": "ability_crackshot",
+          "name": "Crackshot",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT"
+          ],
+          "description": {
+            "desc": "Headshots deal bonus Damage and applies a Fading Move Speed penalty . This effect can only occur when off cooldown. Cooldown is reduced by 50% on NPC hits. Crackshot ignores range damage fall-off and does not apply to objectives."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "20",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BulletResistReductionDuration": "0",
+            "CrackshotNPCCDReduction": "50",
+            "Damage": {
+              "value": "55.0",
+              "scale": 0.9,
+              "scale_type": ""
+            },
+            "DebuffDuration": "2",
+            "ExplosionRadius": "2m",
+            "FadingSlowPercent": "40"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "-20% Fading Move Speed",
+              "property_upgrades": [
+                {
+                  "name": "FadingSlowPercent",
+                  "bonus": "20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+49.5 Damage and -6% Bullet Resist for 5s",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "49.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BulletResistReduction",
+                  "bonus": "-6",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BulletResistReductionDuration",
+                  "bonus": "5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "-6s Cooldown on Hero Headshots. -3s on NPC Headshots",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldownPerHeadshot",
+                  "bonus": "-6",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCooldownPerHeadshotNPC",
+                  "bonus": "-3",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 3190606822,
+          "class_name": "ability_gravity_lasso",
+          "name": "Spirit Lasso",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_CLEAVE_DISABLED",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_INTERRUPT_MELEE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Throw out your lasso, dealing spirit damage , pulling , and applying stun . Using a Bounce Pad extends the duration of Spirit Lasso."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.5",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "130",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "2.25",
+            "AbilityUnitTargetLimit": "1",
+            "BouncePadExtendDuration": "1.25",
+            "CameraPreviewDistance": "200",
+            "CameraPreviewOffset": "25",
+            "CameraPreviewSpeed": "0.6",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "80.0",
+              "scale": 0.93,
+              "scale_type": ""
+            },
+            "ExtraTargetConeAngle": "60",
+            "ExtraTargetHorizontalOffset": "30",
+            "FollowDistance": "60",
+            "GrabExtraTargetsRadiusMult": "2",
+            "LiftHeight": "7",
+            "LiftHorizontal": "-30",
+            "LiftInitialDelay": "0.5",
+            "LiftInitialRisingSpeed": "100",
+            "LiftInitialVelocityStart": "500"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "80.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "0.75",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-40",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 18,
+      "name": "Mo & Krill",
+      "class_name": "hero_krill",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "brawler",
+        "complexity": 3,
+        "max_health": 880.0,
+        "max_move_speed": 8.0,
+        "sprint_speed": 1.6,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 1.0,
+        "crit_damage_received_scale": 0.8
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_digger_set",
+        "name": "Yellow Canary",
+        "bullet_damage": 2.93,
+        "bullets": 4.0,
+        "cycle_time": 0.189,
+        "clip_size": 25.0,
+        "reload_duration": 2.82,
+        "bullet_speed": 12600.0,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 1217,
+        "n_enemy_matches": 956,
+        "enemy_pick_rate_pct": 9.67,
+        "enemy_wr_vs_billy_pct": 47.49,
+        "bullet_dmg_share_pct": 12.6,
+        "ability_dmg_share_pct": 87.4,
+        "bullet_kill_share_pct": 23.6,
+        "melee_kill_share_pct": 11.4,
+        "ability_kill_share_pct": 64.9,
+        "dist_lt20m_pct": 95.8,
+        "dist_ge30m_pct": 4.2,
+        "dist_median_m": 5,
+        "dist_band_pct": {
+          "10": 78.2,
+          "20": 17.6,
+          "30": 3.1,
+          "40": 0.7,
+          "50": 0.1,
+          "75": 0.1,
+          "100": 0.0,
+          "inf": 0.0
+        },
+        "mean_player_healing": 14151.8,
+        "mean_self_healing": 14149.4,
+        "mean_teammate_healing": 2.4,
+        "mean_pheal_no_fortitude": 13192.8,
+        "mean_heal_lost": 513.0,
+        "fortitude_buy_rate_pct": 15.8,
+        "healing_rite_buy_rate_pct": 0.8,
+        "mean_player_barriering": 312.4,
+        "mean_teammate_barriering": 9.2,
+        "mean_absorption_provided": 646.0,
+        "mean_parry_success": 4.19,
+        "mean_parry_miss": 6.18,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 97.5
+          },
+          {
+            "name": "Torment Pulse",
+            "buy_rate_pct": 88.6
+          },
+          {
+            "name": "Quicksilver Reload",
+            "buy_rate_pct": 87.3
+          },
+          {
+            "name": "Sprint Boots",
+            "buy_rate_pct": 72.2
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 68.0
+          },
+          {
+            "name": "Cold Front",
+            "buy_rate_pct": 65.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 1454278799,
+          "class_name": "ability_intimidate",
+          "name": "Scorn",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CASTABLE_WHILE_BUSY",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Deal damage to nearby enemies and heal yourself based on the damage done. Heal is stronger against enemy heroes."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "13.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "1.3m",
+            "Damage": {
+              "value": "45.0",
+              "scale": 0.675,
+              "scale_type": "ETechPower"
+            },
+            "DamageHealMult": "1.3",
+            "DamageHealMultNonHero": "0.35",
+            "DebuffDuration": "0",
+            "Radius": "9m",
+            "TickRate": "0.1"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "30.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-5.0s Cooldown +1m Radius",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-5.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Radius",
+                  "bonus": "1m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Adds a debuff to enemies that lets Mo & Krill deal +15% Damage to them. Stacks and lasts 16s.",
+              "property_upgrades": [
+                {
+                  "name": "DamageBonus",
+                  "bonus": "15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DebuffDuration",
+                  "bonus": "16",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 2406758797,
+          "class_name": "ability_burrow",
+          "name": "Burrow",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Burrow underground, moving faster, and gaining spirit and bullet armor . Damage from enemy heroes will reduce the speed bonus. When you jump out, deal spirit damage , slow , and knockup ."
+          },
+          "properties": {
+            "AbilityCastDelay": "1",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "5",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "40.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BonusMoveSpeed": "5m",
+            "BulletResist": "60",
+            "ChannelMoveSpeed": "-1",
+            "DPS": {
+              "value": "65.0",
+              "scale": 1.339,
+              "scale_type": "ETechPower"
+            },
+            "EnemyDamageSpeedPenalty": "0.5",
+            "Radius": "5.5m",
+            "SpeedLostDuration": "1",
+            "SpinDuration": "1.5",
+            "SpinSlowDuration": "0.3",
+            "SpinSlowPercent": "8",
+            "TechResist": "30",
+            "TickRate": "0.1",
+            "TossDuration": "1",
+            "UpForce": "250"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+45.0 Spin DPS",
+              "property_upgrades": [
+                {
+                  "name": "DPS",
+                  "bonus": "45.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+4s Burrow time and +2m radius",
+              "property_upgrades": [
+                {
+                  "name": "AbilityChannelTime",
+                  "bonus": "4",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Radius",
+                  "bonus": "2m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "-20.0 Cooldown and +4m/s Move Speed",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BonusMoveSpeed",
+                  "bonus": "4m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 1914797280,
+          "class_name": "ability_throw_sand",
+          "name": "Sand Blast",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Spray sand that disarms enemies in front of you and deals damage ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "25m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "40.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "2.5",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "1.3m",
+            "Damage": "35",
+            "GrowthPerMeter": "0.5m",
+            "HeightOffGround": "20",
+            "InitialWidth": "5m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+45 Damage and +5m Range",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "45",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Slow targets by -28% and reduces dash distances by -28%",
+              "property_upgrades": [
+                {
+                  "name": "SlowPercent",
+                  "bonus": "28",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "GroundDashReductionPercent",
+                  "bonus": "-28",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+1.5s Duration and -25.0 Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-25.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "1.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 1917840730,
+          "class_name": "ability_ult_combo",
+          "name": "Combo",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_USE_INSTANT_CAST_UNIT_TARGET_UI",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Hold the target in place, stunning them and dealing damage during the channel. If they die during, or within 3 seconds of Combo ending, you permanently gain max health."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "4.0m",
+            "AbilityChannelTime": "2.4",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "150.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BonusHealthOnKill": {
+              "value": "50",
+              "scale": 2.0,
+              "scale_type": "ELevelUpBoons"
+            },
+            "DPS": {
+              "value": "35.0",
+              "scale": 0.54,
+              "scale_type": "ETechPower"
+            },
+            "LifeStealPercentOnHit": "0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+100% lifesteal",
+              "property_upgrades": [
+                {
+                  "name": "LifeStealPercentOnHit",
+                  "bonus": "100",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-30.0s Cooldown and +50.0% Bullet Resist",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-30.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BulletResist",
+                  "bonus": "50.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+0.7s Duration and +35.0 Damage Per Second and increased scaling",
+              "property_upgrades": [
+                {
+                  "name": "AbilityChannelTime",
+                  "bonus": "0.7",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DPS",
+                  "bonus": "35.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DPS",
+                  "bonus": "0.36",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 8,
+      "name": "McGinnis",
+      "class_name": "hero_forge",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "mystic",
+        "complexity": 1,
+        "max_health": 740.0,
+        "max_move_speed": 6.7,
+        "sprint_speed": 1.6,
+        "stamina": 2.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 2.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_engineer_set",
+        "name": "Services Rendered",
+        "bullet_damage": 6.32,
+        "bullets": 1.0,
+        "cycle_time": 0.21,
+        "clip_size": 66.0,
+        "reload_duration": 3.29,
+        "bullet_speed": 25590.6,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 1669,
+        "n_enemy_matches": 838,
+        "enemy_pick_rate_pct": 8.48,
+        "enemy_wr_vs_billy_pct": 54.18,
+        "bullet_dmg_share_pct": 22.8,
+        "ability_dmg_share_pct": 77.2,
+        "bullet_kill_share_pct": 37.7,
+        "melee_kill_share_pct": 4.8,
+        "ability_kill_share_pct": 57.4,
+        "dist_lt20m_pct": 41.4,
+        "dist_ge30m_pct": 58.6,
+        "dist_median_m": 25,
+        "dist_band_pct": {
+          "10": 17.0,
+          "20": 24.4,
+          "30": 21.0,
+          "40": 13.9,
+          "50": 9.0,
+          "75": 8.0,
+          "100": 2.2,
+          "inf": 4.4
+        },
+        "mean_player_healing": 9656.7,
+        "mean_self_healing": 6640.3,
+        "mean_teammate_healing": 3016.5,
+        "mean_pheal_no_fortitude": 9641.6,
+        "mean_heal_lost": 765.9,
+        "fortitude_buy_rate_pct": 1.1,
+        "healing_rite_buy_rate_pct": 3.2,
+        "mean_player_barriering": 531.6,
+        "mean_teammate_barriering": 24.0,
+        "mean_absorption_provided": 676.9,
+        "mean_parry_success": 2.31,
+        "mean_parry_miss": 3.54,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 69.4
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 68.2
+          },
+          {
+            "name": "Intensifying Magazine",
+            "buy_rate_pct": 64.1
+          },
+          {
+            "name": "Escalating Exposure",
+            "buy_rate_pct": 61.7
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 61.5
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 55.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 3133377790,
+          "class_name": "citadel_ability_shieldedsentry",
+          "name": "Mini Turret",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PREVENT_TRAINING_BOT_USAGE",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Deploy a turret that shoots enemies, dealing spirit damage over time . The turret expires after a limited lifetime. Turrets deal reduced damage to troopers and objectives."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "18.0",
+            "AbilityCooldownBetweenCharge": "3",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "AttackConeAngle": "10",
+            "AttackSpeedMult": "100",
+            "BossDamagePercentIncoming": "50",
+            "BossDamagePercentOutgoing": "30",
+            "MeleeResist": "35",
+            "ModelScale": "0.8",
+            "NonHeroDamagePercentOutgoing": "65",
+            "SlowDuration": "0",
+            "TechResist": "35",
+            "TickRate": "0.5",
+            "TrackingSpeed": "430",
+            "TurretAttackDelay": "0.2",
+            "TurretAttackFalloffEnd": "30m",
+            "TurretAttackFalloffStart": "20m",
+            "TurretAttackRange": "30m",
+            "TurretBaseHealth": {
+              "value": "100",
+              "scale": 10.0,
+              "scale_type": "ELevelUpBoons"
+            },
+            "TurretDPS": {
+              "value": "24.0",
+              "scale": 0.42,
+              "scale_type": "ETechPower"
+            },
+            "TurretDeployTime": "0.25",
+            "TurretLifetime": "35"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+10 Turret DPS and +10m Attack Range",
+              "property_upgrades": [
+                {
+                  "name": "TurretAttackRange",
+                  "bonus": "10m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TurretDPS",
+                  "bonus": "10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+25% Turret Fire Rate and +12s Turret Lifetime",
+              "property_upgrades": [
+                {
+                  "name": "AttackSpeedMult",
+                  "bonus": "25",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TurretLifetime",
+                  "bonus": "12",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 2142734020,
+          "class_name": "citadel_ability_mobile_resupply",
+          "name": "Medicinal Specter",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_HEAL_PLAYERS",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Deploy a spirit that provides healing to nearby allies."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "15m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "50.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "6.5",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "ExternalBonusHealthRegen": {
+              "value": "25",
+              "scale": 0.3,
+              "scale_type": ""
+            },
+            "HealInterval": "0.1",
+            "HealRadius": "6m",
+            "MaxHealthRegenPct": "0",
+            "TurretHealMult": "1.0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+1.5s Duration",
+              "property_upgrades": [
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "1.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-20.0s Cooldown and provides +100.0% Stamina Recovery",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StaminaCooldownReduction",
+                  "bonus": "100.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+2.0% Max HP Regen +3m Heal Radius +40% Spirit Resist",
+              "property_upgrades": [
+                {
+                  "name": "MaxHealthRegenPct",
+                  "bonus": "2.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealRadius",
+                  "bonus": "3m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SpiritResist",
+                  "bonus": "40",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 1725685134,
+          "class_name": "citadel_ability_fissure_wall",
+          "name": "Spectral Wall",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PREVENT_BOT_USAGE"
+          ],
+          "description": {
+            "desc": "Cast a wall that applies slow on enemies it passes through. Erupt the wall to divide the terrain in half and damage nearby enemies. After casting, press or Ability 3 to erupt the wall early. Can be Destroyed with Melee Attacks"
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "50m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "50.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "6.0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "60.0",
+              "scale": 0.731203,
+              "scale_type": "ETechPower"
+            },
+            "DebuffDuration": "0",
+            "MinRange": "5m",
+            "NumWallSegments": "8",
+            "PushForce": "175",
+            "SegmentEmitTime": "0.1",
+            "SlowDuration": "2.5",
+            "SlowPercent": "16",
+            "TimeBetweenSegments": "0.035",
+            "TimeToMaxDistance": "1.8",
+            "TurretLifeTime": "0",
+            "WallImpactRange": "5m",
+            "WallStunDuration": "0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "Amplifies McGinnis's damage by +20% on hit enemies for 7s",
+              "property_upgrades": [
+                {
+                  "name": "BonusDamagePercent",
+                  "bonus": "20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DebuffDuration",
+                  "bonus": "7",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-20.0s Cooldown and +2.0s Duration",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-20.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "2.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Deploy 2 Mini Turrets near the wall for 8s +24% Slow",
+              "property_upgrades": [
+                {
+                  "name": "CreateTurrets",
+                  "bonus": "2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "TurretLifeTime",
+                  "bonus": "8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SlowPercent",
+                  "bonus": "24",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 3503044146,
+          "class_name": "citadel_ability_rocket_barrage",
+          "name": "Heavy Barrage",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_EXCLUSIVE_USE",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CLEAVE_DISABLED",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_REQUIRE_ABILITY_BUTTON_TO_CANCEL",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_SWITCH_AWAY_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Unleashes a volley of rockets that home in on a targeted location. McGinnis is slowed and is still able to use stamina."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.2",
+            "AbilityCastRange": "36m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "200.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "8",
+            "AbilityUnitTargetLimit": "100",
+            "ChannelMoveSpeed": "-1",
+            "DamagePerRocket": {
+              "value": "21.0",
+              "scale": 0.2,
+              "scale_type": "ETechPower"
+            },
+            "DetonateTimer": "5",
+            "ExplosionFalloffDisabled": "1",
+            "ExplosionRadius": "4.5m",
+            "GrenadesPerSecond": "6",
+            "GroundDashReductionPercent": "-35",
+            "IntervalRampUpStart": "0.35",
+            "IntervalRampUpTime": "0.3",
+            "MaxSpread": "5",
+            "MinDistance": "8.5m",
+            "MoveSlowDuration": "0",
+            "ProjectileIgnoreCollisionTime": "0.2",
+            "TrackSpeedFar": "100",
+            "TrackSpeedNear": "150",
+            "TrackingTime": "0.40"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "Applies 24% movement and dash slow for 1s",
+              "property_upgrades": [
+                {
+                  "name": "MoveSlowPercent",
+                  "bonus": "24",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "EnemyDashSlowPercent",
+                  "bonus": "-16",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MoveSlowDuration",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-45.0s Cooldown and +6.0s Duration",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-45.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "6.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+2m Radius and +15.0 Damage per Rocket with increased spirit scaling",
+              "property_upgrades": [
+                {
+                  "name": "DamagePerRocket",
+                  "bonus": "15.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DamagePerRocket",
+                  "bonus": "0.16",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "ExplosionRadius",
+                  "bonus": "2m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 69,
+      "name": "The Doorman",
+      "class_name": "hero_doorman",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "mystic",
+        "complexity": 1,
+        "max_health": 715.0,
+        "max_move_speed": 7.9,
+        "sprint_speed": 1.6,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 1.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_doorman_set",
+        "name": "Service With A Smile",
+        "bullet_damage": 24.96,
+        "bullets": 1.0,
+        "cycle_time": 0.63,
+        "clip_size": 8.0,
+        "reload_duration": 2.4,
+        "bullet_speed": 8000.0,
+        "damage_falloff_start_range": 787.0,
+        "damage_falloff_end_range": 2264.0,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.05
+      },
+      "telemetry": {
+        "n_all_matches": 1524,
+        "n_enemy_matches": 779,
+        "enemy_pick_rate_pct": 7.88,
+        "enemy_wr_vs_billy_pct": 47.5,
+        "bullet_dmg_share_pct": 28.1,
+        "ability_dmg_share_pct": 71.9,
+        "bullet_kill_share_pct": 44.1,
+        "melee_kill_share_pct": 10.0,
+        "ability_kill_share_pct": 45.8,
+        "dist_lt20m_pct": 59.2,
+        "dist_ge30m_pct": 40.8,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 29.9,
+          "20": 29.3,
+          "30": 18.2,
+          "40": 8.2,
+          "50": 3.2,
+          "75": 2.2,
+          "100": 1.1,
+          "inf": 7.9
+        },
+        "mean_player_healing": 5402.2,
+        "mean_self_healing": 5333.0,
+        "mean_teammate_healing": 69.2,
+        "mean_pheal_no_fortitude": 1393.3,
+        "mean_heal_lost": 292.8,
+        "fortitude_buy_rate_pct": 50.1,
+        "healing_rite_buy_rate_pct": 5.8,
+        "mean_player_barriering": 5058.0,
+        "mean_teammate_barriering": 1593.3,
+        "mean_absorption_provided": 3564.5,
+        "mean_parry_success": 3.37,
+        "mean_parry_miss": 4.21,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 89.7
+          },
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 77.1
+          },
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 72.3
+          },
+          {
+            "name": "Greater Expansion",
+            "buy_rate_pct": 70.6
+          },
+          {
+            "name": "Slowing Hex",
+            "buy_rate_pct": 70.1
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 64.4
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 103496908,
+          "class_name": "ability_doorman_bomb",
+          "name": "Call Bell",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Throw out a call bell that deals spirit damage on impact. After a short delay it explodes, dealing additional spirit damage and causing affected enemies to suffer reduced weapon accuracy and movement slow . Can be shot to detonate early."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "18.0",
+            "AbilityCooldownBetweenCharge": "7",
+            "AbilityDuration": "4",
+            "AbilityPostCastDuration": "0.5",
+            "AbilityUnitTargetLimit": "1",
+            "AccuracyDebuffFalloffBias": "0.3",
+            "ChannelMoveSpeed": "-1",
+            "DebuffAccuracy": "-40",
+            "EnableAura": "1",
+            "ExplosionDamage": {
+              "value": "55",
+              "scale": 1.2,
+              "scale_type": "ETechPower"
+            },
+            "ImpactDamage": {
+              "value": "40",
+              "scale": 0.7,
+              "scale_type": "ETechPower"
+            },
+            "ProjectileDrag": "0.975",
+            "ProjectileFuse": "3",
+            "Radius": "5.5m",
+            "SlowPercent": "28"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+1 Charge",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+30 Impact Damage +40 Explosion Damage",
+              "property_upgrades": [
+                {
+                  "name": "ImpactDamage",
+                  "bonus": "30",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "ExplosionDamage",
+                  "bonus": "40",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+4.5m Radius +26s Bell Lifetime Improved Scaling",
+              "property_upgrades": [
+                {
+                  "name": "ProjectileFuse",
+                  "bonus": "26",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Radius",
+                  "bonus": "4.5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "ImpactDamage",
+                  "bonus": "0.35",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "ExplosionDamage",
+                  "bonus": "0.35",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 109766091,
+          "class_name": "ability_doorman_doorway",
+          "name": "Doorway",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_ALLOW_ALT_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST"
+          ],
+          "description": {
+            "desc": "Place two connected doors in the world. Players and most projectiles entering one door will exit out through the other. The doors will close at the end of the duration. The two doors must be placed within the doorway distance of each other."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "50m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "45",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "15",
+            "AbilityUnitTargetLimit": "1",
+            "BarrierDuration": "0",
+            "ChannelMoveSpeed": "-1",
+            "CombatBarrier": "0",
+            "DoorwayCloseCooldown": "8",
+            "DoorwayDistance": "65m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityDuration",
+                  "bonus": "20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "Grants a Barrier first time traveling through doors",
+              "property_upgrades": [
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "250",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BarrierDuration",
+                  "bonus": "12",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "1.5",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+30m Cast Range. +40m Doorway Distance and scales with Spirit Power.",
+              "property_upgrades": [
+                {
+                  "name": "DoorwayDistance",
+                  "bonus": "40m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "30m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DoorwayDistance",
+                  "bonus": "0.15",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 1719512318,
+          "class_name": "ability_doorman_luggage_cart",
+          "name": "Luggage Cart",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_ALLOW_SELF_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE_PASS_THROUGH_WORLD",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Send out a Luggage Cart that deals spirit damage and pulls enemy heroes along its path. Can be alt cast with to target friendly heroes instead."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.25",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "30",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "6",
+            "AbilityUnitTargetLimit": "1",
+            "CartDamage": {
+              "value": "60",
+              "scale": 0.75,
+              "scale_type": ""
+            },
+            "ChannelMoveSpeed": "-1",
+            "StunDuration": "0",
+            "WallImpactDamage": "0"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "CartDamage",
+                  "bonus": "80",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+25m Cast Range +90 Damage on wall impact",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "25m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "WallImpactDamage",
+                  "bonus": "90",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "WallImpactDamage",
+                  "bonus": "0.6",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "-18s Cooldown and 1.25s stun on wall impact",
+              "property_upgrades": [
+                {
+                  "name": "StunDuration",
+                  "bonus": "1.25",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-18",
+                  "upgrade_type": "EAddToBase",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 1703045691,
+          "class_name": "ability_doorman_hotel",
+          "name": "Hotel Guest",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_CANNOT_CANCEL_DURING_CHANNEL",
+            "CITADEL_ABILITY_BEHAVIOR_USE_INSTANT_CAST_UNIT_TARGET_UI",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST"
+          ],
+          "description": {
+            "desc": "Send the target's physical body to be a guest at the Baroness Hotel. The guest is to promptly make their way to the exit elevator, where they'll be sent back to their original position. A stay at the Baroness Hotel is paid for in spirit damage . Failure to check-out on time costs additional spirit damage ."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "7m",
+            "AbilityChannelTime": "1",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "140",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "6.5",
+            "AbilityPostCastDuration": "0.7",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "75",
+              "scale": 1.0,
+              "scale_type": ""
+            },
+            "LateCheckoutDamage": {
+              "value": "125",
+              "scale": 1.5,
+              "scale_type": ""
+            },
+            "LateCheckoutStun": "0",
+            "TimeSlowDuration": "1.0",
+            "TimeSlowPercentage": "100"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "1 Stamina Drain and -20 Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-20",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StaminaDrain",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+150 Damage +1.5s Stun on Failure to Check Out",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "150",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "LateCheckoutDamage",
+                  "bonus": "150",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "LateCheckoutStun",
+                  "bonus": "1.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "Unstoppable while the Baroness is occupied. 15s Cooldown on Failure to Check Out.",
+              "property_upgrades": [
+                {
+                  "name": "UnstoppableWhileHotelOccupied",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "LateCheckoutCooldown",
+                  "bonus": "15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 78,
+      "name": "Deadman Danny",
+      "class_name": "hero_deadpack",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "marksman",
+        "complexity": 2,
+        "max_health": 695.0,
+        "max_move_speed": 6.4,
+        "sprint_speed": 1.6,
+        "stamina": 3.0,
+        "stamina_regen_per_second": 0.2,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 3.25,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "ability_deadpack_primary_weapon_charge",
+        "name": "Chimera Peace Bringer",
+        "bullet_damage": 15.6,
+        "bullets": 1.0,
+        "cycle_time": 0.25,
+        "clip_size": 14.0,
+        "reload_duration": 3.2,
+        "bullet_speed": 7000.0,
+        "damage_falloff_start_range": 708.661,
+        "damage_falloff_end_range": 1850.39,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 1218,
+        "n_enemy_matches": 549,
+        "enemy_pick_rate_pct": 5.56,
+        "enemy_wr_vs_billy_pct": 46.99,
+        "bullet_dmg_share_pct": 33.7,
+        "ability_dmg_share_pct": 66.3,
+        "bullet_kill_share_pct": 35.5,
+        "melee_kill_share_pct": 2.3,
+        "ability_kill_share_pct": 62.3,
+        "dist_lt20m_pct": 66.6,
+        "dist_ge30m_pct": 33.4,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 43.1,
+          "20": 23.5,
+          "30": 18.3,
+          "40": 8.5,
+          "50": 3.6,
+          "75": 2.5,
+          "100": 0.4,
+          "inf": 0.1
+        },
+        "mean_player_healing": 4483.9,
+        "mean_self_healing": 4480.4,
+        "mean_teammate_healing": 3.4,
+        "mean_pheal_no_fortitude": 3805.3,
+        "mean_heal_lost": 332.6,
+        "fortitude_buy_rate_pct": 17.2,
+        "healing_rite_buy_rate_pct": 1.3,
+        "mean_player_barriering": 2467.8,
+        "mean_teammate_barriering": 7.7,
+        "mean_absorption_provided": 2722.8,
+        "mean_parry_success": 4.23,
+        "mean_parry_miss": 2.73,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "High-Velocity Rounds",
+            "buy_rate_pct": 98.8
+          },
+          {
+            "name": "Improved Spirit",
+            "buy_rate_pct": 87.6
+          },
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 86.8
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 85.4
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 83.1
+          },
+          {
+            "name": "Opening Rounds",
+            "buy_rate_pct": 80.1
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 2603013853,
+          "class_name": "ability_deadpack_chargeblast",
+          "name": "Strix Salvo",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE_PASS_THROUGH_WORLD",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_REFUND_HALF_COOLDOWN_ON_CHANNEL_INTERRUPT",
+            "CITADEL_ABILITY_BEHAVIOR_COUNTS_AS_ABILITY_USE"
+          ],
+          "description": {
+            "desc": "Launch a salvo of spirit missiles that lodge into the ground along a line. The missiles explode after a delay or upon detecting an enemy, dealing spirit damage and marking the target. Shooting a marked enemy with a charged shot consumes a mark to deal bonus spirit damage and apply a fading slow . Hold and drag to select the angle."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "35m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "26.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BuffDuration": "0.0",
+            "ChannelMoveSpeed": "-1",
+            "CoatedDamage": {
+              "value": "45",
+              "scale": 1.012,
+              "scale_type": "ETechPower"
+            },
+            "CoatedDuration": "10.0",
+            "CoatedSlowDuration": "1.5",
+            "CoatedSlowPercent": "40",
+            "Damage": {
+              "value": "27",
+              "scale": 0.62,
+              "scale_type": "ETechPower"
+            },
+            "ExplosionRadius": "3.5m",
+            "MarksTotal": "3",
+            "MineArmTime": "0.3",
+            "MissileGroundDuration": "6.0",
+            "Range": "21m"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "-12s Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-12",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+30 Damage +45 Marked Damage",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "30",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "CoatedDamage",
+                  "bonus": "45",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+2 Missiles, Longer Range, and Improved Spirit Scaling",
+              "property_upgrades": [
+                {
+                  "name": "MarksTotal",
+                  "bonus": "2",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "Range",
+                  "bonus": "14m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "CoatedDamage",
+                  "bonus": "0.322",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "Damage",
+                  "bonus": "0.322",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 1904698842,
+          "class_name": "ability_deadpack_rocketeer",
+          "name": "Chimera Mk1",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_CANNOT_CANCEL_DURING_CHANNEL",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_MOVEMENT",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_FLYING"
+          ],
+          "description": {
+            "desc": "Hold Jump / mantle to fly, building up heat. When max heat is reached, your jetpack will begin to overheat. Overheating: After a short delay, dive to the ground. Upon impact, create an explosion that deals damage and launches you and nearby enemies. If no hero is hit, you stun yourself. Press Ability 2 to dive early. Cooling Down: After overheating, the jetpack cannot be used until it fully cools down. Slows affect you while airborne. You always explode on death."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.7",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "5.0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": {
+              "value": "21.0",
+              "scale": -0.45,
+              "scale_type": "ELevelUpBoons"
+            },
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "ExplosionBulletDamage": {
+              "value": "70",
+              "scale": 1.4,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "ExplosionDamage": {
+              "value": "70",
+              "scale": 1.5,
+              "scale_type": "ETechPower"
+            },
+            "HealOnHit": "0",
+            "Heat": "40.0",
+            "HeatDrainRate": "-3.0",
+            "HeatGainAirDash": "4.0",
+            "HeatGainLaunch": "18.0",
+            "HeatGainRate": "33.0",
+            "HeatGainRateVTOL": "60.0",
+            "HeatPct": "100.0",
+            "MaxHealthSelfDamagePercent": "10",
+            "OverheatStunDelayDuration": "2.5",
+            "OverheatStunDurationSelf": "1.3",
+            "Radius": "6.5m",
+            "TossDuration": "0.9"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "Heat vents faster while grounded",
+              "property_upgrades": [
+                {
+                  "name": "HeatDrainRate",
+                  "bonus": "-4",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "On Hero Hit: Heal and take no self damage",
+              "property_upgrades": [
+                {
+                  "name": "HealOnHit",
+                  "bonus": "125",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SelfDamageReductionOnPlayerHitPercent",
+                  "bonus": "100",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HealOnHit",
+                  "bonus": "1.7",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "On Hero Hit: -50% Cooldown and +120 Spirit Damage",
+              "property_upgrades": [
+                {
+                  "name": "ExplosionDamage",
+                  "bonus": "120",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "OverheatLockoutDurationReductionOnPlayerHitPercent",
+                  "bonus": "50",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 374042410,
+          "class_name": "ability_deadpack_flamethrower",
+          "name": "Jettison Fuel",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_SILENT_CAST_FAILURE_FEEDBACK",
+            "CITADEL_ABILITY_BEHAVIOR_START_COOLDOWN_ON_TOGGLE_OFF",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_AIM_FACING_ENEMY",
+            "CITADEL_ABILITY_BEHAVIOR_REQUIRE_ABILITY_BUTTON_TO_CANCEL",
+            "CITADEL_ABILITY_BEHAVIOR_DO_NOT_CANCEL_ON_PARRY",
+            "CITADEL_ABILITY_BEHAVIOR_COUNTS_AS_ABILITY_USE"
+          ],
+          "description": {
+            "desc": "Spray fuel dealing weapon damage over time and shredding bullet resist , building up to a huge backblast that deals spirit damage and knocks you backwards. Vents the jetpack when dealing damage."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.0",
+            "AbilityCastRange": "22.0m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "22.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "2.0",
+            "AbilityUnitTargetLimit": "1",
+            "BackblastConeAngle": "40",
+            "BeamWidth": "2.75m",
+            "BuffDuration": "0.0",
+            "BulletResistReduction": "-15",
+            "ChannelMoveSpeed": "-1",
+            "DPS": {
+              "value": "30.0",
+              "scale": 0.8,
+              "scale_type": "EBaseWeaponDamageIncrease"
+            },
+            "DebuffDuration": "7.0",
+            "HeatGainRate": "-1.0",
+            "HeatGainRateHittingEnemy": "-20.0",
+            "ScorchDamage": {
+              "value": "35",
+              "scale": 0.95,
+              "scale_type": "ETechPower"
+            },
+            "SlowDuration": "0.0",
+            "TickRate": "0.1"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "+60 Burst Damage On Backblast Hit: +18% Fire Rate for 7s",
+              "property_upgrades": [
+                {
+                  "name": "ScorchDamage",
+                  "bonus": "60",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BonusFireRate",
+                  "bonus": "18",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BuffDuration",
+                  "bonus": "7",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "-10% Bullet Resist Shred On Backblast Hit: Apply a Mark",
+              "property_upgrades": [
+                {
+                  "name": "BulletResistReduction",
+                  "bonus": "-10",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BurstMarkStacks",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 1026127931,
+          "class_name": "ability_deadpack_ultimate",
+          "name": "Close The Deal",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DEACTIVATE_CROUCH_TOGGLE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_USE_INSTANT_CAST_UNIT_TARGET_UI",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_SET_QUICK_CAST"
+          ],
+          "description": {
+            "desc": "Grab an enemy and give them a hands-on demonstration, flying high into the air before crashing back to the ground. You and the participant take spirit damage over time while falling and spirit damage upon impact. Damage is increased to enemies under 50% health."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.5",
+            "AbilityCastRange": "10.0m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "135.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityPostCastDuration": "0.1",
+            "AbilityUnitTargetLimit": "1",
+            "BonusDamagePercent": "55",
+            "ChannelMoveSpeed": "-1",
+            "Damage": {
+              "value": "70.0",
+              "scale": 1.0,
+              "scale_type": "ETechPower"
+            },
+            "DamagePerMeter": {
+              "value": "3.0",
+              "scale": 0.09,
+              "scale_type": "ETechPower"
+            },
+            "LowHealthEnemyThresholdPct": "50",
+            "MaxHeight": "1700",
+            "SelfDamagePercent": "25.0",
+            "StunDuration": {
+              "value": "0.5",
+              "scale": 1.0,
+              "scale_type": ""
+            },
+            "StunDurationSelf": "0.4"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Damage",
+                  "bonus": "90.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-35.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+0.5s Stun +8.0 Damage / Meter",
+              "property_upgrades": [
+                {
+                  "name": "DamagePerMeter",
+                  "bonus": "8.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "StunDuration",
+                  "bonus": "0.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hero_id": 88,
+      "name": "Baba",
+      "class_name": "hero_baba",
+      "batch_id": 2,
+      "base_stats": {
+        "hero_type": "mystic",
+        "complexity": 1,
+        "max_health": 740.0,
+        "max_move_speed": 6.4,
+        "sprint_speed": 1.6,
+        "stamina": 2.0,
+        "stamina_regen_per_second": 0.222,
+        "light_melee_damage": 50.0,
+        "heavy_melee_damage": 116.0,
+        "base_health_regen": 2.5,
+        "bullet_armor_damage_reduction": -4.0,
+        "tech_armor_damage_reduction": 8.0,
+        "crit_damage_received_scale": 1.0
+      },
+      "weapon_summary": {
+        "class_name": "citadel_weapon_baba_set",
+        "name": "Bunko-Night Special",
+        "bullet_damage": 9.15,
+        "bullets": 3.0,
+        "cycle_time": 0.31,
+        "clip_size": 15.0,
+        "reload_duration": 2.5,
+        "bullet_speed": 7000.0,
+        "damage_falloff_start_range": 590.551,
+        "damage_falloff_end_range": 1653.543,
+        "damage_falloff_end_scale": 0.1,
+        "range": 7000.0,
+        "burst_shot_count": 1.0,
+        "intra_burst_cycle_time": 0.0
+      },
+      "telemetry": {
+        "n_all_matches": 752,
+        "n_enemy_matches": 462,
+        "enemy_pick_rate_pct": 4.68,
+        "enemy_wr_vs_billy_pct": 53.68,
+        "bullet_dmg_share_pct": 12.2,
+        "ability_dmg_share_pct": 87.8,
+        "bullet_kill_share_pct": 12.3,
+        "melee_kill_share_pct": 7.4,
+        "ability_kill_share_pct": 80.3,
+        "dist_lt20m_pct": 67.0,
+        "dist_ge30m_pct": 33.0,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 37.0,
+          "20": 30.0,
+          "30": 15.9,
+          "40": 8.4,
+          "50": 3.7,
+          "75": 3.5,
+          "100": 0.9,
+          "inf": 0.6
+        },
+        "mean_player_healing": 5861.0,
+        "mean_self_healing": 5707.0,
+        "mean_teammate_healing": 153.9,
+        "mean_pheal_no_fortitude": 5745.7,
+        "mean_heal_lost": 787.4,
+        "fortitude_buy_rate_pct": 3.2,
+        "healing_rite_buy_rate_pct": 8.4,
+        "mean_player_barriering": 5835.7,
+        "mean_teammate_barriering": 538.0,
+        "mean_absorption_provided": 5622.4,
+        "mean_parry_success": 2.42,
+        "mean_parry_miss": 2.94,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 97.9
+          },
+          {
+            "name": "Superior Duration",
+            "buy_rate_pct": 77.4
+          },
+          {
+            "name": "Duration Extender",
+            "buy_rate_pct": 71.5
+          },
+          {
+            "name": "Reactive Barrier",
+            "buy_rate_pct": 71.1
+          },
+          {
+            "name": "Mystic Regeneration",
+            "buy_rate_pct": 69.1
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 66.9
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "slot": "signature1",
+          "ability_id": 1282689113,
+          "class_name": "ability_baba_bubbling_brew",
+          "name": "Threadsap",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST"
+          ],
+          "description": {
+            "desc": "Weave a scraggly thread that follows your crosshair before bursting along its path, dealing spirit damage and stealing enemy Spirit , increased in effectiveness for Baba. While holding stolen Spirit , Baba deals bonus spirit damage with every bullet."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "35m",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "1",
+            "AbilityCooldown": "26.0",
+            "AbilityCooldownBetweenCharge": "6",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "ChannelMoveSpeed": "-1",
+            "Damage": "50.0",
+            "DebuffDuration": "10",
+            "ExplodeRadius": "3.5m",
+            "ExplodeTime": "0.9",
+            "ExplodeTimeInterval": "0.05",
+            "MagicDamagePerBullet": {
+              "value": "18",
+              "scale": 0.3,
+              "scale_type": ""
+            },
+            "MaxStacks": {
+              "value": "45",
+              "scale": 2.0,
+              "scale_type": "ELevelUpBoons"
+            },
+            "ProjectileSpacingThinkInterval": "0.05",
+            "ProjectileSpeed": "2600.0",
+            "ProjectileTurnMaxDegrees": "270",
+            "ProjectileTurnRate": "220.0",
+            "PullDistance": "0m",
+            "PullDuration": "0.6",
+            "StolenSpiritEffectiveness": "175",
+            "TechPowerGain": {
+              "value": "10",
+              "scale": 0.9,
+              "scale_type": "ELevelUpBoons"
+            }
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "MagicDamagePerBullet",
+                  "bonus": "8",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-12s Cooldown +6s Debuff Duration",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-12",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DebuffDuration",
+                  "bonus": "6",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+1 Charge On Hit: Pull enemies 7m",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCharges",
+                  "bonus": "1",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "PullDistance",
+                  "bonus": "7m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature2",
+          "ability_id": 3122124161,
+          "class_name": "ability_baba_bench_run",
+          "name": "Granny Long Legs",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_NON_COMBAT",
+            "CITADEL_ABILITY_BEHAVIOR_CASTABLE_WHILE_BUSY"
+          ],
+          "description": {
+            "desc": "Your bench's legs extend, granting bonus move speed , higher jumps, Debuff Resistance and Melee Resistance . Light Melee: Perform a kick that knocks enemies back and deals spirit damage . Heavy Melee: Perform a ground pound that applies knockup , slow , and deals spirit damage . Hold Crouch / slide to charge a high jump, release to jump."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.0",
+            "AbilityCastRange": "0",
+            "AbilityChannelTime": "0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "30",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "10",
+            "AbilityUnitTargetLimit": "1",
+            "AirDashDistancePercent": "20",
+            "BonusMeleeRange": "2m",
+            "BonusMoveSpeed": "5m",
+            "ChannelMoveSpeed": "1m",
+            "ChargedJumpForwardForce": "300",
+            "CrouchMoveSpeedBonus": "3.5m",
+            "DashDistancePercent": "20",
+            "EndLaunchMaxLingerTime": "3",
+            "GravityScalePercent": "80",
+            "GroundPoundFallTimeReductionPercent": "30",
+            "GroundPoundKnockUpDuration": "0.3",
+            "GroundPoundKnockUpHeight": "2.54m",
+            "HeavyMeleeDashSlowPercent": "-25",
+            "HeavyMeleeSlowDuration": "2",
+            "HeavyMeleeSlowPercent": "50",
+            "HeavyMeleeSpiritDamage": {
+              "value": "75",
+              "scale": 0.9,
+              "scale_type": "ETechPower"
+            },
+            "JumpSoundLayerVolumeMax": "-4.0",
+            "JumpSoundLayerVolumeMin": "-60.0",
+            "KickKnockbackDuration": "0.45",
+            "LightKickKnockbackDistance": "8m",
+            "LightKickKnockbackHeight": "0.75m",
+            "MaxJumpHeight": "250",
+            "MeleeLifesteal": "0",
+            "MeleeLifestealNonHeroPct": "60",
+            "MeleeResist": "25",
+            "MeleeSpiritDamage": {
+              "value": "26",
+              "scale": 0.32,
+              "scale_type": "ETechPower"
+            },
+            "MinJumpHeight": "75",
+            "MoveWhileShootingSpeedPenaltyReductionPercent": "100",
+            "Radius": "8m",
+            "RisingGravityScalePercent": "50",
+            "StatusResistancePercent": "25"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+2.5m Move Speed",
+              "property_upgrades": [
+                {
+                  "name": "BonusMoveSpeed",
+                  "bonus": "2.5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "-7.0s Cooldown",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-7.0",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+15% Resists +50% Melee Lifesteal",
+              "property_upgrades": [
+                {
+                  "name": "StatusResistancePercent",
+                  "bonus": "15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MeleeResist",
+                  "bonus": "15",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "MeleeLifesteal",
+                  "bonus": "50",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature3",
+          "ability_id": 2003165630,
+          "class_name": "ability_baba_hexing_brew",
+          "name": "Baba's Brew",
+          "ability_type": "signature",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_CANNOT_CANCEL_DURING_CHANNEL",
+            "CITADEL_ABILITY_BEHAVIOR_PROJECTILE_FIRED_AS_BULLET",
+            "CITADEL_ABILITY_BEHAVIOR_COOLDOWN_ON_CHANNEL_END",
+            "CITADEL_ABILITY_BEHAVIOR_DONT_INTERRUPT_SLIDE_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_HOLDS_AT_MAX_CHANNEL",
+            "CITADEL_ABILITY_BEHAVIOR_CAN_CAST_ON_ZIPLINE"
+          ],
+          "description": {
+            "desc": "Brew a pot of tea that applies a magical effect in an area when thrown, cycling over time in a random order between a soothing barrier , Silence , or scalding burn that deals spirit damage over time and reduces spirit resist . Press to pause or resume brewing."
+          },
+          "properties": {
+            "AbilityCastDelay": "0",
+            "AbilityCastRange": "12m",
+            "AbilityChannelTime": "1.0",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "28.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityUnitTargetLimit": "1",
+            "BarrierDuration": "8",
+            "BarrierWindow": "1.6",
+            "BurnDuration": "8",
+            "ChannelMoveSpeed": "-1",
+            "CombatBarrier": {
+              "value": "90",
+              "scale": 0.7,
+              "scale_type": "ETechPower"
+            },
+            "DamagePerSecond": {
+              "value": "12",
+              "scale": 0.13,
+              "scale_type": "ETechPower"
+            },
+            "FireWindow": "1.6",
+            "Radius": "6m",
+            "SelfCastForwardOffset": "1m",
+            "SilenceDuration": "2.75",
+            "SilenceWindow": "1.6",
+            "SpiritResistReduction": "-15"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "Radius",
+                  "bonus": "3m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-14",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+33.33% Brew Effectiveness",
+              "property_upgrades": [
+                {
+                  "name": "BrewEffectiveness",
+                  "bonus": "33.33",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DamagePerSecond",
+                  "bonus": "33.33",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "DamagePerSecond",
+                  "bonus": "1.3333",
+                  "upgrade_type": "EMultiplyScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "33.33",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "CombatBarrier",
+                  "bonus": "1.3333",
+                  "upgrade_type": "EMultiplyScale",
+                  "scale_stat_filter": "ETechPower"
+                },
+                {
+                  "name": "SilenceDuration",
+                  "bonus": "33.33",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "SpiritResistReduction",
+                  "bonus": "33.33",
+                  "upgrade_type": "EMultiplyBase",
+                  "scale_stat_filter": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slot": "signature4",
+          "ability_id": 299875845,
+          "class_name": "ability_baba_ultimate_2",
+          "name": "Feed The Birds",
+          "ability_type": "ultimate",
+          "behaviours": [
+            "CITADEL_ABILITY_BEHAVIOR_CHANNELLED",
+            "CITADEL_ABILITY_BEHAVIOR_NO_TARGET",
+            "CITADEL_ABILITY_BEHAVIOR_DISPLAYS_DAMAGE_IMPACT",
+            "CITADEL_ABILITY_BEHAVIOR_COOLDOWN_ON_CHANNEL_END",
+            "CITADEL_ABILITY_BEHAVIOR_TRIGGER_CANCEL_MASH_PROTECTION_ON_CAST",
+            "CITADEL_ABILITY_BEHAVIOR_REQUIRE_ABILITY_BUTTON_TO_CANCEL",
+            "CITADEL_ABILITY_BEHAVIOR_SHOW_CAST_RANGE_AS_SAT_SPHERE_WHILE_CASTING"
+          ],
+          "description": {
+            "desc": "Cover targets in front of you with bread , adding a stacking slow . When the channel ends a flock of pigeons bombard the targets, dealing spirit damage and hexing each target into a pigeon , increasing in both damage and duration based on bread count."
+          },
+          "properties": {
+            "AbilityCastDelay": "0.15",
+            "AbilityCastRange": "20m",
+            "AbilityChannelTime": "6.5",
+            "AbilityCharges": "0",
+            "AbilityCooldown": "150.0",
+            "AbilityCooldownBetweenCharge": "-1.0",
+            "AbilityDuration": "0",
+            "AbilityPostCastDuration": "0.6",
+            "AbilityUnitTargetLimit": "9999",
+            "BarrageMaxDamage": {
+              "value": "650",
+              "scale": 1.6,
+              "scale_type": "ETechPower"
+            },
+            "BarrageStartDelayMax": "1.8",
+            "BarrageStartDelayMin": "1.2",
+            "ChannelMoveSpeed": "99m",
+            "FinalTickDelay": "1.2",
+            "HexDuration": "2.75",
+            "LockonConeAngle": "40",
+            "LosingLockGraceTime": "1.0",
+            "MaxLockonStacks": "1",
+            "MaxSlow": "32",
+            "TickDamageIncreasePerHit": "30",
+            "TickInterval": "0.15",
+            "TimeToGainLockonStack": "0.7",
+            "TimeToLoseLockonStack": "2",
+            "TimeToMaxStacks": "4"
+          },
+          "upgrades": [
+            {
+              "tier": 1,
+              "desc": "+5m Cast Range +32% Max Slow",
+              "property_upgrades": [
+                {
+                  "name": "MaxSlow",
+                  "bonus": "32",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "AbilityCastRange",
+                  "bonus": "5m",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 2,
+              "desc": "",
+              "property_upgrades": [
+                {
+                  "name": "AbilityCooldown",
+                  "bonus": "-55",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                }
+              ]
+            },
+            {
+              "tier": 3,
+              "desc": "+125 Max Damage +125 Spirit Scaling +0.5s Max Duration",
+              "property_upgrades": [
+                {
+                  "name": "BarrageMaxDamage",
+                  "bonus": "125",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "HexDuration",
+                  "bonus": "0.5",
+                  "upgrade_type": "",
+                  "scale_stat_filter": ""
+                },
+                {
+                  "name": "BarrageMaxDamage",
+                  "bonus": "1.5",
+                  "upgrade_type": "EAddToScale",
+                  "scale_stat_filter": "ETechPower"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

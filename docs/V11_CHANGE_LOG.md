@@ -261,3 +261,42 @@ Copy this structure for every new phase entry:
     2. *User Governance Question:* Should deciding which roadmap phase an out-of-scope observation belongs in remain strictly PM scope (worker describes gap unplaced) rather than worker-suggested?
     3. *User Modeling Critique (kept unplaced for PM triage):* `death_ttk_s` only captures fights ending in death; evaluating Billy's build value should consider total potential fight length and survival-driven team impact (when Billy survives longer, he keeps dealing damage, absorbing damage, and peeling so his team fights longer/more effectively; when he dies, the team collapses faster).
     4. *Data Quirk Noted:* `cus_acc_*` columns in `v2` parquets are per-interval counts (NOT cumulative like `stats_*`).
+---
+
+## Phase 1A-0: Audit Prep, 156-Item Reference Screen & Stratified 4-Batch Lock (2027-01-01 -- DONE)
+
+- **Branch / Commit:** `exp/v11-dev` (base: `5c1ffd9`; committed & pushed on `exp/v11-dev` after PM Final Review Turn 1)
+- **Mode:** Deterministic Audit Prep, Asset/Telemetry Extraction & Schema Lock (zero physics, solver, timeline, or calibration edits; PM+User authorized `docs/PLAYBOOK.md` governance amendments applied in Review Turn 1)
+- **Hypothesis Budget / Degrees of Freedom:** `0` (deterministic data prep, rubric/schema specification, and non-binding item scan only)
+- **Requested vs. Actually Implemented:**
+  - *Requested:* Reconcile hero IDs across `data/assets/`, `src/counter_potency.py`, and `data/v11_prebroker_train.parquet` (`n=9,882`); inspect `ability_stats` format; screen all 156 shop items; extract per-hero Train telemetry and stratified `11/11/11/10` 4-batch split; pass Stop 1 Design Gate; implement `src/prep_hero_audit.py` + Git-tracked `data/audit_packets/` (`manifest.json`, `batch_1..4.json`) with zero legacy `counter_potency.py` anchoring; initialize `docs/ENEMY_ABILITY_AUDIT.md`; update `docs/V11_DEV_STATE.md` (incl. Phase 2A & Phase 6B Fed-Carry & Build-Aware Enemy Threat Weighting escalation) and `docs/V11_CHANGE_LOG.md`; verify all hard gates.
+  - *Actually Implemented:*
+    - Reconciled exact `43/43` enemy hero parity (`data/assets/heroes.json`, `src/counter_potency.py`, `data/v11_prebroker_train.parquet` `n=9,882`, `4/4` signature/ult abilities per hero, lowest coverage `Baba` `n=752` / `4.7%` enemy-side) and `156/156` shop item parity `[VDATA][TELEMETRY]`.
+    - Verified `ability_stats` (`34,956/108,702` enemy rows, `12` unique keys) tracks permanent-stacking counters only (not general per-ability damage/casts), confirming packet design pairing full `.vdata` ability specs with hero-level Train telemetry `[TELEMETRY]`.
+    - Applied Stop 1 PM + User architectural pivot: decoupled hero-kit physics from subjective counterbuy sorting, expanded rubric to **14 orthogonal hero-kit axes** (`raw x reliability = effective`, explicit `enemy_barrier_shield_threat` + per-ability `barrier_damage_type`, split `single_hit_spirit_nuke_threat` vs. `telegraphed_spell_parry_dodge_threat`, promoted `ability_cast_spam_threat`), saved 156-item `.vdata` scan purely as non-binding `phase2a_axis_coupling_candidates` in `manifest.json`, and stripped all legacy `src/counter_potency.py` values out of `batch_1..4.json`.
+    - Created `src/prep_hero_audit.py` (`465` lines, `28,642` bytes, includes `--generate` and `--print-batch B --slice START:END` reader + Vault guard) and generated Git-tracked `data/audit_packets/`: `manifest.json` (`100.2 KB`), `batch_1.json` (`182.3 KB`), `batch_2.json` (`177.9 KB`), `batch_3.json` (`177.2 KB`), `batch_4.json` (`158.1 KB`) in `0.37s`.
+    - Initialized `docs/ENEMY_ABILITY_AUDIT.md` (`137` lines) with locked 14-axis rubric, provenance key, 5-band calibration anchors, JSON/Markdown schemas, and 4-batch completion tracker.
+    - Updated `docs/V11_DEV_STATE.md` (Section 3.8, Phase 1A-0 status, 14-axis architecture, and Phase 2A / Phase 6B Fed-Carry & Build-Aware Enemy Threat Weighting user escalation), `docs/V11_CHANGE_LOG.md`, and applied PM+User authorized `docs/PLAYBOOK.md` governance amendments in Review Turn 1 (Meta-Principle, Interface-First Delegation, Visible PM Freshness Ticker, Direct User<->Worker Domain Loop & No-Rushing Ownership, Broadened PM Handoff Routing, and drop post-mortem rule). Left `docs/ASSUMPTIONS_AND_RECALIBRATION.md` untouched (zero new model priors introduced).
+  - *Deferred / Out-of-Scope:* Subjective hero ability scoring (Batches 1-4), cross-batch consistency check & post-audit diff vs. legacy `src/counter_potency.py` (Red-Team), and mechanical item-to-axis coupling (Phase 2A).
+- **Hard Invariants (PASS / FAIL):**
+  - `py_compile -W error` (`src/prep_hero_audit.py`): **PASS** | BOM scan (`src/` + `scripts/`, `18` `.py` files): **PASS** (`0` remaining)
+  - Packet invariants (`data/audit_packets/`): **PASS** (`43/43` unique enemy heroes, `0` duplicates, Billy #72 excluded, `4/4` abilities each, `0` legacy `counter_potency` strings or imports, `0` Vault access, pure ASCII + no BOM across all 5 JSON files, `--print-batch 1 --slice 0:2` verified).
+  - Legacy parity (`eval_train_gate.py --compare-baseline data/v10_p3j_oof_baseline.npz`, `19.93s`): **PASS** (exact `0.000000` `mean_delta`, `0.000000` `paired_se`, `aligned = true`, `5/5` splits exact `0.0`).
+  - Hygiene & frozen archives: **PASS** (`pure_ascii=True`, `bom=False` across all 5 `docs/` files and 5 `data/audit_packets/*.json` files; Vault parquets and all frozen `v10.0` archives untouched).
+  - Build/ability/slot/active legality & export checks: `N/A` (zero physics, solver, timeline, or export edits).
+- **Isolated + Cumulative Telemetry (NEUTRAL `Delta` ONLY):**
+  - *Baseline Reference:* `data/v10_p3j_oof_baseline.npz` (`mean_cv_pcorr = +0.0392`, `n_train = 13,908`).
+  - *Cumulative Stack:* `Delta = +0.0000 +/- 0.0000` (`z = +0.00`, `5/5` splits exact `0.0`).
+  - *3-Option Symmetric Diagnosis:* `N/A` (zero physics, solver, or calibration edits).
+- **Material Movers (`>= 1.0%` up to top 10 + total count; or top 2-3 if none `>= 1.0%`):**
+  - `N/A (zero physics, solver, or calibration changes)`
+- **Assumptions Added / Updated (`docs/ASSUMPTIONS_AND_RECALIBRATION.md`):**
+  - `None` (zero new model or calibration priors introduced; Batches 1-4 will tag hero-level reliability judgments `[ASSUMPTION]` directly inside `data/v11_hero_ability_audit.json`).
+- **Unknowns / `[UNCERTAIN - ESCALATE]` Items:**
+  - `None` new in Phase 1A-0 (Batches 1-4 will surface per-ability `.vdata` ambiguities such as Dispel/Counterspell edge cases into the PM triage queue).
+- **Process Log, Bugs & Snags:**
+  - *Turns:* Execution Turns = `7` (incl. `0` retries; plus `1` Stop 1 PM+User Design Gate between Turns 2 and 3) | Post-Report Review Turns = `1` (PM+User authorized `docs/PLAYBOOK.md` governance amendments, pre-commit gates, and commit/push on `exp/v11-dev`).
+  - *Bugs & Retries (Nature & Quantity):* `0` total (`0` script/relay bugs, `0` code/logic bugs, `0` environment/API snags, `0` platform drops).
+  - *Quirks & Out-of-Scope User Escalations:*
+    - `ability_stats` in `v2` parquets contains only `12` permanent-stacking keys across `34,956/108,702` enemy rows (not general per-ability damage/casts); documented cleanly in `manifest.json` and packet telemetry design.
+    - User escalation (already placed by PM into Phase 2A & Phase 6B in `docs/V11_DEV_STATE.md`): **Fed-Carry & Build-Aware Enemy Threat Weighting** (non-uniform enemy threat weighting by net worth / damage share / item build, plus fed single-carry / spirit-nuker Flex stress scenarios).

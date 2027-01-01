@@ -24,6 +24,8 @@ This document is the authoritative operating manual for Project Manager (PM) cha
 ## 2. PM Charter & Governance
 
 ### 2.1 PM vs. Worker Boundaries
+- **Meta-Principle -- Make, Record, Question & Consolidate Principles:** Always distill recurring workflow/engineering lessons into generalizable principles; record approved principles on disk in `docs/PLAYBOOK.md` (PM + User sign-off); actively question principles whenever friction or better first-principles designs surface; and periodically review `docs/PLAYBOOK.md` at PM handoffs or major milestones to consolidate repeated narrow rules into broader principles whenever doing so improves clarity without losing failure-preventing specificity.
+- **Interface-First Delegation:** The PM frames objectives, cross-phase interface contracts, and hard constraints without pre-judging low-level domain taxonomies in the dark; Workers inspect live code, `.vdata`, and telemetry to propose concrete definitions/options and may recommend spawning a narrower specialist worker rather than forcing the PM to guess.
 - **PM Owns:**
   - Multi-phase roadmap sequencing, dependency management, milestone gating, and **all phase placement decisions for out-of-scope observations** (strictly PM scope).
   - High-level problem framing, hypothesis generation, and hypothesis-budget tracking.
@@ -45,6 +47,8 @@ Hand off to a fresh PM chat whenever **any** of the following triggers fires:
 2. **Turn Budget:** Approximately **15-20 substantive turns** in the current PM chat.
 3. **Packet Volume:** After approximately **3-4 large worker handoff packets** have been digested.
 4. **Context Drift:** At the **first sign** of context compression, forgotten constraints, or factual slippage.
+
+- **Visible PM Freshness Ticker:** Print a 1-line freshness ticker at the end of every PM reply (`PM Freshness: Turn N/18 | Completed Phases: ... | Worker Packets: K/4 | Planned Handoff: ...`) so replacement triggers stay visible in real time.
 
 **PM Replacement Methodology (Mandatory Sequence):**
 1. Verify that all current repo truth is written cleanly to disk across the four permanent `v11` ledger files:
@@ -88,7 +92,8 @@ Spawn a **fresh, read-only Red-Team worker** (a new chat that did **not** write 
 - **Target Session Sizing:**
   - Discovery / read-only audit workers: **~2-4 execution turns**.
   - Implementation / ablation workers: **~4-8 execution turns**.
-- **Turn-Splitting (Same Chat) & Proactive Ceilings:** Proactively split work across sequential turns to prevent platform response-generation drops: never bundle multi-file `src/` patches + ablation scripts + doc updates into one turn; cap inline PS-embedded Python scripts at **~150-180 lines**; and separate long Stop-gate or analytical writeups from large code blocks. If a platform drop still occurs, **NEVER** silently compress or omit reasoning on retry -- explicitly split into sequential `Part 1` / `Part 2` turns.
+- **Turn-Splitting (Same Chat) & Proactive Ceilings:** Proactively split work across sequential turns to prevent platform response-generation drops: never bundle multi-file `src/` patches + ablation scripts + doc updates into one turn; cap inline PS-embedded Python scripts at **~150-180 lines**; and separate long Stop-gate or analytical writeups from large code blocks. If a platform drop still occurs, **NEVER** silently compress or omit reasoning on retry -- explicitly split into sequential `Part 1` / `Part 2` turns. If a platform response-generation drop recurs under the ~150-180 line / turn-splitting ceilings, run a targeted post-mortem of the failing chat's payload, stdout, and turn structure before adding further Playbook rules.
+- **Direct User <-> Worker Domain Loop & No-Rushing Ownership:** Route live gameplay intuition, `.vdata` interpretation, and "why is X modeled this way?" directly between User and Worker inside the Worker chat first (no lossy LLM-to-LLM telephone through PM). Actively encourage both PM and Workers to ask the User targeted questions. When the User defers ("I don't know" / "proceed as you see fit"), take ownership without stalling AND without rushing into a snap guess: dig deeper into live code, `.vdata`, and telemetry first, recommend/spawn a narrower specialist worker if warranted, and only commit to a logged `[ASSUMPTION]` in `docs/ASSUMPTIONS_AND_RECALIBRATION.md` if direct verification cannot resolve it.
 - **Chat-Splitting (New Chat):** Propose a clean chat split whenever:
   1. Work must touch **>2-3 coupled subsystems**,
   2. An unexpected upstream bug blocks the scoped task,
@@ -147,6 +152,7 @@ Treat negative and positive empirical shifts with equal skepticism. For every ma
 ### 3.7 Anti-Over-Conciseness, Mandatory Process Log & 1-Click PM Handoff Block
 - **Completeness Beats Brevity (No-Truncation Recovery):** On all handoffs, diagnostic tables, and permanent docs, preserve exact numbers, commit hashes, file paths, parameter values, and caveats. Do not compress away nuances that a fresh PM or worker chat needs to avoid repeating mistakes; if a reply risks hitting platform output limits or suffers a drop, split it into sequential `Part 1` / `Part 2` turns rather than omitting reasoning.
 - **Explicit User-vs-PM Addressing & 1-Click PM Relay Block:** Every worker reply MUST clearly label whether the next action is for the **User** or the **PM**. Wrap EVERY PM-bound payload (Stop-gate proposals, Q&A replies, split proposals, or final handoffs) in a single fenced `text` code block titled `=== <PHASE> <TYPE> ===` for 1-click copy-paste.
+- **Broadened PM Handoff Routing (With Worker Discretion):** Standard triggers for a 1-click PM relay block are (a) cross-phase architecture/interface sign-off or conflict, (b) skeptical math/statistical/anti-bias review, (c) scope/split/specialist-spawn calls, and (d) pre-commit gate approval -- plus explicit worker discretion to escalate broader tradeoffs or ambiguities where architectural review adds value (while keeping raw `.vdata`/gameplay Q&A direct with the User first).
 - **Mandatory Closing Format:** Every worker's final / approval-gate report MUST end with:
   1. A verbose **Process Log & Snags** section reporting:
      - Exact **Execution Turns** vs. **Post-Report Review Turns**,

@@ -1,0 +1,3314 @@
+{
+  "schema_version": "v11_audit_manifest_v1",
+  "patch_anchor": "Pre-Broker Patch 5044 / Client 6913",
+  "architecture_note": "Hero-kit physics decoupled from counterbuy sorting. Phase 1A audits what enemy kits physically do across 14 orthogonal axes; Phase 2A couples shop items to axes mechanically.",
+  "train_source": {
+    "parquet_path": "data/v11_prebroker_train.parquet",
+    "n_matches": 9882,
+    "min_start_time_utc": "2026-11-30 03:00:55+00:00",
+    "max_start_time_utc": "2026-12-09 23:57:03+00:00"
+  },
+  "axes_14": [
+    {
+      "id": 1,
+      "key": "aerial_vertical_kite",
+      "desc": "Sustained flight, hover, high verticality, or aerial kiting geometry."
+    },
+    {
+      "id": 2,
+      "key": "mobility_dash_escape",
+      "desc": "Dashes, blinks, teleports, zips, high-speed escapes, and movement-ability reliance."
+    },
+    {
+      "id": 3,
+      "key": "channel_interrupt_vuln",
+      "desc": "High-value channeled abilities vulnerable to hard interrupts (note: Silence Wave does NOT interrupt)."
+    },
+    {
+      "id": 4,
+      "key": "ability_cast_silence_vuln",
+      "desc": "Combat dependence on active ability casts/combos disrupted by Silence or Curse."
+    },
+    {
+      "id": 5,
+      "key": "ability_cast_spam_threat",
+      "desc": "Ability cast frequency, multi-charge mechanics, and low-CD rotation density from .vdata CDs/charges."
+    },
+    {
+      "id": 6,
+      "key": "gun_carry_disarm_fr_vuln",
+      "desc": "Sustained weapon/bullet DPS dependence vulnerable to Disarm, fire-rate slow, or bullet immunity."
+    },
+    {
+      "id": 7,
+      "key": "bullet_onhit_proc_threat",
+      "desc": "Reliance on bullet-applied on-hit buildup, stacks, or proc mechanics (distinct from flat bullet DPS)."
+    },
+    {
+      "id": 8,
+      "key": "in_combat_sustain_threat",
+      "desc": "Active-fight kit healing/lifesteal (explicitly stripped of OOC Fortitude/Healing Rite)."
+    },
+    {
+      "id": 9,
+      "key": "enemy_barrier_shield_threat",
+      "desc": "Self and team barriers/shields from hero kit + core items (tracks bullet/spirit/all barrier type)."
+    },
+    {
+      "id": 10,
+      "key": "cleansable_debuff_threat",
+      "desc": "Impact of non-ultimate / non-stun debuffs (bombs, DoTs, roots, marks, slows) removable by cleanses."
+    },
+    {
+      "id": 11,
+      "key": "hard_cc_unstoppable_threat",
+      "desc": "Stuns, chains, immobilizes, sleeps, fears, silences, and ult CC relevant to Unstoppable/Debuff Resist."
+    },
+    {
+      "id": 12,
+      "key": "single_hit_spirit_nuke_threat",
+      "desc": "High single-instance spirit damage spikes (distinct from sustained spirit DoTs)."
+    },
+    {
+      "id": 13,
+      "key": "telegraphed_spell_parry_dodge_threat",
+      "desc": "Telegraphed/reactable spells, channels, or lethal ults relevant to spell-parry, invuln-dodge, or cheat-death timing."
+    },
+    {
+      "id": 14,
+      "key": "melee_parry_threat",
+      "desc": "Enemy reliance on melee attacks, close-range melee punish, or melee-brawl aggression."
+    }
+  ],
+  "rubric": {
+    "scoring_rule": "Score every ability and every 14-axis entry as raw in [0.00, 1.00] (0.05 steps) and reliability in [0.00, 1.00] (0.05 steps); effective = round(raw * reliability, 2) deterministically.",
+    "anti_paper_trap_rule": "Separate raw mechanical threat when landed from practical realization vs Billy in live Phantom+ fights (windup, dodgeability, hitbox, conditional trigger, CD uptime, close-range geometry, Train build/telemetry).",
+    "provenance_tags": [
+      "[VDATA]",
+      "[TELEMETRY]",
+      "[ASSUMPTION]",
+      "[UNCERTAIN - ESCALATE]"
+    ],
+    "scale_anchors": {
+      "0.00-0.10": "Negligible / None (no relevant kit mechanic on this axis).",
+      "0.15-0.35": "Minor / Situational (secondary, long-CD, or low-reliability mechanic).",
+      "0.40-0.60": "Moderate / Secondary (meaningful secondary contribution OR high raw discounted by ~0.55-0.70 practical reliability).",
+      "0.65-0.80": "Strong / Core Pattern (major recurring combat mechanic encountered routinely vs Billy).",
+      "0.85-0.95": "Defining / Must-Answer (kit-defining mechanic with high practical reliability; reserve 0.96-1.00 for near-100% deterministic interactions)."
+    },
+    "ability_json_fields": {
+      "required": [
+        "ability_id",
+        "class_name",
+        "name",
+        "slot",
+        "ability_type",
+        "damage_type",
+        "vdata_key_facts",
+        "mechanic_flags",
+        "raw_threat_vs_billy",
+        "reliability_mult",
+        "effective_threat",
+        "paper_trap_note",
+        "provenance",
+        "escalations"
+      ],
+      "mechanic_flags": {
+        "is_aerial_or_vertical": "bool",
+        "is_movement_ability": "bool",
+        "is_channeled": "bool",
+        "channel_interruptible": "bool",
+        "applies_cc": "list[stun|root|silence|disarm|sleep|pull|slow|fear|none]",
+        "cleansable_dispel_magic": "yes|no|partial|uncertain",
+        "cleansable_divine_barrier": "yes|no|partial|uncertain",
+        "blocked_by_unstoppable": "yes|no|partial|uncertain",
+        "parryable_by_counterspell": "yes|no|partial|uncertain",
+        "provides_in_combat_heal": "bool",
+        "provides_ooc_heal": "bool",
+        "provides_barrier": "none|self|ally_or_team",
+        "barrier_damage_type": "none|bullet|spirit|all",
+        "is_single_hit_spirit_nuke": "bool",
+        "is_melee_or_close_brawl": "bool",
+        "applies_anti_heal": "bool",
+        "buff_strippable_by_curse": "bool"
+      }
+    },
+    "item_potency_overrides_policy": "Strictly optional/exceptional (default {}). Record ONLY concrete .vdata edge-case interactions (e.g., Silence Wave not interrupting channels). Batch 1-4 workers do NOT score manual item columns."
+  },
+  "batches": [
+    {
+      "batch_id": 1,
+      "file": "data/audit_packets/batch_1.json",
+      "hero_count": 11,
+      "hero_ids": [
+        19,
+        63,
+        11,
+        80,
+        27,
+        20,
+        77,
+        76,
+        84,
+        52,
+        85
+      ],
+      "hero_names": [
+        "Shiv",
+        "Mina",
+        "Dynamo",
+        "Silver",
+        "Yamato",
+        "Ivy",
+        "Apollo",
+        "Graves",
+        "Rat King",
+        "Mirage",
+        "Solomon"
+      ],
+      "mean_enemy_pick_rate_pct": 13.24,
+      "sum_enemy_pick_rate_pct": 145.7,
+      "mean_bullet_dmg_share_pct": 32.2,
+      "kit_sustain_ge3500_count": 9,
+      "barrier_ge1500_count": 5
+    },
+    {
+      "batch_id": 2,
+      "file": "data/audit_packets/batch_2.json",
+      "hero_count": 11,
+      "hero_ids": [
+        31,
+        65,
+        2,
+        10,
+        1,
+        14,
+        18,
+        8,
+        69,
+        78,
+        88
+      ],
+      "hero_names": [
+        "Lash",
+        "Venator",
+        "Seven",
+        "Paradox",
+        "Infernus",
+        "Holliday",
+        "Mo & Krill",
+        "McGinnis",
+        "The Doorman",
+        "Deadman Danny",
+        "Baba"
+      ],
+      "mean_enemy_pick_rate_pct": 14.41,
+      "sum_enemy_pick_rate_pct": 158.5,
+      "mean_bullet_dmg_share_pct": 32.4,
+      "kit_sustain_ge3500_count": 8,
+      "barrier_ge1500_count": 4
+    },
+    {
+      "batch_id": 3,
+      "file": "data/audit_packets/batch_3.json",
+      "hero_count": 11,
+      "hero_ids": [
+        13,
+        15,
+        6,
+        50,
+        17,
+        58,
+        66,
+        35,
+        86,
+        79,
+        12
+      ],
+      "hero_names": [
+        "Haze",
+        "Bebop",
+        "Abrams",
+        "Pocket",
+        "Grey Talon",
+        "Vyper",
+        "Victor",
+        "Viscous",
+        "Violet",
+        "Rem",
+        "Kelvin"
+      ],
+      "mean_enemy_pick_rate_pct": 14.3,
+      "sum_enemy_pick_rate_pct": 157.3,
+      "mean_bullet_dmg_share_pct": 33.7,
+      "kit_sustain_ge3500_count": 8,
+      "barrier_ge1500_count": 5
+    },
+    {
+      "batch_id": 4,
+      "file": "data/audit_packets/batch_4.json",
+      "hero_count": 10,
+      "hero_ids": [
+        25,
+        64,
+        67,
+        3,
+        16,
+        7,
+        81,
+        4,
+        87,
+        60
+      ],
+      "hero_names": [
+        "Warden",
+        "Drifter",
+        "Paige",
+        "Vindicta",
+        "Calico",
+        "Wraith",
+        "Celeste",
+        "Lady Geist",
+        "Nurse Harrow",
+        "Sinclair"
+      ],
+      "mean_enemy_pick_rate_pct": 13.86,
+      "sum_enemy_pick_rate_pct": 138.6,
+      "mean_bullet_dmg_share_pct": 30.6,
+      "kit_sustain_ge3500_count": 8,
+      "barrier_ge1500_count": 5
+    }
+  ],
+  "phase2a_axis_coupling_candidates": [
+    {
+      "item_id": 3776945997,
+      "name": "Extra Charge",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 968099481,
+      "name": "Extra Spirit",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 2462046703,
+      "name": "Golden Goose Egg",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "BonusGoldPerMinute"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Gain souls over time , as long as you are alive. | Hatch the egg, gaining souls and permanent buffs . The value of the egg grows the longer you hold onto it. Gain a permanent buff per 80 Souls accrued when hatched. | Hatch the egg, gaining souls and permanent "
+    },
+    {
+      "item_id": 1998374645,
+      "name": "Mystic Burst",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityChargeUpTime",
+        "Damage"
+      ],
+      "desc_snippet": "Charges up over time with bonus spirit damage , causing abilities dealing more than 80 damage to deal additional damage. | Charges up over time with bonus spirit damage , causing abilities dealing more than 80 damage to deal additional damage."
+    },
+    {
+      "item_id": 754480263,
+      "name": "Mystic Expansion",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "TechRangeMultiplier"
+      ],
+      "desc_snippet": "Imbue an ability to increase its range and effect radius . | Imbue an ability to increase its range and effect radius ."
+    },
+    {
+      "item_id": 1439347412,
+      "name": "Mystic Regeneration",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "Regeneration",
+        "RegenerationDuration"
+      ],
+      "desc_snippet": "Dealing spirit damage to enemy Heroes grants you Bonus regeneration . Stacks when dealing damage to different heroes. | Dealing spirit damage to enemy Heroes grants you Bonus regeneration . Stacks when dealing damage to different heroes."
+    },
+    {
+      "item_id": 2922054143,
+      "name": "Rusted Barrel",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": true,
+      "matched_tags": [
+        "disarm_fr_slow",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BulletArmorReduction",
+        "Damage",
+        "FireRateSlow"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Target an enemy to reduce their Fire Rate and Bullet Resistance . | Target an enemy to reduce their Fire Rate and Bullet Resistance ."
+    },
+    {
+      "item_id": 465043967,
+      "name": "Spirit Strike",
+      "slot": "spirit",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "SpiritDamage",
+        "TechArmorDamageReduction"
+      ],
+      "desc_snippet": "When you perform a Light or Heavy Melee attack against a hero, deal extra spirit damage with the attack and reduce the target's Spirit Resist . Cooldown is 2x longer for Light Melee hits. | When you perform a Light or Heavy Melee attack against a hero, deal ex"
+    },
+    {
+      "item_id": 1150006784,
+      "name": "Arcane Surge",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "cast_spam_reactive"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusAbilityDurationPercent",
+        "SpiritPower",
+        "TechRangeMultiplierBuff"
+      ],
+      "desc_snippet": "After you Dash-Jump , the next ability you use within 7s will have bonus Range, Duration, and Spirit Power . | After you Dash-Jump , the next ability you use within 7s will have bonus Range, Duration, and Spirit Power ."
+    },
+    {
+      "item_id": 2971868509,
+      "name": "Bullet Resist Shredder",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "BulletArmorReduction"
+      ],
+      "desc_snippet": "Reduces Bullet Resist on enemies when you deal spirit damage . | Reduces Bullet Resist on enemies when you deal spirit damage ."
+    },
+    {
+      "item_id": 1976391348,
+      "name": "Cold Front",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "Damage",
+        "EndRadius",
+        "MovementSpeedSlow"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Release an expanding ice blast that deals spirit damage and Slows targets it hits. | Release an expanding ice blast that deals spirit damage and Slows targets it hits."
+    },
+    {
+      "item_id": 380806748,
+      "name": "Compress Cooldown",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "CooldownReduction"
+      ],
+      "desc_snippet": "Imbue an ability to reduce its Cooldown . | Imbue an ability to reduce its Cooldown ."
+    },
+    {
+      "item_id": 2951612397,
+      "name": "Duration Extender",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusAbilityDurationPercent"
+      ],
+      "desc_snippet": "Imbue an ability to increase its Duration . | Imbue an ability to increase its Duration ."
+    },
+    {
+      "item_id": 7409189,
+      "name": "Improved Spirit",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1102081447,
+      "name": "Mystic Slow",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "GroundDashReductionPercent",
+        "MovementSpeedSlow"
+      ],
+      "desc_snippet": "When the target takes spirit damage , they have their Move Speed reduced. | When the target takes spirit damage , they have their Move Speed reduced."
+    },
+    {
+      "item_id": 2081037738,
+      "name": "Mystic Vulnerability",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "TechArmorDamageReduction"
+      ],
+      "desc_snippet": "When an enemy takes spirit damage , they have their spirit resist reduced. | When an enemy takes spirit damage , they have their spirit resist reduced."
+    },
+    {
+      "item_id": 84321454,
+      "name": "Quicksilver Reload",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityChargeUpTime",
+        "AmmoReloadPercent",
+        "BonusFireRate",
+        "Damage"
+      ],
+      "desc_snippet": "Your imbued ability charges up over time with bonus spirit damage , bonus fire rate , and reloads bullets on use. | Your imbued ability charges up over time with bonus spirit damage , bonus fire rate , and reloads bullets on use."
+    },
+    {
+      "item_id": 1813726886,
+      "name": "Slowing Hex",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "GroundDashReductionPercent",
+        "SlowPercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Slows movement of enemy target. Also Silences their movement-based items and abilities . Increases the target's gravity. Does not affect target's stamina usage. | Slows movement of enemy target. Also Silences their movement-based items and abilities . Increase"
+    },
+    {
+      "item_id": 1219329868,
+      "name": "Spirit Sap",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "MagicResistReduction",
+        "TechPowerReduction"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Target an enemy to reduce their Spirit Resist and Spirit Power . | Target an enemy to reduce their Spirit Resist and Spirit Power ."
+    },
+    {
+      "item_id": 1925087134,
+      "name": "Suppressor",
+      "slot": "spirit",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "disarm_fr_slow",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "FireRateSlow"
+      ],
+      "desc_snippet": "When you deal spirit damage to enemies, you also reduce their Fire Rate . | When you deal spirit damage to enemies, you also reduce their Fire Rate ."
+    },
+    {
+      "item_id": 3144988365,
+      "name": "Decay",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "anti_heal",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "DotHealthPercent",
+        "HealAmpReceivePenaltyPercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Inflict damage over time to a target, dealing damage based on their current health. Decay's damage is non-lethal and does not apply item procs. | Inflict damage over time to a target, dealing damage based on their current health. Decay's damage is non-lethal a"
+    },
+    {
+      "item_id": 2061878743,
+      "name": "Disarming Hex",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "disarm_fr_slow",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BulletArmorReduction",
+        "StatusEffectDisarmed"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Disarms enemy target and reduces their Bullet Resist . | Disarms enemy target and reduces their Bullet Resist ."
+    },
+    {
+      "item_id": 1193964439,
+      "name": "Greater Expansion",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "TechRangeMultiplier"
+      ],
+      "desc_snippet": "Increases the range and effect radius of your abilities and items. | Increases the range and effect radius of your abilities and items."
+    },
+    {
+      "item_id": 1254091416,
+      "name": "Knockdown",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "StatusEffectStun"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Apply a Stun after 2s . Stun duration is increased against airborne targets. Increases the target's gravity for the duration of the stun. | Apply a Stun after 2s . Stun duration is increased against airborne targets. Increases the target's gravity for the dura"
+    },
+    {
+      "item_id": 2947183272,
+      "name": "Radiant Regeneration",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusMoveSpeed",
+        "HealingPerCast",
+        "Regeneration",
+        "RegenerationDuration"
+      ],
+      "desc_snippet": "While in-combat, Heal and gain bonus Movement Speed for a short duration when you cast an ability. | Dealing spirit damage to enemy Heroes grants you Bonus regeneration . Stacks when dealing damage to different heroes. | While in-combat, Heal and gain bonus Mo"
+    },
+    {
+      "item_id": 787198704,
+      "name": "Rapid Recharge",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 619484391,
+      "name": "Silence Wave",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "Damage",
+        "StatusEffectEMP"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Launch an expanding projectile which Silences enemies for a short duration and deals impact damage. Silence does not interrupt channeling abilities. | Launch an expanding projectile which Silences enemies for a short duration and deals impact damage. Silence d"
+    },
+    {
+      "item_id": 3190916303,
+      "name": "Spirit Snatch",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "SpiritDamage",
+        "TechArmorGain",
+        "TechPowerGain"
+      ],
+      "desc_snippet": "When you perform a Light or Heavy Melee attack against a hero, the attack deals extra spirit damage and steals Spirit Resist and Spirit Power . Effects are reduced by 30% for Light Melee hits. | When you perform a Light or Heavy Melee attack against a hero, th"
+    },
+    {
+      "item_id": 3261353684,
+      "name": "Superior Cooldown",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "CooldownReduction"
+      ],
+      "desc_snippet": "Reduces the Cooldown of your abilities. | Reduces the Cooldown of your abilities."
+    },
+    {
+      "item_id": 2717651715,
+      "name": "Superior Duration",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusAbilityDurationPercent"
+      ],
+      "desc_snippet": "Increases the duration of your abilities and items. | Increases the duration of your abilities and items."
+    },
+    {
+      "item_id": 1292979587,
+      "name": "Surge of Power",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "FireRateBonus",
+        "ImbuedTechPower",
+        "MovementSpeedBonusDuration"
+      ],
+      "desc_snippet": "Imbue an ability with permanent Spirit Power . When that ability is used, gain bonus Move Speed and maintain full speed while attacking. | Imbue an ability with permanent Spirit Power . When that ability is used, gain bonus Move Speed and maintain full speed w"
+    },
+    {
+      "item_id": 2121044373,
+      "name": "Tankbuster",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityChargeUpTime",
+        "CurrentHealthDamage",
+        "Damage"
+      ],
+      "desc_snippet": "Charges up over time with bonus spirit damage , causing abilities dealing more than 165 damage to deal additional damage. Ignores Spirit Resistance. | Charges up over time with bonus spirit damage , causing abilities dealing more than 165 damage to deal additi"
+    },
+    {
+      "item_id": 395944548,
+      "name": "Torment Pulse",
+      "slot": "spirit",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "anti_heal",
+        "melee"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "DamagePulseAmount",
+        "DamagePulseRadius"
+      ],
+      "desc_snippet": "Periodically deals spirit damage to the closest two enemies nearby. | Periodically deals spirit damage to the closest two enemies nearby."
+    },
+    {
+      "item_id": 3812615317,
+      "name": "Arctic Blast",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "Damage",
+        "EndRadius",
+        "FreezeDuration"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Release an expanding ice blast that deals spirit damage , Freezing and then Slowing targets it hits. Slowed targets have their stamina regen frozen | Release an expanding ice blast that deals spirit damage , Freezing and then Slowing targets it hits. Slowed ta"
+    },
+    {
+      "item_id": 2519598785,
+      "name": "Boundless Spirit",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 2617435668,
+      "name": "Cursed Relic",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "disarm_fr_slow"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "OutgoingDamagePenaltyPercent",
+        "StatusEffectDisarmed",
+        "StatusEffectEMP"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Curses an enemy - interrupting, Silencing, Disarming , and preventing item usage . Removes all non-ultimate buffs . Your own Damage Output is reduced for the duration. | Curses an enemy - interrupting, Silencing, Disarming , and preventing item usage . Removes"
+    },
+    {
+      "item_id": 630839635,
+      "name": "Echo Shard",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "ImbuedCooldownMultiplier"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Reset the cooldown of the imbued non-ultimate ability. This item's cooldown is increased by the cooldown of the imbued ability . | Reset the cooldown of the imbued non-ultimate ability. This item's cooldown is increased by the cooldown of the imbued ability ."
+    },
+    {
+      "item_id": 3005970438,
+      "name": "Escalating Exposure",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "MagicIncreasePerStack",
+        "MaxStacks",
+        "ProcCooldown"
+      ],
+      "desc_snippet": "Dealing spirit damage applies a stacking Spirit Amp that increases your spirit damage to the target. | Dealing spirit damage applies a stacking Spirit Amp that increases your spirit damage to the target."
+    },
+    {
+      "item_id": 2533252781,
+      "name": "Ethereal Shift",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusMoveSpeed",
+        "BonusSpirit",
+        "BuffDuration",
+        "TechResist"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Instantly enter a void state and become Invulnerable for a short duration. | Instantly enter a void state and become Invulnerable for a short duration. | Afterwards, gain a variety of temporary buffs:"
+    },
+    {
+      "item_id": 2142980412,
+      "name": "Focus Lens",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "MagicResistReduction",
+        "PercentDamage",
+        "ResistReductionDuration",
+        "StatusEffectEMP",
+        "TechPowerReduction"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Target an enemy to Silence them. A portion of all damage dealt during the silence gets applied to the target when the silence wears off. | Target an enemy to Silence them. A portion of all damage dealt during the silence gets applied to the target when the sil"
+    },
+    {
+      "item_id": 493591231,
+      "name": "Lightning Scroll",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "Damage",
+        "DelayBeforeStun",
+        "StatusEffectStun"
+      ],
+      "desc_snippet": "Damage from your ultimate applies a stun and deals bonus spirit damage after a short delay. | Damage from your ultimate applies a stun and deals bonus spirit damage after a short delay. | This effect can only trigger once per target per ultimate. | Mystic Slow"
+    },
+    {
+      "item_id": 2800629741,
+      "name": "Magic Carpet",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [
+        "AbilityDuration",
+        "FlyMoveSpeed",
+        "SummonDuration"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Summon a Magic Carpet that will fly you away. While flying you are immune to slows and doing any action will dismiss the carpet. Cannot use abilities while the carpet is being summoned. | Summon a Magic Carpet that will fly you away. While flying you are immun"
+    },
+    {
+      "item_id": 3919289022,
+      "name": "Mercurial Magnum",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityChargeUpTime",
+        "AmmoReloadPercent",
+        "BonusFireRate",
+        "BulletsBonusMagicDamage",
+        "Damage"
+      ],
+      "desc_snippet": "Your imbued ability charges up over time with bonus spirit damage , bonus fire rate , and reloads bullets on use. Until your next reload, your bullets deal bonus spirit damage based on your Spirit Power. | Your imbued ability charges up over time with bonus sp"
+    },
+    {
+      "item_id": 3577481646,
+      "name": "Mystic Reverb",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "DelayDuration",
+        "ImbueAbilityLifesteal",
+        "MovementSpeedSlow",
+        "Radius",
+        "TechDamagePercent"
+      ],
+      "desc_snippet": "Imbue an ability with Lifesteal and to apply slow on a hit target and deal an additional percentage of the damage dealt to enemies around the target after a short delay."
+    },
+    {
+      "item_id": 677738769,
+      "name": "Refresher",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Reset the cooldown of all your abilities and restore all your charges . | Reset the cooldown of all your abilities and restore all your charges ."
+    },
+    {
+      "item_id": 2417568017,
+      "name": "Scourge",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "AbilityDuration",
+        "AuraRadius",
+        "MaxHealthPercentAsDPS",
+        "StatusResistancePercent",
+        "TechResist"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Apply Spirit Resist , Debuff Resist and an aura on a friendly target that deals damage to enemies proportional to their max health. Existing debuffs on the target are reduced. Can be self cast. | Apply Spirit Resist , Debuff Resist and an aura on a friendly ta"
+    },
+    {
+      "item_id": 343572757,
+      "name": "Spirit Burn",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "DPS",
+        "DamageThreshold",
+        "DebuffDuration",
+        "ExplosionDamage",
+        "HealAmpReceivePenaltyPercent",
+        "ImmunityDuration"
+      ],
+      "desc_snippet": "Dealing significant spirit damage to an enemy within 5s causes an explosion dealing damage and a burn to that enemy. While burning, enemies take damage over time and receive reduced healing. The cooldown is per enemy, so each target can only be burned once per"
+    },
+    {
+      "item_id": 915014646,
+      "name": "Transcendent Cooldown",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "CooldownReduction",
+        "ItemCooldownReduction"
+      ],
+      "desc_snippet": "Reduces the Cooldown of your abilities and items. | Reduces the Cooldown of your abilities and items."
+    },
+    {
+      "item_id": 1152158042,
+      "name": "Vortex Web",
+      "slot": "spirit",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "CaptureRadius",
+        "GroundDashReductionPercent",
+        "SlowPercent",
+        "StatusEffectImmobilize",
+        "TetherDuration"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Throw a vacuum grenade, pulling all enemies into a small area and applying Slowing Hex . Alt Cast to Target Unit Directly. | Throw a vacuum grenade, pulling all enemies into a small area and applying Slowing Hex . Alt Cast to Target Unit Directly."
+    },
+    {
+      "item_id": 3633614685,
+      "name": "Extra Health",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 2829638276,
+      "name": "Extra Regen",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 4139877411,
+      "name": "Extra Stamina",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "cc_aerial_mobility"
+      ],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1672893796,
+      "name": "Grit",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": true,
+      "matched_tags": [
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "BarrierDuration",
+        "CombatBarrier"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Gain a Barrier for a short duration. | Gain a Barrier for a short duration."
+    },
+    {
+      "item_id": 1710079648,
+      "name": "Healing Rite",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "BonusSprintSpeed",
+        "RegenDuration",
+        "TotalHealthRegen"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Grant Regen and Sprint Speed to the target. Gets dispelled if you take damage from enemy players or objectives. Can be self-cast. | Grant Regen and Sprint Speed to the target. Gets dispelled if you take damage from enemy players or objectives. Can be self-cast"
+    },
+    {
+      "item_id": 1437614329,
+      "name": "Melee Lifesteal",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "LifestrikeHeal"
+      ],
+      "desc_snippet": "Your next Melee attack heals you . This heal is 30% effective vs non-heroes. Cooldown is 1.5x as long for Light Melee hits. | Your next Melee attack heals you . This heal is 30% effective vs non-heroes. Cooldown is 1.5x as long for Light Melee hits."
+    },
+    {
+      "item_id": 4204808176,
+      "name": "Rebuttal",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry",
+        "melee"
+      ],
+      "innate_tags": [
+        "anti_heal",
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusDamagePercent",
+        "BuffDuration",
+        "ParrySuccessHealPercentage"
+      ],
+      "desc_snippet": "On a successful Parry against an enemy Hero, Heal yourself for the damage parried and returns that damage to the target, and temporarily gain increased damage. | On a successful Parry against an enemy Hero, Heal yourself for the damage parried and returns that"
+    },
+    {
+      "item_id": 3399065363,
+      "name": "Sprint Boots",
+      "slot": "vitality",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1235347618,
+      "name": "Battle Vest",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BaseAttackDamagePercent",
+        "BonusFireRate"
+      ],
+      "desc_snippet": "While you are above 65% health , gain weapon damage and bonus fire rate . | While you are above 65% health , gain weapon damage and bonus fire rate ."
+    },
+    {
+      "item_id": 499683006,
+      "name": "Bullet Lifesteal",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1047818222,
+      "name": "Debuff Reducer",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "StatusResistancePercent"
+      ],
+      "desc_snippet": "Reduces the duration of all negative effects applied to you. | Reduces the duration of all negative effects applied to you."
+    },
+    {
+      "item_id": 3970837787,
+      "name": "Enchanter's Emblem",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "CooldownReduction",
+        "TechPower"
+      ],
+      "desc_snippet": "While you are above 65% health , gain bonus Spirit and Cooldown Reduction . | While you are above 65% health , gain bonus Spirit and Cooldown Reduction ."
+    },
+    {
+      "item_id": 2447176615,
+      "name": "Enduring Speed",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "SlowResistancePercent"
+      ],
+      "desc_snippet": "Reduces the effect of enemy Move Speed penalties. | Reduces the effect of enemy Move Speed penalties."
+    },
+    {
+      "item_id": 857669956,
+      "name": "Guardian Ward",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "BuffDuration",
+        "GuardianWardCombatBarrier"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Provide the target with a Barrier and temporary Move Speed . Can be self-cast. Cooldown is reduced by half when cast on someone else. | Provide the target with a Barrier and temporary Move Speed . Can be self-cast. Cooldown is reduced by half when cast on some"
+    },
+    {
+      "item_id": 2603935618,
+      "name": "Healbane",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "HealAmpReceivePenaltyPercent",
+        "HealOnKill"
+      ],
+      "desc_snippet": "Your spirit damage reduces the enemy's Incoming Healing . If an enemy hero dies under this effect, you receive a large heal. | Your spirit damage reduces the enemy's Incoming Healing . If an enemy hero dies under this effect, you receive a large heal."
+    },
+    {
+      "item_id": 2566692615,
+      "name": "Healing Booster",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "HealAmpCastPercent"
+      ],
+      "desc_snippet": "Increases the effectiveness of your healing . | Increases the effectiveness of your healing ."
+    },
+    {
+      "item_id": 1644605047,
+      "name": "Reactive Barrier",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility",
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "VexBarrierCombatBarrier"
+      ],
+      "desc_snippet": "Gain a Barrier when you are Stunned, Chained, Immobilized, Slept or Silenced . | Gain a Barrier when you are Stunned, Chained, Immobilized, Slept or Silenced ."
+    },
+    {
+      "item_id": 2059712766,
+      "name": "Restorative Locket",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "cast_spam_reactive"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "HealPerStack",
+        "MaxStacks",
+        "MaxStaminaRestore"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "When an enemy uses an ability within 32mm range from you, store one Restoration Stack . Consume all stacks to heal yourself and replenish up to 3 stamina based on how many stacks you have. | When an enemy uses an ability within 32mm range from you, store one R"
+    },
+    {
+      "item_id": 3361075077,
+      "name": "Return Fire",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BulletDamageReflectedPct",
+        "SpiritDamageReflectedPct"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Automatically fire a bullet towards any attacker who damages you with their abilities or weapon. | Automatically fire a bullet towards any attacker who damages you with their abilities or weapon."
+    },
+    {
+      "item_id": 876563814,
+      "name": "Spirit Lifesteal",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 112198670,
+      "name": "Spirit Shielding",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BarrierDuration",
+        "CombatBarrier",
+        "DamageThreshold",
+        "DamageWindow",
+        "TechResist"
+      ],
+      "desc_snippet": "Gain a Barrier whenever you take significant spirit damage from enemy Heroes in a small time frame. | Gain a Barrier whenever you take significant spirit damage from enemy Heroes in a small time frame."
+    },
+    {
+      "item_id": 3074274290,
+      "name": "Trophy Collector",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "MaxStacks",
+        "StackingBonusSprintSpeed",
+        "StackingGoldPerMinute",
+        "StackingTechRangeMultiplier"
+      ],
+      "desc_snippet": "Whenever you score an assist or kill , gain extra sprint , ability range and passive soul generation . This effect stacks and persists through death. | Whenever you score an assist or kill , gain extra sprint , ability range and passive soul generation . This "
+    },
+    {
+      "item_id": 805079544,
+      "name": "Weapon Shielding",
+      "slot": "vitality",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BarrierDuration",
+        "BulletResist",
+        "CombatBarrier",
+        "DamageThreshold",
+        "DamageWindow"
+      ],
+      "desc_snippet": "Gain a Barrier whenever you take significant weapon damage from enemy Heroes in a small time frame. | Gain a Barrier whenever you take significant weapon damage from enemy Heroes in a small time frame."
+    },
+    {
+      "item_id": 3140772621,
+      "name": "Bullet Resilience",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BulletResistBelowThreshold",
+        "HealthThreshold"
+      ],
+      "desc_snippet": "When below 50% health , gain additional Bullet Resist . | When below 50% health , gain additional Bullet Resist ."
+    },
+    {
+      "item_id": 1414025773,
+      "name": "Counterspell",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "BuffDuration",
+        "HealOnSuccess",
+        "SpellParryDuration",
+        "SpiritPower"
+      ],
+      "desc_snippet": "Your next parry protects you from the damage and effects of enemy abilities and items . On a successful spell parry heal and gain move speed and Spirit . | Your next parry protects you from the damage and effects of enemy abilities and items . On a successful "
+    },
+    {
+      "item_id": 3731635960,
+      "name": "Dispel Magic",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "ActiveBonusMoveSpeed",
+        "BuffDuration",
+        "HealOnActivate"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Purge all non-ultimate negative effects currently applied to you. If any effects were removed, heal yourself and gain a move speed bonus . Cannot be used while Stunned or Slept. | Purge all non-ultimate negative effects currently applied to you. If any effects"
+    },
+    {
+      "item_id": 3585132399,
+      "name": "Fortitude",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusMoveSpeed",
+        "HealLifePercentOutOfCombat",
+        "RestoreDelay"
+      ],
+      "desc_snippet": "After not taking damage for a period, gain health regen. | When you are above 75% health , you have bonus Move Speed . | After not taking damage for a period, gain health regen. | When you are above 75% health , you have bonus Move Speed ."
+    },
+    {
+      "item_id": 1409190604,
+      "name": "Fury Trance",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActiveBonusFireRate",
+        "ActiveBonusMoveSpeed",
+        "TechResist"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Grants Fire Rate , Spirit Resistance and Move Speed , and removes the Move Speed penalty while shooting, but Silences you and disables stamina usage and regeneration . | Grants Fire Rate , Spirit Resistance and Move Speed , and removes the Move Speed penalty w"
+    },
+    {
+      "item_id": 2956256701,
+      "name": "Healing Nova",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AuraRadius",
+        "RegenDuration",
+        "TotalHealthRegen"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Heal yourself and nearby allies. | Heal yourself and nearby allies."
+    },
+    {
+      "item_id": 1252627263,
+      "name": "Lifestrike",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "LifestealHeal",
+        "LifestealHealPercent",
+        "SlowDuration",
+        "SlowPercent"
+      ],
+      "desc_snippet": "Your Melee Attack applies Movement Slow and heals you for a percentage of the Melee Damage dealt plus a fixed amount. This heal is 40% effective vs non-heroes. Cooldown is 1.5x as long for Light Melee hits. | Your Melee Attack applies Movement Slow and heals y"
+    },
+    {
+      "item_id": 600033864,
+      "name": "Majestic Leap",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AirControlPercentBarrier",
+        "BarrierDuration",
+        "CombatBarrier",
+        "InterruptCooldown"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Launch yourself high into the air and grant yourself a Barrier . While in the air, you can use the active again to drop down faster. Cannot be used for 5s if attacked by enemy Hero. | Launch yourself high into the air and grant yourself a Barrier . While in th"
+    },
+    {
+      "item_id": 1378931225,
+      "name": "Metal Skin",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActiveMoveSpeedPenalty",
+        "GravityScale",
+        "GroundDashReductionPercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Become immune to bullets . | Become immune to bullets ."
+    },
+    {
+      "item_id": 1804594021,
+      "name": "Rescue Beam",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityChannelTime",
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "HealPercentAmount"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Heals a target allied hero and yourself for a percentage of Max Health . Once while healing, you can Pull the target towards you. Can be self-cast. | Heals a target allied hero and yourself for a percentage of Max Health . Once while healing, you can Pull the "
+    },
+    {
+      "item_id": 2163598980,
+      "name": "Spirit Resilience",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "HealthThreshold",
+        "TechResistBelowThreshold"
+      ],
+      "desc_snippet": "When below 50% health , gain additional Spirit Resist. | When below 50% health , gain additional Spirit Resist."
+    },
+    {
+      "item_id": 334300056,
+      "name": "Stamina Mastery",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": "Allows an additional use of Air Jump or Air Dash before landing. | Allows an additional use of Air Jump or Air Dash before landing."
+    },
+    {
+      "item_id": 865958998,
+      "name": "Veil Walker",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "HealOnVeil",
+        "InvisDuration",
+        "StatusEffectInvisible"
+      ],
+      "desc_snippet": "Walking through a cosmic veil grants you Stealth , Heal and increased Move Speed . | Walking through a cosmic veil grants you Stealth , Heal and increased Move Speed ."
+    },
+    {
+      "item_id": 3270001687,
+      "name": "Warp Stone",
+      "slot": "vitality",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "BulletResist",
+        "CasterBuffDuration"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Teleport straight ahead, gaining Bullet Resist . | Teleport straight ahead, gaining Bullet Resist ."
+    },
+    {
+      "item_id": 3361811174,
+      "name": "Cheat Death",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "DeathImmunityDamageReduction",
+        "DeathImmunityDuration",
+        "HealAmpReceivePenaltyPercent"
+      ],
+      "desc_snippet": "When you would take lethal damage, instead become temporarily death immune and remove all non-stun debuffs . While death immune, you deal reduced damage and have reduced healing ."
+    },
+    {
+      "item_id": 2407781327,
+      "name": "Colossus",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "shred_pct_hp",
+        "damage_type_mit",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusMeleeDamagePercent",
+        "BuffBulletResist",
+        "BuffTechResist",
+        "ModelScaleGrowthTooltip",
+        "Radius",
+        "SlowPercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Grow larger in size , gaining bullet resist , spirit resist , and melee damage . Nearby enemies suffer from slow and have reduced dash speed . | Grow larger in size , gaining bullet resist , spirit resist , and melee damage . Nearby enemies suffer from slow an"
+    },
+    {
+      "item_id": 1662311306,
+      "name": "Divine Barrier",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist",
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "BuffDuration",
+        "CombatBarrier"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Remove all non-stun debuffs from the target and provide them with a Barrier and Move Speed . Can be self-cast. Cooldown is reduced by half when cast on someone else. | Remove all non-stun debuffs from the target and provide them with a Barrier and Move Speed ."
+    },
+    {
+      "item_id": 2820116164,
+      "name": "Diviner's Kevlar",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BuffDuration",
+        "CombatBarrier",
+        "TechPower"
+      ],
+      "desc_snippet": "Upon casting an ultimate ability gain a Barrier and temporary Spirit Power . | Upon casting an ultimate ability gain a Barrier and temporary Spirit Power ."
+    },
+    {
+      "item_id": 1427630806,
+      "name": "Healing Tempo",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "anti_heal"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusFireRate",
+        "BonusMoveSpeed",
+        "BuffDuration"
+      ],
+      "desc_snippet": "Applying heal to yourself or an ally grants the target bonus fire rate and bonus move speed . Does not apply on innate Regen or passive Bullet/Spirit Lifesteals. | Applying heal to yourself or an ally grants the target bonus fire rate and bonus move speed . Do"
+    },
+    {
+      "item_id": 951866250,
+      "name": "Indomitable",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist",
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [
+        "anti_heal",
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "VexBarrierCombatBarrier"
+      ],
+      "desc_snippet": "The next Stun, Chain, Immobilize, Sleep, Silence or Fear is automatically cleansed. When this happens, you gain a barrier and all your ability cooldowns get reduced by 20%."
+    },
+    {
+      "item_id": 1797283378,
+      "name": "Infuser",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [
+        "anti_heal",
+        "shred_pct_hp"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "AbilityLifestealPercentHero",
+        "BonusSpirit"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Gain Spirit Lifesteal and Spirit Power . | Gain Spirit Lifesteal and Spirit Power ."
+    },
+    {
+      "item_id": 2037039379,
+      "name": "Inhibitor",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BuildUpPerShot",
+        "DebuffDuration",
+        "HealAmpReceivePenaltyPercent",
+        "OutgoingDamagePenaltyPercent"
+      ],
+      "desc_snippet": "Your bullets build up to reduce the target's outgoing damage and apply healing reduction . | Your bullets build up to reduce the target's outgoing damage and apply healing reduction ."
+    },
+    {
+      "item_id": 1250307611,
+      "name": "Juggernaut",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "disarm_fr_slow"
+      ],
+      "innate_tags": [
+        "anti_heal",
+        "cc_aerial_mobility",
+        "melee"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "FireRateSlow",
+        "FireRateSlowDuration"
+      ],
+      "desc_snippet": "Enemies that shoot you have their Fire Rate slowed."
+    },
+    {
+      "item_id": 865846625,
+      "name": "Leech",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal"
+      ],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": "Reduces the effect of enemy applied healing reduction ."
+    },
+    {
+      "item_id": 1371725689,
+      "name": "Phantom Strike",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "disarm_fr_slow",
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [
+        "AbilityCastRange",
+        "AbilityCooldown",
+        "ImpactDamage",
+        "SlowDuration",
+        "SlowPercent",
+        "StatusEffectDisarmed"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Teleport to an enemy target and pull them to the ground. Dealing damage , Move speed reduction and Disarm . | Teleport to an enemy target and pull them to the ground. Dealing damage , Move speed reduction and Disarm ."
+    },
+    {
+      "item_id": 3491236900,
+      "name": "Plated Armor",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "barrier_reflect_parry"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BulletProcDeflectionPercent",
+        "DeflectionPercent"
+      ],
+      "desc_snippet": "Gain a chance to either deflect incoming bullets, preventing all weapon damage or prevent all on-hit effects from bullets. | Gain a chance to either deflect incoming bullets, preventing all weapon damage or prevent all on-hit effects from bullets."
+    },
+    {
+      "item_id": 1282141666,
+      "name": "Siphon Bullets",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "HealthStealPctHero",
+        "ProcCooldown",
+        "StealDuration"
+      ],
+      "desc_snippet": "Your bullets temporarily steal Max HP from enemies. Enemies regain their stolen health when the debuff expires. | Your bullets temporarily steal Max HP from enemies. Enemies regain their stolen health when the debuff expires."
+    },
+    {
+      "item_id": 1955841979,
+      "name": "Spellbreaker",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "DamageThreshold",
+        "SpiritDamageReductionProc"
+      ],
+      "desc_snippet": "The next instance of high spirit damage you take is significantly reduced. | The next instance of high spirit damage you take is significantly reduced."
+    },
+    {
+      "item_id": 3357231760,
+      "name": "Unstoppable",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "disarm_fr_slow",
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [
+        "anti_heal"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Temporarily suppress negative status effects and become immune to Stun, Silence, Sleep, Root, and Disarm . Cannot be used while Stunned or Slept . | Temporarily suppress negative status effects and become immune to Stun, Silence, Sleep, Root, and Disarm . Cann"
+    },
+    {
+      "item_id": 1055679805,
+      "name": "Vampiric Burst",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [
+        "anti_heal",
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActiveBonusFireRate",
+        "ActiveBonusLifesteal",
+        "ActiveReloadPercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Grants Lifesteal , Fire Rate , and Ammo . This added Ammo is not limited by your max magazine size. | Grants Lifesteal , Fire Rate , and Ammo . This added Ammo is not limited by your max magazine size."
+    },
+    {
+      "item_id": 3028234315,
+      "name": "Witchmail",
+      "slot": "vitality",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "CooldownReductionPerHit",
+        "DamageThreshold"
+      ],
+      "desc_snippet": "Taking heavy hits of spirit damage from an enemy reduces a random ability cooldown . | Taking heavy hits of spirit damage from an enemy reduces a random ability cooldown ."
+    },
+    {
+      "item_id": 1342610602,
+      "name": "Close Quarters",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "melee"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "CloseRangeBonusDamageRange",
+        "CloseRangeBonusWeaponPower"
+      ],
+      "desc_snippet": "Deal additional Weapon Damage when in close range to your target. | Deal additional Weapon Damage when in close range to your target."
+    },
+    {
+      "item_id": 1548066885,
+      "name": "Extended Magazine",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 2010028405,
+      "name": "Headshot Booster",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "HeadShotBonusDamage"
+      ],
+      "desc_snippet": "Your next headshot against an enemy Hero deals bonus weapon damage . | Your next headshot against an enemy Hero deals bonus weapon damage ."
+    },
+    {
+      "item_id": 3077079169,
+      "name": "High-Velocity Rounds",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1009965641,
+      "name": "Monster Rounds",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 668299740,
+      "name": "Rapid Rounds",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 3862866912,
+      "name": "Restorative Shot",
+      "slot": "weapon",
+      "tier": 1,
+      "cost": 800,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "HealFromHero",
+        "HealFromNPC"
+      ],
+      "desc_snippet": "Your next bullet will heal you based on what target you hit. | Your next bullet will heal you based on what target you hit."
+    },
+    {
+      "item_id": 381961617,
+      "name": "Active Reload",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusFireRate",
+        "BonusMoveSpeed",
+        "BulletLifestealPercent"
+      ],
+      "desc_snippet": "While reloading, pressing Reload during the highlighted portion will instantly finish your reload and grant you Fire Rate , Bullet Lifesteal and Move Speed . | While reloading, pressing Reload during the highlighted portion will instantly finish your reload an"
+    },
+    {
+      "item_id": 3403085434,
+      "name": "Fleetfoot",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActiveBonusMoveSpeed",
+        "SlowResistancePercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Gain bonus Move Speed and Slow Resistance . | Removes the Move Speed penalty while shooting. | Removes the Move Speed penalty while shooting. | Gain bonus Move Speed and Slow Resistance ."
+    },
+    {
+      "item_id": 2407033488,
+      "name": "Intensifying Magazine",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BaseAttackDamagePercentAtMaxDuration",
+        "ShootDurationForMax"
+      ],
+      "desc_snippet": "Increases Weapon Damage as you continuously fire your weapon. | Increases Weapon Damage as you continuously fire your weapon."
+    },
+    {
+      "item_id": 3977876567,
+      "name": "Kinetic Dash",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BonusClipSize",
+        "BonusFireRate"
+      ],
+      "desc_snippet": "When you Dash-Jump you gain Fire Rate and bonus Ammo until your next reload. Lasts up to 7s. | When you Dash-Jump you gain Fire Rate and bonus Ammo until your next reload. Lasts up to 7s."
+    },
+    {
+      "item_id": 3331811235,
+      "name": "Long Range",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "LongRangeBonusWeaponPower",
+        "LongRangeBonusWeaponPowerMinRange"
+      ],
+      "desc_snippet": "Deal additional Weapon Damage when beyond a minimum distance from your target. | Deal additional Weapon Damage when beyond a minimum distance from your target."
+    },
+    {
+      "item_id": 26002154,
+      "name": "Melee Charge",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "melee"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusHeavyMeleeDamage"
+      ],
+      "desc_snippet": "Your next Heavy Melee attack against an enemy deals increased damage . | Your next Heavy Melee attack against an enemy deals increased damage ."
+    },
+    {
+      "item_id": 395867183,
+      "name": "Mystic Shot",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "ProcBonusMagicDamage"
+      ],
+      "desc_snippet": "Your next bullet deals bonus spirit damage . | Your next bullet deals bonus spirit damage ."
+    },
+    {
+      "item_id": 2064029594,
+      "name": "Opening Rounds",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BaseAttackDamagePercentBonus"
+      ],
+      "desc_snippet": "Your attacks have additional Weapon Damage against enemies above 50% health . | Your attacks have additional Weapon Damage against enemies above 50% health ."
+    },
+    {
+      "item_id": 1763073141,
+      "name": "Recharging Rush",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "DamageThreshold",
+        "DamageWindow"
+      ],
+      "desc_snippet": "Dealing significant weapon damage replenishes a charge for each of your charged abilities . | Dealing significant weapon damage replenishes a charge for each of your charged abilities ."
+    },
+    {
+      "item_id": 393974127,
+      "name": "Slowing Bullets",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BuildUpPerShot",
+        "GroundDashReductionPercent",
+        "SlowDuration",
+        "SlowPercent"
+      ],
+      "desc_snippet": "Your bullets build up a Movement Slow on enemies. | Your bullets build up a Movement Slow on enemies."
+    },
+    {
+      "item_id": 1144549437,
+      "name": "Spirit Shredder",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityLifestealPercentHero",
+        "DebuffDuration",
+        "TechArmorDamageReduction"
+      ],
+      "desc_snippet": "Your bullets apply a debuff that reduces the Spirit Resist of the target and grants you and your allies Spirit Lifesteal against them. | Your bullets apply a debuff that reduces the Spirit Resist of the target and grants you and your allies Spirit Lifesteal ag"
+    },
+    {
+      "item_id": 3647584222,
+      "name": "Split Shot",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "BonusShotsDuration",
+        "BulletSplitShot",
+        "MaxStacks",
+        "WeaponDamageBonusDuration",
+        "WeaponDamagePerStack"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Make your weapon fire multishot . Hitting more than one Hero per attack will grant a stacking weapon damage bonus . Targets can only be hit once per multishot. | Make your weapon fire multishot . Hitting more than one Hero per attack will grant a stacking weap"
+    },
+    {
+      "item_id": 98582110,
+      "name": "Stalker",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [
+        "anti_heal"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "BulletResistReduction",
+        "DPS",
+        "DebuffDuration",
+        "ProcRadius"
+      ],
+      "desc_snippet": "Dealing weapon damage at close range opens a wound and grants you bonus move speed . Wounded enemies take spirit damage over time , have reduced bullet resist , and are revealed through walls . | Dealing weapon damage at close range opens a wound and grants yo"
+    },
+    {
+      "item_id": 4104549924,
+      "name": "Swift Striker",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 2356412290,
+      "name": "Titanic Magazine",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [],
+      "desc_snippet": ""
+    },
+    {
+      "item_id": 1770441818,
+      "name": "Weakening Headshot",
+      "slot": "weapon",
+      "tier": 2,
+      "cost": 1600,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BulletResistReduction",
+        "DebuffDuration",
+        "HeadshotBonusDamage"
+      ],
+      "desc_snippet": "Landing a Headshot reduces their Bullet Resist . | Landing a Headshot reduces their Bullet Resist ."
+    },
+    {
+      "item_id": 1932939246,
+      "name": "Alchemical Fire",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BulletArmorReduction",
+        "DPS",
+        "DPSMax",
+        "Radius"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Throw a flask that explodes on contact, creating an area that does increasing spirit damage per second and reduces enemy Bullet Resist . 50% less effective vs non-heroes. | Throw a flask that explodes on contact, creating an area that does increasing spirit da"
+    },
+    {
+      "item_id": 3294954488,
+      "name": "Ballistic Enchantment",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "NonHeroStackLimit",
+        "TechRangeMultiplier",
+        "WeaponPowerPerStack",
+        "WeaponPowerPerStackNonHero"
+      ],
+      "desc_snippet": "Imbue an ability with increased range . Dealing damage with that ability grants you increased weapon damage per unique hero hit . Has reduced effect on non-heroes. | Imbue an ability with increased range . Dealing damage with that ability grants you increased "
+    },
+    {
+      "item_id": 1414319208,
+      "name": "Berserker",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "DamageDuration",
+        "DamageToStack",
+        "MaxStacks",
+        "WeaponPowerPerStack"
+      ],
+      "desc_snippet": "Your Weapon Damage increases as you take sustained damage. | Your Weapon Damage increases as you take sustained damage."
+    },
+    {
+      "item_id": 989206714,
+      "name": "Blood Tribute",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "BonusFireRate",
+        "BonusMoveSpeed",
+        "HealthDrainedPerSecond",
+        "StatusResistancePercent"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Toggle: Continually sacrifice Health to improve fire rate , Debuff Resistance and Move Speed . | Toggle: Continually sacrifice Health to improve fire rate , Debuff Resistance and Move Speed ."
+    },
+    {
+      "item_id": 2739107182,
+      "name": "Burst Fire",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActivatedFireRate",
+        "BonusMoveSpeed"
+      ],
+      "desc_snippet": "Briefly gain Fire Rate and Move Speed when one of your bullets hits a hero. | Briefly gain Fire Rate and Move Speed when one of your bullets hits a hero."
+    },
+    {
+      "item_id": 709540378,
+      "name": "Cultist Sacrifice",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "shred_pct_hp"
+      ],
+      "innate_tags": [
+        "damage_type_mit"
+      ],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "BaseAttackDamagePercent",
+        "BonusHealth",
+        "TechRangeMultiplier"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Target an enemy NPC and consume it for 170% Bonus Souls and grants a powerful long lasting buff. | Target an enemy NPC and consume it for 170% Bonus Souls and grants a powerful long lasting buff."
+    },
+    {
+      "item_id": 2463960640,
+      "name": "Escalating Resilience",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BulletResistDuration",
+        "BulletResistPerStack",
+        "MaxArmorStacks"
+      ],
+      "desc_snippet": "Grants Bullet Resist when your bullets hit a hero. Each shot can only grant one stack. | Grants Bullet Resist when your bullets hit a hero. Each shot can only grant one stack."
+    },
+    {
+      "item_id": 690458959,
+      "name": "Express Shot",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "ProcAmmoConsumed",
+        "ProcBaseAttackDamagePercent",
+        "ProcBaseAttackDamagePercentAltFire",
+        "ProcBulletVelocity"
+      ],
+      "desc_snippet": "Your next attack will fire twice in quick succession with increased damage and velocity. This attack consumes extra ammo. | Your next attack will fire twice in quick succession with increased damage and velocity. This attack consumes extra ammo."
+    },
+    {
+      "item_id": 4053935515,
+      "name": "Headhunter",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusMoveSpeed",
+        "HeadShotBonusDamage",
+        "HealPercentPerHeadshot",
+        "MovementSpeedBonusDuration"
+      ],
+      "desc_snippet": "Your next headshot against an enemy Hero deals bonus weapon damage , heal you, and briefly grants bonus move speed . | Your next headshot against an enemy Hero deals bonus weapon damage , heal you, and briefly grants bonus move speed ."
+    },
+    {
+      "item_id": 2108215830,
+      "name": "Heroic Aura",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "ActiveBonusMoveSpeed",
+        "ActiveRadius",
+        "BonusFireRate"
+      ],
+      "passive_keys": [
+        "BulletResist",
+        "Radius"
+      ],
+      "desc_snippet": "Provides Bullet Resist to nearby friendly units. | Provides move speed and fire rate to you and nearby allies. Minions get double value. | Provides Bullet Resist to nearby friendly units. | Provides move speed and fire rate to you and nearby allies. Minions ge"
+    },
+    {
+      "item_id": 2678489038,
+      "name": "Hollow Point",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BaseAttackDamagePercent",
+        "BulletArmorReduction",
+        "DebuffDuration"
+      ],
+      "desc_snippet": "When you are above 65% health , deal additional Weapon Damage and your bullets reduce enemy Bullet Resist . | When you are above 65% health , deal additional Weapon Damage and your bullets reduce enemy Bullet Resist ."
+    },
+    {
+      "item_id": 2481177645,
+      "name": "Hunter's Aura",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "disarm_fr_slow",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BulletArmorReduction",
+        "FireRateSlow",
+        "Radius"
+      ],
+      "desc_snippet": "Reduces nearby enemies' Bullet Resist and Fire Rate . If there is only one enemy hero nearby, this effect is doubled . | Reduces nearby enemies' Bullet Resist and Fire Rate . If there is only one enemy hero nearby, this effect is doubled ."
+    },
+    {
+      "item_id": 2095565695,
+      "name": "Point Blank",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [
+        "anti_heal",
+        "melee"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "CloseRangeBonusDamageRange",
+        "CloseRangeBonusWeaponPower",
+        "SlowDuration",
+        "SlowPercent"
+      ],
+      "desc_snippet": "When in close range to your target, gain Weapon Damage and your bullets apply a Movement Slow . | When in close range to your target, gain Weapon Damage and your bullets apply a Movement Slow ."
+    },
+    {
+      "item_id": 1798666702,
+      "name": "Shadow Weave",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": true,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityDuration",
+        "AmbushBonusTechPower",
+        "AmbushBonusWeaponDamage",
+        "AmbushBuildUpDuration",
+        "AmbushDuration",
+        "InvisMoveSpeedMod",
+        "SpottedRadius",
+        "StatusEffectInvisible"
+      ],
+      "passive_keys": [],
+      "desc_snippet": "Become Stealthed . Whenever you take damage while Stealthed you get briefly revealed. | Attacking or using an ability will end your stealth and start an ambush , temporarily granting you bonus Weapon Damage and Spirit Power . | Become Stealthed . Whenever you "
+    },
+    {
+      "item_id": 2152872419,
+      "name": "Sharpshooter",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "LongRangeBonusWeaponPower",
+        "LongRangeBonusWeaponPowerMinRange"
+      ],
+      "desc_snippet": "Deal additional Weapon Damage when beyond a minimum distance from your target. | Deal additional Weapon Damage when beyond a minimum distance from your target."
+    },
+    {
+      "item_id": 4075861416,
+      "name": "Spirit Rend",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityLifestealPercentHero",
+        "DebuffDuration",
+        "MagicResistReduction",
+        "MaxStacks",
+        "ProcCooldown",
+        "TechArmorDamageReduction"
+      ],
+      "desc_snippet": "Your bullets apply a debuff that reduces the Spirit Resist of the target and grants you and your allies Spirit Lifesteal against them. | Landing headshots against the target reduces their Spirit Resist further."
+    },
+    {
+      "item_id": 811521119,
+      "name": "Tesla Bullets",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "ChainCount",
+        "ChainRadius",
+        "DamagePerChain",
+        "ProcChance",
+        "ProcCooldown"
+      ],
+      "desc_snippet": "Your bullets have a chance to shock your target. The shock will jump to a nearby enemy. | Your bullets have a chance to shock your target. The shock will jump to a nearby enemy."
+    },
+    {
+      "item_id": 3696726732,
+      "name": "Toxic Bullets",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BuildUpPerShot",
+        "DotDuration",
+        "DotHealthPercent",
+        "HealAmpReceivePenaltyPercent"
+      ],
+      "desc_snippet": "Your bullets build up a Bleed on enemies, causing them to lose a percentage of their Max Health over time. Also reduces Incoming Healing on the bleeding target. | Your bullets build up a Bleed on enemies, causing them to lose a percentage of their Max Health o"
+    },
+    {
+      "item_id": 3791587546,
+      "name": "Weighted Shots",
+      "slot": "weapon",
+      "tier": 3,
+      "cost": 3200,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "shred_pct_hp"
+      ],
+      "innate_tags": [
+        "cleanse_debuff_resist"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "BuildUpPerShot",
+        "GroundDashReductionPercent",
+        "SlowDuration",
+        "SlowPercent"
+      ],
+      "desc_snippet": "Your bullets build up a Movement Slow on enemies. | Your bullets build up a Movement Slow on enemies."
+    },
+    {
+      "item_id": 673001892,
+      "name": "Armor Piercer",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "ProcChance"
+      ],
+      "desc_snippet": "Your Bullets have a chance to become unavoidable, piercing through enemies and ignoring their Bullet Resistance . | Your Bullets have a chance to become unavoidable, piercing through enemies and ignoring their Bullet Resistance ."
+    },
+    {
+      "item_id": 710436191,
+      "name": "Capacitor",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": true,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cc_aerial_mobility"
+      ],
+      "innate_tags": [],
+      "active_keys": [
+        "AbilityCooldown",
+        "Damage",
+        "MaxSlowPercent",
+        "SlowDuration"
+      ],
+      "passive_keys": [
+        "ChainCount",
+        "ChainRadius",
+        "DamagePerChain",
+        "ProcChance",
+        "ProcCooldown"
+      ],
+      "desc_snippet": "Launch a projectile that deals damage , applies a strong slow that recovers over time, prevents Stamina usage and Silences their movement-based items and abilities . | Your bullets have a chance to shock your target. The shock will jump to a nearby enemy. | La"
+    },
+    {
+      "item_id": 3884003354,
+      "name": "Crippling Headshot",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BulletResistReduction",
+        "DebuffDuration",
+        "HealAmpRegenPenaltyPercent",
+        "MagicResistReduction"
+      ],
+      "desc_snippet": "Landing a Headshot will reduce their Bullet, Spirit Resist, and Incoming Healing . | Landing a Headshot will reduce their Bullet, Spirit Resist, and Incoming Healing ."
+    },
+    {
+      "item_id": 800008313,
+      "name": "Crushing Fists",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "cc_aerial_mobility",
+        "cleanse_debuff_resist",
+        "shred_pct_hp",
+        "damage_type_mit",
+        "melee"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "BonusHeavyMeleeDamage",
+        "BulletResistReduction",
+        "DebuffDuration",
+        "LightMeleeAmmo",
+        "MaxStacks",
+        "StunDuration"
+      ],
+      "desc_snippet": "Your melee damage will restore ammo and apply a stacking bullet resist debuff on enemies. Heavy melee applies 2 stacks. If the target reaches max stacks, they will be stunned . | Your next Heavy Melee attack against an enemy deals increased damage . | Your mel"
+    },
+    {
+      "item_id": 339443430,
+      "name": "Frenzy",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "anti_heal",
+        "cleanse_debuff_resist"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityCooldown",
+        "AbilityDuration",
+        "FervorFireRate",
+        "FervorMovespeed",
+        "FervorStatusResistancePercent"
+      ],
+      "desc_snippet": "While you are below 50% health , you gain stat bonuses for a duration and existing debuffs on you are reduced. | While you are below 50% health , you gain stat bonuses for a duration and existing debuffs on you are reduced."
+    },
+    {
+      "item_id": 365620721,
+      "name": "Glass Cannon",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "FireRatePerKill"
+      ],
+      "desc_snippet": "Each hero kill grants permanent Fire Rate (up to a max of 8 times). Death results in the loss of 1 stack. | Each hero kill grants permanent Fire Rate (up to a max of 8 times). Death results in the loss of 1 stack."
+    },
+    {
+      "item_id": 1396247347,
+      "name": "Lucky Shot",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "CritDamagePercent",
+        "ProcChance"
+      ],
+      "desc_snippet": "Your bullets have a chance to be empowered, causing them to deal bonus weapon damage on hit. Bonus damage cannot Crit. | Your bullets have a chance to be empowered, causing them to deal bonus weapon damage on hit. Bonus damage cannot Crit."
+    },
+    {
+      "item_id": 2480592370,
+      "name": "Ricochet",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "RicochetDamagePercent",
+        "RicochetRadius",
+        "RicochetTargets"
+      ],
+      "desc_snippet": "Your bullets will ricochet on enemies near your target, applying any bullet procs and dealing a percentage of the original damage. | Your bullets will ricochet on enemies near your target, applying any bullet procs and dealing a percentage of the original dama"
+    },
+    {
+      "item_id": 1113837674,
+      "name": "Silencer",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [
+        "silence_curse_interrupt",
+        "cleanse_debuff_resist",
+        "damage_type_mit"
+      ],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BuildUpPerShot",
+        "DebuffDuration",
+        "ImmunityDuration",
+        "StatusEffectEMP",
+        "TechDamageReduction"
+      ],
+      "desc_snippet": "Your bullets build up to a Silence . Victims are immune to the build up for 10s after silence expires. | Your bullets reduce the target's outgoing spirit damage . | Your bullets build up to a Silence . Victims are immune to the build up for 10s after silence e"
+    },
+    {
+      "item_id": 2221211450,
+      "name": "Spellslinger",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [],
+      "active_keys": [],
+      "passive_keys": [
+        "BonusFireRate",
+        "BuffDuration",
+        "MaxStacks",
+        "ReloadSpeedMultipler"
+      ],
+      "desc_snippet": "While in-combat whenever you cast an ability or item, gain a stacking buff that improves fire rate and reload speed. Each stack refreshes the duration. | While in-combat whenever you cast an ability or item, gain a stacking buff that improves fire rate and rel"
+    },
+    {
+      "item_id": 2226497419,
+      "name": "Spiritual Overflow",
+      "slot": "weapon",
+      "tier": 4,
+      "cost": 6400,
+      "is_active": false,
+      "matched_tags": [],
+      "innate_tags": [
+        "shred_pct_hp"
+      ],
+      "active_keys": [],
+      "passive_keys": [
+        "AbilityDuration",
+        "BonusFireRate",
+        "BonusSpirit",
+        "BonusSpiritLifesteal",
+        "BuildUpPerShot"
+      ],
+      "desc_snippet": "Gain bonus Fire Rate , Spirit Power and Spirit Lifesteal by charging up when shooting heroes. | Gain bonus Fire Rate , Spirit Power and Spirit Lifesteal by charging up when shooting heroes."
+    }
+  ]
+}
