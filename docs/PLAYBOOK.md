@@ -13,6 +13,10 @@ This document is the authoritative operating manual for Project Manager (PM) cha
   - Always state a 1-line upfront ETA before every PowerShell block (e.g., `<2s`, `~20s`, `~2-3 min`).
   - For any step expected to exceed **5 minutes**, emit an explicit bold warning upfront and flush incremental progress with `python -u` / `flush=True`.
   - For any step taking **>15 seconds**, measure and print exact elapsed wall-clock runtime in stdout.
+- **Remote I/O & Multi-File ETA Calibration Rule (PM + User Approved, Phase 0B-2):**
+  - Never extrapolate multi-hundred-file remote HTTP/Vortex runtimes from a 1-file smoke test or assume sub-linear parallel speedup over remote network I/O.
+  - Always treat a 1-file linear projection as an optimistic floor, benchmark a representative multi-file batch (~10-20 actual base partition files) before quoting full-run ETAs, and quote a realistic range including a 1.5x-2.0x remote-I/O variance ceiling.
+  - For any command projected >10-15 min, use best engineering judgment on whether to execute in one batch or build resumable per-partition checkpointing first, and clearly state the choice and ETA upfront (do not stall to ask the user).
 - **Hard Approval Stop:** Never emit or execute `git commit`, `git tag`, `git merge`, or `git push` until the user explicitly approves after reviewing passing verification gates.
 
 ---
@@ -168,6 +172,7 @@ Treat negative and positive empirical shifts with equal skepticism. For every ma
    - Warn upfront if runtime `>5 min` and stream progress with `python -u` / `flush=True`.
    - Print elapsed wall time for any command taking `>15s`.
    - Do **not** artificially throttle laptop CPU cores or worker counts; let the hardware run at full speed.
+   - Follow Section 1's **Remote I/O & Multi-File ETA Calibration Rule**: benchmark ~10-20 actual base files before quoting multi-hundred-file remote ETAs (with a 1.5x-2.0x variance ceiling), never assume sub-linear remote-I/O speedup from a 1-file test, and use engineering judgment upfront on single-batch vs. resumable per-partition checkpointing for >10-15 min runs.
 
 ---
 
