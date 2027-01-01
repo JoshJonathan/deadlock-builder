@@ -444,7 +444,7 @@ def analyze_dataset(
             enemy_hero_freq[hid] += 1
             if not billy["won"]:
                 enemy_hero_wins_vs_billy[hid] += 1
-            e_total_heal += last_val(e["stats_player_healing"]) + last_val(e["stats_self_healing"])
+            e_total_heal += last_val(e["stats_player_healing"])  # player_healing == self + teammate (verified 100.0% Phase 0B-2)
             e_max_hp_sum += last_val(e["stats_max_health"])
             e_bullet_kills += last_val(e["stats_bullet_kills"])
             e_ability_kills += last_val(e["stats_ability_kills"])

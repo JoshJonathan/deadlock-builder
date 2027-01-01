@@ -16,7 +16,7 @@ import polars as pl
 
 from heroes.billy import BillyCombatModel
 from items_v4 import _aggregate_build_stats_raw, aggregate_build_stats
-from solver import META_BENCHMARKS, PHANTOM_CHECKPOINTS, ShopItem, load_shop_and_hero
+from solver import META_BENCHMARKS, PHANTOM_CHECKPOINTS, ShopItem, load_calibrated_checkpoints, load_shop_and_hero
 
 CACHE_PATH = Path("data/phantom_billy_matches.parquet")
 BILLY_HERO_ID = 72
@@ -267,9 +267,21 @@ def run_parity_and_sanity(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Train-only 5-fold OOF gate with optional paired bootstrap")
     ap.add_argument("--train-cutoff-utc", type=str, default=DEFAULT_TRAIN_CUTOFF_UTC, help="Strict UTC Train upper bound (Train < cutoff; Vault strictly excluded)")
+    ap.add_argument("--parquet", type=str, default=None, help="Override Train parquet path (Vault files forbidden)")
+    ap.add_argument("--cal-path", type=str, default=None, help="Override calibration JSON path (defaults to frozen v7_train_calibration.json)")
     ap.add_argument("--save-baseline", type=str, default=None, help="Save per-match OOF arrays (.npz) for paired tests")
     ap.add_argument("--compare-baseline", type=str, default=None, help="Compare against saved baseline (.npz)")
     args = ap.parse_args()
+
+    parquet_path = Path(args.parquet) if args.parquet else CACHE_PATH
+    if "vault" in str(parquet_path).lower():
+        raise RuntimeError(f"Vault isolation guard: refusing to read {parquet_path}")
+
+    checkpoints = (
+        load_calibrated_checkpoints(use_empirical_cal=True, include_ultra=False, cal_path=args.cal_path)
+        if args.cal_path
+        else PHANTOM_CHECKPOINTS
+    )
 
     t0 = time.perf_counter()
     shop_by_id, shop_by_name, hero_json, kit_items = load_shop_and_hero(BILLY_HERO_ID)
@@ -283,7 +295,7 @@ def main() -> None:
         sys.exit(1)
 
     cutoff_dt = datetime.fromisoformat(args.train_cutoff_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
-    raw_df = pl.read_parquet(CACHE_PATH)
+    raw_df = pl.read_parquet(parquet_path)
     # STRICTLY FILTER TRAIN BEFORE TOUCHING ANY ROWS OR BUILDING all_heroes (ZERO VAULT LEAKAGE)
     train_df = raw_df.with_columns(utc_timestamp_expr(raw_df, "start_time").alias("_start_utc")).filter(
         pl.col("_start_utc") < pl.lit(cutoff_dt)
@@ -316,9 +328,9 @@ def main() -> None:
     print("=" * 94)
 
     for key, t_s, cp in [
-        ("15m", 900, PHANTOM_CHECKPOINTS[1]),
-        ("22m", 1320, PHANTOM_CHECKPOINTS[2]),
-        ("30m", 1800, PHANTOM_CHECKPOINTS[3]),
+        ("15m", 900, checkpoints[1]),
+        ("22m", 1320, checkpoints[2]),
+        ("30m", 1800, checkpoints[3]),
     ]:
         scores, wins, accts, X_rows = [], [], [], []
         for mid in train_mids:
@@ -376,8 +388,8 @@ def main() -> None:
         print(f"  {key:<12} [TRAIN OOF | n={len(wins):>5}] Q4-Q1={lift:+.2%} ± {se:.2%} (z={z:+.2f}) | pcorr={corr:+.4f}")
 
     for key, target_nw, cp in [
-        ("cross_14.4k", 14400.0, PHANTOM_CHECKPOINTS[1]),
-        ("cross_25.6k", 25600.0, PHANTOM_CHECKPOINTS[2]),
+        ("cross_14.4k", 14400.0, checkpoints[1]),
+        ("cross_25.6k", 25600.0, checkpoints[2]),
     ]:
         scores, wins, accts, X_rows = [], [], [], []
         for mid in train_mids:

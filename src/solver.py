@@ -105,22 +105,52 @@ def load_shop_and_hero(hero_id: int):
     return res
 
 
-def load_calibrated_checkpoints(use_empirical_cal: bool = True, include_ultra: bool = True) -> list[Checkpoint]:
+def load_high_sustain_mult(cal_path: Path | str | None = None, cp_name: str | None = None) -> float:
+    """Return high-sustain p75 multiplier from calibration JSON if present, else HIGH_SUSTAIN_P75_MULT."""
+    p = Path(cal_path) if cal_path is not None else V7_CAL_PATH
+    if not p.exists():
+        return HIGH_SUSTAIN_P75_MULT
+    raw = json.loads(p.read_text(encoding="utf-8-sig"))
+    if cp_name is not None:
+        cp_val = raw.get("checkpoints", {}).get(cp_name, {}).get("high_sustain_p75_mult")
+        if cp_val is not None:
+            return float(cp_val)
+    if raw.get("high_sustain_p75_mult_mean") is not None:
+        return float(raw["high_sustain_p75_mult_mean"])
+    return HIGH_SUSTAIN_P75_MULT
+
+
+def load_calibrated_checkpoints(
+    use_empirical_cal: bool = True,
+    include_ultra: bool = True,
+    cal_path: Path | str | None = None,
+) -> list[Checkpoint]:
     """
-    Completely leak-free calibration loader: reads ONLY Train-only v7_train_calibration.json
-    (zero dependency on v4_calibration.json which touched Vault).
+    Completely leak-free calibration loader: defaults to Train-only v7_train_calibration.json
+    (exact legacy parity), or accepts an opt-in v11 calibration JSON via cal_path.
+    When cal_json sets hps_already_active_fight=True, combat HPS fields are loaded directly
+    without legacy * 3.2 scaling.
     """
-    tcal = (
-        json.loads(V7_CAL_PATH.read_text(encoding="utf-8"))["checkpoints"]
-        if (use_empirical_cal and V7_CAL_PATH.exists())
+    p_cal = Path(cal_path) if cal_path is not None else V7_CAL_PATH
+    cal_doc = (
+        json.loads(p_cal.read_text(encoding="utf-8-sig"))
+        if (use_empirical_cal and p_cal.exists())
         else {}
     )
+    tcal = cal_doc.get("checkpoints", {})
+    hps_direct = bool(cal_doc.get("hps_already_active_fight", False))
 
     def g(cp_name: str, key: str, day0_default: float) -> float:
         return float(tcal.get(cp_name, {}).get(key, day0_default))
 
     def hps(cp_name: str, key: str, day0_default: float) -> float:
-        raw = tcal.get(cp_name, {}).get(key)
+        cp_row = tcal.get(cp_name, {})
+        if hps_direct:
+            direct_key = "enemy_combat_hps_mean" if key == "enemy_tot_hps_mean" else "enemy_combat_hps_p75"
+            raw_d = cp_row.get(direct_key)
+            if raw_d is not None:
+                return round(float(raw_d), 2)
+        raw = cp_row.get(key)
         return round(float(raw) * 3.2, 1) if raw is not None else day0_default
 
     cps = [
@@ -3190,8 +3220,9 @@ KNOWN_TRAP_ITEMS: set[str] = {"Warp Stone", "Metal Skin", "Return Fire", "Counte
 class _HighSustainScopedModel:
     """Wrapper applying Section 5's high-sustain enemy HPS stress test on ContinuousTimelineEvaluator."""
 
-    def __init__(self, inner: Any) -> None:
+    def __init__(self, inner: Any, cal_path: Path | str | None = None) -> None:
         self.inner = inner
+        self.cal_path = cal_path
         self.level_curve = getattr(inner, "level_curve", [])
 
     def evaluate_build(
@@ -3206,7 +3237,8 @@ class _HighSustainScopedModel:
         ability_levels: tuple[int, int, int, int] | None = None,
         need_details: bool = True,
     ) -> BuildMetrics:
-        eff_hps = cp.enemy_target_hps_p75 * HIGH_SUSTAIN_P75_MULT
+        hs_mult = load_high_sustain_mult(self.cal_path, cp.name) if self.cal_path is not None else HIGH_SUSTAIN_P75_MULT
+        eff_hps = cp.enemy_target_hps_p75 * hs_mult
         return self.inner.evaluate_build(
             stats,
             item_names,

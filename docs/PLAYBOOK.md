@@ -10,7 +10,7 @@ This document is the authoritative operating manual for Project Manager (PM) cha
 - **Relay Contract:** Workers emit copy-pasteable, pure-ASCII **Windows PowerShell 5.1** blocks wrapped in `& { $ErrorActionPreference = "Stop"; ... }` for the user to execute locally in `C:\Users\joshd\deadlock-builder` and paste full stdout back.
 - **Zero Fabrication Rule:** Never claim to have run a local command, inspected an unpasted file, or verified a local test. Only treat pasted stdout, attached files, or inspected code from the current chat as observed facts.
 - **Upfront Runtime Transparency:**
-  - Always state a 1-line upfront ETA before every PowerShell block (e.g., `<2s`, `~20s`, `~2-3 min`).
+  - Always state a 1-line expected runtime ETA **both immediately before AND immediately after** every PowerShell block (e.g., `<2s`, `~20s`, `~2-3 min`) so the user never has to scroll back up.
   - For any step expected to exceed **5 minutes**, emit an explicit bold warning upfront and flush incremental progress with `python -u` / `flush=True`.
   - For any step taking **>15 seconds**, measure and print exact elapsed wall-clock runtime in stdout.
 - **Remote I/O & Multi-File ETA Calibration Rule (PM + User Approved, Phase 0B-2):**
@@ -25,7 +25,7 @@ This document is the authoritative operating manual for Project Manager (PM) cha
 
 ### 2.1 PM vs. Worker Boundaries
 - **PM Owns:**
-  - Multi-phase roadmap sequencing, dependency management, and milestone gating.
+  - Multi-phase roadmap sequencing, dependency management, milestone gating, and **all phase placement decisions for out-of-scope observations** (strictly PM scope).
   - High-level problem framing, hypothesis generation, and hypothesis-budget tracking.
   - Skeptical technical review of worker proposals and final reports before presenting conclusions to the user.
   - Spotting and naming uncertainty, unmodeled opportunity costs, and silent assumptions.
@@ -88,7 +88,7 @@ Spawn a **fresh, read-only Red-Team worker** (a new chat that did **not** write 
 - **Target Session Sizing:**
   - Discovery / read-only audit workers: **~2-4 execution turns**.
   - Implementation / ablation workers: **~4-8 execution turns**.
-- **Turn-Splitting (Same Chat):** Split work across sequential turns in the same chat whenever a single patch, doc batch, or reply would exceed **~150-200 lines** of code/prose or mix unrelated steps (e.g., inspect -> implement -> verify).
+- **Turn-Splitting (Same Chat) & Proactive Ceilings:** Proactively split work across sequential turns to prevent platform response-generation drops: never bundle multi-file `src/` patches + ablation scripts + doc updates into one turn; cap inline PS-embedded Python scripts at **~150-180 lines**; and separate long Stop-gate or analytical writeups from large code blocks. If a platform drop still occurs, **NEVER** silently compress or omit reasoning on retry -- explicitly split into sequential `Part 1` / `Part 2` turns.
 - **Chat-Splitting (New Chat):** Propose a clean chat split whenever:
   1. Work must touch **>2-3 coupled subsystems**,
   2. An unexpected upstream bug blocks the scoped task,
@@ -105,6 +105,7 @@ Spawn a **fresh, read-only Red-Team worker** (a new chat that did **not** write 
 - Every worker tracks and reports **two separate turn counts** in its final Process Log:
   - **Execution Turns:** Every prompt + PowerShell relay cycle executed while producing deliverables, **explicitly including** failed runs, syntax fixes, import retries, and re-runs.
   - **Post-Report Review Turns:** Targeted Q&A, approval, or commit turns occurring *after* the main deliverable / approval-gate report is delivered.
+- **Live Running Turn & Retry Counter:** Prefix EVERY emitted PowerShell block with an explicit running counter (`[Exec Turn N | Retries: K]` during execution or `[Review Turn M | Retries: K]` during post-report review) so turn and retry accounting is tracked in real time rather than reconstructed at chat close.
 - Never omit retries, collapse multiple runs into one turn, or understate turn counts.
 
 ### 3.3 Neutral Telemetry & Anti-"Number Go Up" Bias
@@ -141,10 +142,11 @@ Treat negative and positive empirical shifts with equal skepticism. For every ma
   - `[MODEL-MEASURED]` -- Measured directly by running `src/` evaluators, solver, or audit scripts.
   - `[ASSUMPTION]` -- Engineering prior, judgment call, or unmeasured physical estimate (must be logged in `docs/ASSUMPTIONS_AND_RECALIBRATION.md` with an invalidation trigger).
   - `[UNCERTAIN - ESCALATE]` -- Unresolved mechanical/data question escalated to the PM for verification or batched Sandbox triage.
-- **General Out-of-Scope User Escalation Rule:** Escalate to the PM **anything** the user brings up, questions, or discusses outside the worker's scoped charter -- including modeling flaws, architectural omissions, gameplay hypotheses, UI/UX preferences, or workflow gaps. Do not quietly drop user insights just because they are out of scope for the current ticket.
+- **General Out-of-Scope User Escalation Rule (PM-Only Phase Placement):** Escalate to the PM **anything** the user brings up, questions, or discusses outside the worker's scoped charter -- including modeling flaws, architectural omissions, gameplay hypotheses, UI/UX preferences, or workflow gaps. Do not quietly drop user insights just because they are out of scope for the current ticket. Deciding which roadmap phase an out-of-scope observation belongs in is strictly **PM scope**: workers describe out-of-scope items **unplaced** in their PM Handoff unless the Launch Prompt explicitly specifies a placement.
 
 ### 3.7 Anti-Over-Conciseness, Mandatory Process Log & 1-Click PM Handoff Block
-- **Completeness Beats Brevity:** On all handoffs, diagnostic tables, and permanent docs, preserve exact numbers, commit hashes, file paths, parameter values, and caveats. Do not compress away nuances that a fresh PM or worker chat needs to avoid repeating mistakes.
+- **Completeness Beats Brevity (No-Truncation Recovery):** On all handoffs, diagnostic tables, and permanent docs, preserve exact numbers, commit hashes, file paths, parameter values, and caveats. Do not compress away nuances that a fresh PM or worker chat needs to avoid repeating mistakes; if a reply risks hitting platform output limits or suffers a drop, split it into sequential `Part 1` / `Part 2` turns rather than omitting reasoning.
+- **Explicit User-vs-PM Addressing & 1-Click PM Relay Block:** Every worker reply MUST clearly label whether the next action is for the **User** or the **PM**. Wrap EVERY PM-bound payload (Stop-gate proposals, Q&A replies, split proposals, or final handoffs) in a single fenced `text` code block titled `=== <PHASE> <TYPE> ===` for 1-click copy-paste.
 - **Mandatory Closing Format:** Every worker's final / approval-gate report MUST end with:
   1. A verbose **Process Log & Snags** section reporting:
      - Exact **Execution Turns** vs. **Post-Report Review Turns**,
@@ -168,7 +170,7 @@ Treat negative and positive empirical shifts with equal skepticism. For every ma
 7. **Module Import Path (`src/` Has No `__init__.py`):** Neither `src/__init__.py` nor `src/heroes/__init__.py` exists. Prepend `os.path.abspath("src")` to `sys.path[0]` before importing `items_v4`, `heroes.billy`, `counter_potency`, `timeline`, `solver`, or `eval_train_gate`.
 8. **Authoritative `items.json` Parsing:** Always index `data/assets/items.json` by `item_id` (not name alone) and distinguish active/innate/passive properties via `tooltip_sections` (`innate_keys`, `passive_keys`, `active_keys`). Raw `.vdata` `properties` contain unused leftover keys (e.g., `BonusAbilityCharges` on `Cultist Sacrifice`).
 9. **Progress, Timing & Unthrottled Compute:**
-   - Give a 1-line upfront ETA before every PS block.
+   - Give a 1-line ETA **both immediately before AND immediately after** every PS block so the user never has to scroll back up.
    - Warn upfront if runtime `>5 min` and stream progress with `python -u` / `flush=True`.
    - Print elapsed wall time for any command taking `>15s`.
    - Do **not** artificially throttle laptop CPU cores or worker counts; let the hardware run at full speed.
