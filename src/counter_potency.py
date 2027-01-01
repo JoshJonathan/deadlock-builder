@@ -1,4 +1,4 @@
-﻿"""Train pick-rate-weighted per-hero counter-potency table (Patch 5044 / v10 Phase 3J).
+"""Train pick-rate-weighted per-hero counter-potency table (Patch 5044 / v10 Phase 3J).
 
 All enemy-hero appearance probabilities come strictly from the Train split
 (< 2026-12-10T00:00:00Z, n_train = 13,908 Phantom+ Billy matches; zero Vault rows).
