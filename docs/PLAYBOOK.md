@@ -7,7 +7,7 @@ This document is the authoritative operating manual for Project Manager (PM) cha
 ## 1. Execution Mode: Web-Chat Human-in-the-Loop PowerShell 5.1 Relay
 
 - **Isolated Sandbox Reality:** Both PM and Worker chats run inside isolated web-chat sandboxes with **NO** direct local filesystem access, **NO** Windows PowerShell execution, and **NO** outbound network access to local files or APIs.
-- **Relay Contract:** Workers emit copy-pasteable, pure-ASCII **Windows PowerShell 5.1** blocks wrapped in `& { $ErrorActionPreference = "Stop"; ... }` for the user to execute locally in `C:\Users\joshd\deadlock-builder` and paste full stdout back.
+- **Relay Contract:** Workers emit copy-pasteable, pure-ASCII **Windows PowerShell 5.1** blocks wrapped in `& { $ErrorActionPreference = "Stop"; ... }` for the user to execute locally in `C:\Users\joshd\deadlock-builder` and paste full stdout back. Whenever a block must execute in a specific directory, navigate there explicitly inside the block (e.g., `Set-Location "C:\Users\joshd\deadlock-builder"`) rather than assuming the user is already in that path.
 - **Zero Fabrication Rule:** Never claim to have run a local command, inspected an unpasted file, or verified a local test. Only treat pasted stdout, attached files, or inspected code from the current chat as observed facts.
 - **Upfront Runtime Transparency:**
   - Always state a 1-line expected runtime ETA **both immediately before AND immediately after** every PowerShell block (e.g., `<2s`, `~20s`, `~2-3 min`) so the user never has to scroll back up.
@@ -182,6 +182,7 @@ Treat negative and positive empirical shifts with equal skepticism. For every ma
    - Do **not** artificially throttle laptop CPU cores or worker counts; let the hardware run at full speed.
    - Follow Section 1's **Remote I/O & Multi-File ETA Calibration Rule**: benchmark ~10-20 actual base files before quoting multi-hundred-file remote ETAs (with a 1.5x-2.0x variance ceiling), never assume sub-linear remote-I/O speedup from a 1-file test, and use engineering judgment upfront on single-batch vs. resumable per-partition checkpointing for >10-15 min runs.
 
+10. **Explicit Directory Navigation:** Whenever a PowerShell block must run in a specific directory, explicitly navigate there inside the block (e.g., `Set-Location "C:\Users\joshd\deadlock-builder"`) rather than relying on the user\'s current working directory.
 ---
 
 ## 5. Non-Negotiable Solver & Validation Invariants

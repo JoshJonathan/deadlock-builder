@@ -300,3 +300,49 @@ Copy this structure for every new phase entry:
   - *Quirks & Out-of-Scope User Escalations:*
     - `ability_stats` in `v2` parquets contains only `12` permanent-stacking keys across `34,956/108,702` enemy rows (not general per-ability damage/casts); documented cleanly in `manifest.json` and packet telemetry design.
     - User escalation (already placed by PM into Phase 2A & Phase 6B in `docs/V11_DEV_STATE.md`): **Fed-Carry & Build-Aware Enemy Threat Weighting** (non-uniform enemy threat weighting by net worth / damage share / item build, plus fed single-carry / spirit-nuker Flex stress scenarios).
+---
+
+## Phase 1A Batch 1: 11-Hero Enemy Ability Audit (2027-01-02 -- DONE)
+
+- **Branch / Commit:** `exp/v11-dev` (base: `b529c18`)
+- **Mode:** First-Principles Ability Audit & Docs (zero `src/` edits)
+- **Hypothesis Budget / Degrees of Freedom:** `0` physics/solver variants tested (`11` Batch 1 enemy heroes audited across `44` signature/ult abilities and `14` locked orthogonal hero-kit axes; `1` read-only global 43-hero telemetry anchor recalibration pass during User calibration).
+- **Requested vs. Actually Implemented:**
+  - *Requested:* Produce `data/audit_packets/audit_batch_1.json` for 11 assigned heroes (Shiv 19, Mina 63, Dynamo 11, Silver 80, Yamato 27, Ivy 20, Apollo 77, Graves 76, Rat King 84, Mirage 52, Solomon 85), append 11 Section 4.2 entries and flip Batch 1 to `DONE` in `docs/ENEMY_ABILITY_AUDIT.md`, log genuine `[UNCERTAIN - ESCALATE]` ambiguities in `docs/ASSUMPTIONS_AND_RECALIBRATION.md` Section 3, append this `docs/V11_CHANGE_LOG.md` entry, and apply the PM+User-authorized `docs/PLAYBOOK.md` `Set-Location` amendment.
+  - *Actually Implemented:* All 5 deliverables completed and verified (`data/audit_packets/audit_batch_1.json`, `docs/ENEMY_ABILITY_AUDIT.md`, `docs/ASSUMPTIONS_AND_RECALIBRATION.md`, `docs/V11_CHANGE_LOG.md`, `docs/PLAYBOOK.md`). Confirmed Patch 5044 barriers are universal (`barrier_damage_type: "all"` across all 32 active `MODIFIER_VALUE_BARRIER_HEALTH` entries), separated kit vs. item-sourced and self vs. team barriering via Train telemetry, and anchored `MelP`/`Sust`/`Barr`/`Gun` against global 43-hero ceilings. Zero reads/greps/imports of `src/counter_potency.py`; `item_potency_overrides: {}` across all 11 heroes.
+  - *Deferred / Out-of-Scope:* Batches 2-4 (32 remaining heroes), fresh Red-Team cross-batch consistency audit & legacy `counter_potency.py` diff, Phase 2A mechanical item-to-axis coupling, and PM-placed out-of-scope observations below.
+- **Hard Invariants (PASS / FAIL):**
+  - `py_compile -W error`: `N/A` (zero `.py` edits) | ASCII & BOM scan (`5` modified files): **PASS** (`bom=False`, `pure_ascii=True` on all 5 files)
+  - Batch 1 deterministic schema/rubric gate: **PASS** (`VALIDATION_ERRORS=0`; `11/11` exact `batch_1.json` order, `4/4` abilities, `14/14` axes, `17/17` `mechanic_flags`, `100%` `0.05` grid + `effective == round(raw * rel, 2)`, `barrier_damage_type == "none"` iff `provides_barrier == "none"`, `0` `counter_potency` occurrences, verbatim `telemetry_snapshot` parity, `batch1_DONE=True`, `11/11` Markdown headings).
+  - Numerical parity / Build & export legality: `N/A` (zero `src/`, Vault parquet, or frozen `v10.0` archive edits).
+- **Isolated + Cumulative Telemetry (NEUTRAL `Delta` ONLY):**
+  - *Baseline Reference:* `data/v11_p0_oof_baseline.npz` (`n_train = 9,882` Pure-Patch Train; zero physics/solver changes).
+  - *Isolated Mechanisms:* `N/A (audit & docs only)`
+  - *Cumulative Stack:* `Delta = +0.0000 +/- 0.0000` (zero `src/` edits)
+  - *3-Option Symmetric Diagnosis:* `N/A (zero physics, solver, or calibration edits)`
+- **Material Movers (`>= 1.0%` up to top 10 + total count; or top 2-3 if none `>= 1.0%`):**
+  - `N/A (zero physics, solver, or calibration changes)`
+- **Assumptions Added / Updated (`docs/ASSUMPTIONS_AND_RECALIBRATION.md`):**
+  - Per-ability and per-axis practical reliability estimates tagged `[ASSUMPTION]` directly in `data/audit_packets/audit_batch_1.json` and `docs/ENEMY_ABILITY_AUDIT.md`; `9` consolidated `[UNCERTAIN - ESCALATE]` mechanical ambiguities added to `docs/ASSUMPTIONS_AND_RECALIBRATION.md` Section 3.
+- **Unknowns / `[UNCERTAIN - ESCALATE]` Items (`9` rows / `11` ability flags added to PM Triage Queue):**
+  1. Shiv `Bloodletting` defer-clear vs. anti-heal exemption.
+  2. Silver `Boot Kick`, Wolf `Go For The Throat`, and Wolf `Mauling Leap` non-stunning partial melee-parry & `Counterspell` interactions.
+  3. Silver `Lycan Curse` auto-activation at max bloodlust / 20% HP under Silence.
+  4. Yamato `Flying Slash` arrival hit vs. `Counterspell` / melee Parry.
+  5. Apollo `Riposte` deflection vs. Billy `Bashdown` & `Chain Gang`.
+  6. Apollo `Itani Lo Sahn` `1.5s` charge stun-interruptibility & `Counterspell` parry window (slash vs. delayed burst).
+  7. Rat King `Royal Pestments` telemetry gap (`PBarr=283.3` / `Abs=693.9` vs. `15-25%` MaxHP kit barrier).
+  8. Mirage `Djinn's Mark` active/expiry detonation vs. `Counterspell`.
+  9. Solomon `Move Piece` alt-fire cast-count (`Restorative Locket`) & `Rook Battery` `CombatBarrier=100` (leftover/piece health vs. real barrier).
+- **Process Log, Bugs & Snags:**
+  - *Turns:* Execution Turns = `14` (incl. `3` retries) | Post-Report Review Turns = `2` (incl. `0` retries; Review Turn 1 template/anchor inspection + Review Turn 2 doc updates, 5-file hygiene check, commit & push).
+  - *Bugs & Retries (Nature & Quantity):* `3` script/relay bugs (Turn 3->4 `batch_1.json` `telemetry` key name; Turn 6->7 parquet `items_item_id` column match; Turn 7->8 list-typed barriering column terminal value extraction), `0` code/logic bugs, `2` minor non-retry snags (Turn 1 missing `Set-Location`; Turn 12 truncated `ASSUMPTIONS_AND_RECALIBRATION.md` stdout).
+  - *Quirks, Calibration Lessons & PM-Placed Out-of-Scope User Observations:*
+    - Global 43-hero telemetry anchor check (Exec Turn 9) caught and corrected within-batch scale stretching on `MelP`, `Sust`, `Barr`, and `Gun` (recommended for Batches 2-4 from Turn 1).
+    - User rubric-friction caveat logged: current 14-axis rubric/anchoring tensions are expected to cause some downstream issues, though no further resolution is practical within Batch 1.
+    - PM-placed out-of-scope observations:
+      - Non-stunning partial parry vs. full stun-parry -> **Phase 5A/5B** (+ Batch 2-4 / Red-Team flagging).
+      - 4-Way Mobility Sub-Type Split (`engage` / `escape` / `evasive` / `ally_save`, explicitly separating in-fight hard-to-hit evasive mobility from disengage/escape) -> **Phase 2A, Phase 4A/4B/4C, and Phase 5B** (+ Batch 2-4 note tagging & Red-Team backfill onto Batch 1).
+      - Innate kit vs. item-conditional / ally-cast threats -> **Phase 2A & Phase 6B** (+ Batch 2-4 explicit kit-vs-item note split & Red-Team separation check).
+      - Axis naming clarity -> JSON keys frozen through Batch 4; optional interface cleanup at **Phase 1A Red-Team -> Phase 2A**.
+    - Authorized `docs/PLAYBOOK.md` amendment (Sections 1 & 4): explicit `Set-Location` directory navigation inside PowerShell blocks.
