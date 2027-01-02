@@ -127,7 +127,7 @@ Each hero entry appended under Section 6 uses:
 | **1** | DONE | 11 | 13.24% | 32.2% | 9 | 5 | Shiv(19), Mina(63), Dynamo(11), Silver(80), Yamato(27), Ivy(20), Apollo(77), Graves(76), Rat King(84), Mirage(52), Solomon(85) |
 | **2** | DONE | 11 | 14.41% | 32.4% | 8 | 4 | Lash(31), Venator(65), Seven(2), Paradox(10), Infernus(1), Holliday(14), Mo & Krill(18), McGinnis(8), The Doorman(69), Deadman Danny(78), Baba(88) |
 | **3** | DONE | 11 | 14.30% | 33.7% | 8 | 5 | Haze(13), Bebop(15), Abrams(6), Pocket(50), Grey Talon(17), Vyper(58), Victor(66), Viscous(35), Violet(86), Rem(79), Kelvin(12) |
-| **4** | PENDING | 10 | 13.86% | 30.6% | 8 | 5 | Warden(25), Drifter(64), Paige(67), Vindicta(3), Calico(16), Wraith(7), Celeste(81), Lady Geist(4), Nurse Harrow(87), Sinclair(60) |
+| **4** | DONE | 10 | 13.86% | 30.6% | 8 | 5 | Warden(25), Drifter(64), Paige(67), Vindicta(3), Calico(16), Wraith(7), Celeste(81), Lady Geist(4), Nurse Harrow(87), Sinclair(60) |
 | **Red-Team** | PENDING | 43 | -- | -- | -- | -- | Fresh read-only cross-batch calibration, scale-drift, barrier-type, and edge-case consistency audit + post-audit diff vs. legacy `src/counter_potency.py`. |
 
 ---
@@ -1255,3 +1255,343 @@ Each hero entry appended under Section 6 uses:
 - **Paper-Trap Notes:** Frozen Shelter: Impenetrable dome isolates/peels fights without hard-stunning Billy; enemies inside still suffer continuous slow/FR-slow and rapid ally healing.
 - **Item Potency Overrides:** `{}`
 - **Escalations:** None
+
+---
+
+### Warden (ID 25 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=22.31% | EnWR=50.93% | Bul=53.3% | Mk=5.7% | <20m/>=30m=82.6%/17.4% (med 15m) | NoFtHl=5409.2 | Fort=57.1% | PBarr=7051.9 (Team=0.1) | Top3: Titanic Magazine(95.9%), Quicksilver Reload(95.8%), High-Velocity Rounds(95.5%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Alchemical Flask (spirit) | CD 12.0s; 60-95+0.63x spirit (5.5-7.5m rad), 16% slow 3s, -30/-55% wpn dmg 7s; T1 -1 stam; T3 -7s CD (5s), +2m rad & -30% FR | cc:slow/fire_rate_slow, dispel:yes, div:yes, unstop:partial, cspell:yes | 0.85 x 0.85 = **0.72** [VDATA] [TELEMETRY] |
+| `signature2` Willpower (none) | CD 40.0s; 125-175+0.8/2.1x universal self-barrier (MODIFIER_VALUE_BARRIER_HEALTH) & +20-40% MS (5-7s); T2 -24s CD (16s); T3 +30% debuff resist | move, barr:self(all) | 0.90 x 0.90 = **0.81** [VDATA] [TELEMETRY] |
+| `signature3` Binding Word (spirit) | CD 34.0s, rng 15.0m; 15m mark, 2.8s to escape 20m else 110+2.437x spirit & 1.75-2.5s immobilize; T1 +20% Warden bullet dmg 5s; T3 -14s CD (20s) & Silences until escape/root | cc:immobilize/silence, dispel:yes, div:yes, unstop:yes, cspell:yes, nuke | 0.90 x 0.75 = **0.68** [VDATA] [ASSUMPTION] |
+| `signature4` Last Stand (spirit) | CD 180.0s, rng 11.0m; 2.0s cast delay (EXCLUSIVE_USE, AbilityChannelTime=0) -> 6-10s 11-15m cone: 65-105+1.3x DPS, 70-90% hero LS, +50-80% resists, fear-immune; T2 -40s CD (140s); T3 UnstoppableCastDelay=1 during windup | cspell:partial, heal(comb), brawl/melee | 0.90 x 0.75 = **0.68** [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] | No aerial/hover mechanics. |
+| `mobility_dash_escape` | 0.55 | 0.80 | **0.44** | [VDATA] [TELEMETRY] | Mobility sub-types: [engage, escape, evasive]. Slow 6.3m/s base & zero dash, compensated by Willpower +20-40% MS (16s T2) + Fleetfoot 92.7%/Enduring Speed 76.5%/Sprint Boots 56.6%. |
+| `channel_interrupt_vuln` | 0.50 | 0.40 | **0.20** | [VDATA] [ASSUMPTION] [UNCERTAIN - ESCALATE] | Last Stand active aura keeps pulsing through stuns and Chain Gang does not interrupt; only pre-T3 2.0s cast windup is potentially interruptible (Curse/stun & CD refund escalated). |
+| `ability_cast_silence_vuln` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | 53.3% bullet dmg keeps rifle dangerous through Silence; Silence delays Willpower barrier, Flask, Binding Word, and Last Stand. |
+| `ability_cast_spam_threat` | 0.65 | 0.80 | **0.52** | [VDATA] [TELEMETRY] | 5s T3 Alchemical Flask + 16s T2 Willpower + 20s T3 Binding Word + Quicksilver Reload 95.8%. |
+| `gun_carry_disarm_fr_vuln` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | #6/43 bullet dmg (53.3%, 57.4% bullet kills); Titanic 95.9%/Opening Rounds 91.8%/Swift Striker 91.0%/Rapid Rounds 83.5% + Binding Word T1 +20% bullet dmg. |
+| `bullet_onhit_proc_threat` | 0.45 | 0.70 | **0.32** | [VDATA] [TELEMETRY] | Zero innate kit bullet-proc passive (kit_only=0.00); 100% item-sourced via Mercurial Magnum 94.2%/Spiritual Overflow 61.3%/Toxic Bullets 42.8%/Bullet Resist Shredder 42.8%. |
+| `in_combat_sustain_threat` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | Fortitude OOC trap (Fort=57.1% #3/43: PHeal=8461.5 -> NoFtHl=5409.2 #30/43); innate Last Stand 70-90% hero LS (140-180s CD) + item Spirit LS 52.7%. |
+| `enemy_barrier_shield_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | #5/43 PBarr=7051.9 (TeamBarr=0.1); 100% innate kit-driven via Willpower (125-175+0.8/2.1x universal self-barrier, 16s T2 CD, zero barrier items >=12%). |
+| `cleansable_debuff_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | Cleanse split: non_ult (100%). Binding Word tether/root/T3 Silence + Alchemical Flask -30/-55% wpn dmg, 16% slow, T3 -30% FR + Toxic Bullets 42.8%/Bullet Resist Shredder 42.8%. |
+| `hard_cc_unstoppable_threat` | 0.80 | 0.75 | **0.60** | [VDATA] [ASSUMPTION] | Binding Word 1.75-2.5s immobilize + T3 Silence (20s T3 CD; 20m escape range + Flask stamina strip taxes close-range Billy). |
+| `single_hit_spirit_nuke_threat` | 0.45 | 0.65 | **0.29** | [VDATA] [TELEMETRY] | Binding Word 110+2.437x conditional trigger + Flask 60-95; primarily sustained gun & Last Stand DPS. |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Binding Word 2.8s countdown trigger is an ultra-reliable Counterspell window; Flask lob also parryable. |
+| `melee_parry_threat` | 0.15 | 0.55 | **0.08** | [VDATA] [TELEMETRY] | 5.7% melee kills (#28/43), zero melee items. |
+
+- **Billy Matchup Summary:** High-pick (#6/43) hybrid gun brawler (#5/43 PBarr 100% innate via Willpower, #6/43 bullet dmg) with Fortitude OOC trap (57.1%), cleansable/parryable Binding Word + Flask debuffs, and stun-resilient Last Stand aura.
+- **Paper-Trap Notes:** Last Stand: Active 6-10s pulsing aura continues through stuns (Chain Gang does not interrupt); only pre-T3 2.0s windup interrupt/CD refund escalated.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** Last Stand: [UNCERTAIN - ESCALATE] Confirm whether stun/Curse interrupts Warden Last Stand 2.0s pre-T3 cast windup, whether interrupt consumes full or partial CD, and confirm active aura persists through stuns.
+
+---
+
+### Drifter (ID 64 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=22.16% | EnWR=49.68% | Bul=44.0% | Mk=29.3% | <20m/>=30m=81.8%/18.2% (med 5m) | NoFtHl=6305.5 | Fort=40.9% | PBarr=192.9 (Team=1.0) | Top3: Stalker(96.0%), Spirit Snatch(83.3%), Spirit Strike(82.5%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Rend (hybrid) | CD 16.0s, rng 16.0m; 16m cone 40-80+1.4x spirit + 8m close bonus 1.2x light melee (T3 0.55x heavy melee + 2s Silence); T2 -8s CD (8s); non-stunning vs Melee Parry | cc:silence, dispel:yes, div:yes, unstop:yes, cspell:yes, nuke, brawl/melee | 0.85 x 0.85 = **0.72** [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] |
+| `signature2` Stalker's Mark (spirit) | CD 26.0s; 2.0-3.5%+0.015x/tick HP% bleed (5-8s); reactivate to teleport behind marked target; T1 -8% bullet resist; T2 -10s CD (16s); T3 -40% anti-heal | move, dispel:yes, div:yes, unstop:partial, cspell:yes, antiheal | 0.80 x 0.75 = **0.60** [VDATA] [ASSUMPTION] |
+| `signature3` Bloodscent (weapon) | CD 0.0s, rng 80.0m; +15-27% dmg amp vs isolated (<20m no allies) & perm +3 wpn dmg/isolated kill; T1 +3m/s near isolated; T2 24% missing HP heal & +2 stam on isolated kill | heal(comb) | 0.80 x 0.75 = **0.60** [VDATA] [TELEMETRY] |
+| `signature4` Eternal Night (none) | CD 145.0s, rng 100.0m; 6.5-9.25s nearsight (15m vision) + forced isolated on 2-3 enemies + 3s reveal; Drifter +2-12m/s sprint; T2 -40s CD (105s) | cc:blind, div:yes, unstop:yes, cspell:partial | 0.80 x 0.75 = **0.60** [VDATA] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] | No aerial/hover mechanics. |
+| `mobility_dash_escape` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] [ASSUMPTION] | Mobility sub-types: [engage, escape]. Engage-dominant: Stalker's Mark teleport requires hitting an enemy and zero innate escape dash exists; Bloodscent T1 +3m/s & Eternal Night sprint + item Sprint Boots 53.0%/Kinetic Dash 31.0%/Shadow Weave 27.7%. |
+| `channel_interrupt_vuln` | 0.00 | 0.00 | **0.00** | [VDATA] | Zero channeled abilities. |
+| `ability_cast_silence_vuln` | 0.65 | 0.75 | **0.49** | [VDATA] [TELEMETRY] | 56.0% ability dmg, split builds (20.0% wpn-dom/17.6% spi-dom); Silence blocks Rend, Stalker's Mark TP, and Eternal Night while shotgun & Bloodscent passive persist. |
+| `ability_cast_spam_threat` | 0.65 | 0.75 | **0.49** | [VDATA] | 8s T2 Rend + 16s T2 Stalker's Mark + behind-back recast. |
+| `gun_carry_disarm_fr_vuln` | 0.70 | 0.80 | **0.56** | [VDATA] [TELEMETRY] | #10/43 bullet dmg (44.0%, 46.1% bullet kills); Bloodscent permanent weapon dmg stacking + Hunter's Aura 63.1%/Close Quarters 49.4%/Point Blank 28.2%. |
+| `bullet_onhit_proc_threat` | 0.30 | 0.65 | **0.20** | [VDATA] [TELEMETRY] | Zero innate kit bullet-proc passive (kit_only=0.00); 100% item-sourced via Stalker 96.0%/Bullet Resist Shredder 56.0%/Toxic Bullets 21.0%. |
+| `in_combat_sustain_threat` | 0.50 | 0.70 | **0.35** | [VDATA] [TELEMETRY] | Fortitude OOC trap (Fort=40.9% #7/43: PHeal=7769.7 -> NoFtHl=6305.5 #24/43); innate Bloodscent T2 24% missing HP kill heal + item Melee LS 79.9%/Healbane 32.5%/Lifestrike 26.4%. |
+| `enemy_barrier_shield_threat` | 0.05 | 0.50 | **0.03** | [VDATA] [TELEMETRY] | Zero innate kit barrier (kit_only=0.00); PBarr=192.9 (#41/43), TeamBarr=1.0. |
+| `cleansable_debuff_threat` | 0.80 | 0.75 | **0.60** | [VDATA] [TELEMETRY] | Cleanse split: non_ult dominant (ult_only secondary for Eternal Night). Stalker's Mark bleed/T1 resist shred/T3 -40% anti-heal (cleanse denies TP) + Rend T3 2s Silence + Stalker 96.0%/Bullet Resist Shredder 56.0%/Spirit Burn 22.2%. |
+| `hard_cc_unstoppable_threat` | 0.55 | 0.70 | **0.39** | [VDATA] [ASSUMPTION] | No hard stun/root; Rend T3 2.0s close Silence + Eternal Night 6.5-9.25s nearsight/isolation + item Slowing Hex 16.4%. |
+| `single_hit_spirit_nuke_threat` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | Rend close-range burst + Tankbuster 47.5%/Mystic Burst 41.5%. |
+| `telegraphed_spell_parry_dodge_threat` | 0.60 | 0.70 | **0.42** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Rend 0.4s windup (blocking T3 2s Silence & melee burst) and Stalker's Mark projectile are readable Counterspell windows. |
+| `melee_parry_threat` | 0.60 | 0.60 | **0.36** | [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] | Melee sub-type: non_stunning_block (dominant via Rend) + minor full_stun_parry neutral weaves. #4/43 melee kills (29.3%), Spirit Snatch 83.3%/Strike 82.5%/Melee LS 79.9%/Melee Charge 52.5%, largely driven by non-stunning Rend casts with infrequent neutral punches vs Billy. |
+
+- **Billy Matchup Summary:** Close-range (#7/43 pick, med 5m) isolation assassin combining shotgun/Rend burst, Stalker's Mark engage TP + anti-heal bleed, Fortitude OOC trap (40.9%), and non-stunning melee-typed Rend casts.
+- **Paper-Trap Notes:** Rend: Partial-parry flag: close-range Rend triggers melee items (Spirit Snatch/Strike/Melee LS) but does NOT stun Drifter on Melee Parry; partial damage block vs unparryable escalated. | Stalker's Mark: Engage-only teleport: requires landing skillshot mark on an enemy and is denied if Billy cleanses the bleed.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** Rend: [UNCERTAIN - ESCALATE] Confirm whether standard Melee Parry blocks Drifter close-range Rend damage/T3 Silence without stunning Drifter or fails to block Rend entirely.
+
+---
+
+### Paige (ID 67 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=16.22% | EnWR=51.72% | Bul=31.6% | Mk=8.7% | <20m/>=30m=41.2%/58.8% (med 25m) | NoFtHl=5071.3 | Fort=6.3% | PBarr=14020.8 (Team=8535.7) | Top3: High-Velocity Rounds(92.6%), Mystic Expansion(87.1%), Guardian Ward(83.2%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Bookwyrm (spirit) | CD 33.0s, rng 20.0m, chg 1; 1-2 chg (T2, 7s between): 60-160+1.3x dragon + 30-60+0.3x DPS burning trail (3-5s, 20-32m); T1 -12s CD (21s) | cspell:yes, nuke | 0.75 x 0.75 = **0.56** [VDATA] [TELEMETRY] |
+| `signature2` Plot Armor (none) | CD 28.0s, rng 35.0m; 125-225+1.5/2.0x universal self/ally barrier (MODIFIER_VALUE_BARRIER_HEALTH, 5-7s) + +25%+0.3x wpn dmg, +15% spirit dmg, T1 +14% FR; T3 affects up to 3 allies in 30m | barr:ally_or_team(all) | 0.95 x 0.95 = **0.90** [VDATA] [TELEMETRY] |
+| `signature3` Captivating Read (spirit) | CD 30.0s, rng 30.0m; 1.25s delay 7.5-9.5m AoE (36% slow) -> 90+1.3x spirit & 1.0-2.0s immobilize; T1 -14s CD (16s); T3 -18% spirit resist 6s | cc:slow/immobilize, dispel:yes, div:yes, unstop:yes, cspell:yes, nuke | 0.85 x 0.75 = **0.64** [VDATA] [ASSUMPTION] |
+| `signature4` Rallying Charge (spirit) | CD 210.0s, rng 600.0m; 0.7s channel (REFUND_HALF_COOLDOWN_ON_CHANNEL_INTERRUPT) global wave of 5-9 steeds: 125-285+1.0x (+100/170% dist amp), 1.0-1.5s stun, 125-275+1.6x ally heal & +5m/s MS 9s; T2 -45s CD (165s); raw CombatBarrier=0 unused | chan(int), cc:stun, unstop:yes, cspell:yes, heal(comb), nuke | 0.85 x 0.75 = **0.64** [VDATA] [TELEMETRY] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] | No aerial/hover mechanics. |
+| `mobility_dash_escape` | 0.25 | 0.60 | **0.15** | [VDATA] [TELEMETRY] | Mobility sub-types: [escape, ally_save]. Zero dash/blink (6.9m/s base); Rallying Charge +5m/s ally MS + item Sprint Boots 42.6%/Extra Stamina 29.0%/Rescue Beam 20.0%. |
+| `channel_interrupt_vuln` | 0.40 | 0.35 | **0.14** | [VDATA] [ASSUMPTION] | Only Rallying Charge 0.7s channel (165-210s CD), cast from backline and refunds 50% CD on interrupt. |
+| `ability_cast_silence_vuln` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | 68.4% ability dmg, 82.9% spirit-dom; Silence denies Plot Armor barriers, Captivating Read root, Bookwyrm, and Rallying Charge. |
+| `ability_cast_spam_threat` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | 16s T1 Read, 21s T1 2-chg Bookwyrm, 28s Plot Armor + Extra Charge 59.4%/Superior CD 55.8%/Compress CD 47.5%/Transcendent CD 31.6%. |
+| `gun_carry_disarm_fr_vuln` | 0.40 | 0.65 | **0.26** | [VDATA] [TELEMETRY] | 31.6% bullet dmg (53.7% bullet kills, 1.0% gun-dom); piercing 33.28-dmg shots + High-Velocity 92.6%/Opening Rounds 80.6% + Plot Armor weapon buff. |
+| `bullet_onhit_proc_threat` | 0.00 | 0.00 | **0.00** | [VDATA] | Zero innate or core item bullet on-hit procs. |
+| `in_combat_sustain_threat` | 0.45 | 0.65 | **0.29** | [VDATA] [TELEMETRY] | NoFtHl=5071.3 (#31/43, Team=3058.3 vs Self=2257.6, Fort=6.3%, Healing Rite=24.4% OOC share); innate Rallying Charge heal + item Healbane 40.5%/Rescue Beam 20.0%. |
+| `enemy_barrier_shield_threat` | 0.95 | 0.95 | **0.90** | [VDATA] [TELEMETRY] | Global #1/43 defining barrier anchor (PBarr=14020.8, TeamBarr=8535.7); hybrid innate-dominant Plot Armor (3-ally universal barrier at T3) + heavy item Guardian Ward 83.2%/Grit 80.2%/Divine Barrier 49.9%/Spirit Shielding 23.1%. |
+| `cleansable_debuff_threat` | 0.75 | 0.75 | **0.56** | [VDATA] [TELEMETRY] | Cleanse split: non_ult (100%). Captivating Read 1-2s immobilize, 36% slow & T3 -18% spirit resist + item Slowing Hex 67.0%/Vortex Web 42.5% (Cursed Relic 25.1% blocks self-cleanse). |
+| `hard_cc_unstoppable_threat` | 0.85 | 0.80 | **0.68** | [VDATA] [TELEMETRY] [ASSUMPTION] | Captivating Read 1-2s AoE immobilize (16s T1) + Rallying Charge 1.0-1.5s global AoE stun + heavy item CC (Slowing Hex 67.0%/Knockdown 51.8%/Vortex Web 42.5%/Cursed Relic 25.1%). |
+| `single_hit_spirit_nuke_threat` | 0.65 | 0.75 | **0.49** | [VDATA] [TELEMETRY] | Bookwyrm 60-160+1.3x + Captivating Read 90+1.3x + distance-amped Rallying Charge 125-285+1.0x. |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Captivating Read 1.25s circle, Rallying Charge steeds, and Bookwyrm path are clear Counterspell windows. |
+| `melee_parry_threat` | 0.15 | 0.50 | **0.07** | [VDATA] [TELEMETRY] | 8.7% melee kills (#19/43), 25m median range (58.8% >=30m), zero melee items. |
+
+- **Billy Matchup Summary:** Global #1/43 team-barrier enchanter (PBarr=14.0k, TeamBarr=8.5k via Plot Armor + Guardian Ward/Divine Barrier) with backline Captivating Read root, heavy CC itemization, and global Rallying Charge stun/heal.
+- **Paper-Trap Notes:** Plot Armor: Raw .vdata lists PushForce=900 / ShoveRadius=6m, absent from tooltip and not observed as an active enemy knockback in live Patch 5044 play. | Rallying Charge: 0.7s channel is cast from 25m+ backline and refunds 50% CD on interrupt; raw CombatBarrier=0 is unused leftover data.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** None
+
+---
+
+### Vindicta (ID 3 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=16.11% | EnWR=50.75% | Bul=45.1% | Mk=2.3% | <20m/>=30m=30.3%/69.7% (med 25m) | NoFtHl=2024.6 | Fort=12.7% | PBarr=658.9 (Team=7.3) | Top3: Extra Charge(97.7%), Rapid Recharge(94.3%), High-Velocity Rounds(84.7%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Stake (spirit) | CD 40.0s; 9-11m tether (1.75-2.5s T3) + 40-85+0.5x spirit & 40% slow; T2 -22s CD (18s) | cc:tether/slow, dispel:yes, div:yes, unstop:yes, cspell:yes | 0.80 x 0.75 = **0.60** [VDATA] [ASSUMPTION] |
+| `signature2` Flight (hybrid) | CD 42.0s; 0.2s launch -> 13-23s sustained flight (T3 kill refresh, MaxFlyHeight=1720): +10-20+0.18/0.28x spirit/bullet, +50% item cast range, T1 +50% ammo | air, move, chan(int) | 0.95 x 0.95 = **0.90** [VDATA] [TELEMETRY] |
+| `signature3` Crow Familiar (spirit) | CD 32.0s; 40+0.744x impact + 2.2-2.7% curr-HP/s bleed (5-7s) + -6/-14% bullet & spirit resist; T1 -35% anti-heal; T2 -16s CD (16s) | dispel:yes, div:yes, unstop:partial, cspell:yes, antiheal | 0.80 x 0.85 = **0.68** [VDATA] [TELEMETRY] |
+| `signature4` Assassinate (spirit) | CD 55.0s, rng 1000.0m, chg 2; 2+ chg (Extra Charge 97.7%/Rapid Recharge 94.3%, 2.5s between): 1.0s scope -> 90+0.93x (+90-170+2.3x <50% HP); +250 gold & +6-10 perm wpn dmg on kill; T1 -15s CD (40s) | cspell:partial, nuke | 0.90 x 0.85 = **0.77** [VDATA] [TELEMETRY] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.95 | 0.95 | **0.90** | [VDATA] [TELEMETRY] | Aerial sub-type: sustained_hover. Global #1/43 defining aerial anchor: Flight 13-23s sustained hover (T3 kill-refresh, +50% item range) + 69.7% >=30m (med 25m). |
+| `mobility_dash_escape` | 0.55 | 0.70 | **0.39** | [VDATA] [TELEMETRY] [ASSUMPTION] | Mobility sub-types: [escape, evasive]. 7.9m/s base MS + Flight vertical escape, offset by 2.0 base stamina, -35% air strafe penalty, and zero horizontal dash (Fleetfoot 35.6%/Sprint Boots 33.8%). |
+| `channel_interrupt_vuln` | 0.55 | 0.55 | **0.30** | [VDATA] [TELEMETRY] [ASSUMPTION] | Flight launch/hover is grounded by Knockdown/hard CC, discounted by 69.7% >=30m distance and 73.8% Counterspell buy rate. |
+| `ability_cast_silence_vuln` | 0.65 | 0.75 | **0.49** | [VDATA] [TELEMETRY] | 54.9% ability dmg (40.5% wpn-dom); Silence denies Flight activation, Stake peel, Crow, and Assassinate while gun stays active. |
+| `ability_cast_spam_threat` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | Extra Charge 97.7%/Rapid Recharge 94.3% Assassinate (2.5s between) + 16s T2 Crow + 18s T2 Stake. |
+| `gun_carry_disarm_fr_vuln` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | #8/43 bullet dmg (45.1%, 40.5% wpn-dom); Flight T1 +50% clip & Assassinate perm wpn dmg + Sharpshooter 82.5%/Swift Striker 79.4%/Long Range 78.9%/Burst Fire 74.0%. |
+| `bullet_onhit_proc_threat` | 0.60 | 0.80 | **0.48** | [VDATA] [TELEMETRY] | Innate Flight +10-20+0.18/0.28x spirit dmg per bullet (13-23s+ uptime) + minor item Mercurial Magnum 12.3%. |
+| `in_combat_sustain_threat` | 0.25 | 0.55 | **0.14** | [VDATA] [TELEMETRY] | Zero innate kit heal (kit_only=0.00); #39/43 lowest NoFtHl=2024.6 (Fort=12.7%); item Bullet LS 31.2%/Vampiric Burst 19.2%/Healbane 14.7%. |
+| `enemy_barrier_shield_threat` | 0.15 | 0.55 | **0.08** | [VDATA] [TELEMETRY] | Zero innate kit barrier (kit_only=0.00); item-sourced PBarr=658.9 (#26/43: Reactive 19.3%/Grit 17.6%/Spirit Shielding 14.6%). |
+| `cleansable_debuff_threat` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | Cleanse split: non_ult (100%). Crow Familiar 2.2-2.7% curr-HP bleed, -6/-14% resists & T1 -35% anti-heal (16s T2) + Stake 1.75-2.5s tether & 40% slow (18s T2). |
+| `hard_cc_unstoppable_threat` | 0.70 | 0.70 | **0.49** | [VDATA] [ASSUMPTION] | Stake 1.75-2.5s tether (9-11m rad, 18s T2) restricts Billy gap-close/disengage without full stun. |
+| `single_hit_spirit_nuke_threat` | 0.90 | 0.85 | **0.77** | [VDATA] [TELEMETRY] | Multi-charge Assassinate <50% HP execute burst (180-260+3.23x spirit, Extra Charge 97.7%/Rapid Recharge 94.3%, 66.0% ability kills). |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.60 | **0.45** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable (Stake 0.2s lob) + prediction_only (Assassinate instant shot release after 1.0s scope). |
+| `melee_parry_threat` | 0.05 | 0.40 | **0.02** | [VDATA] [TELEMETRY] | #43/43 lowest melee kills (2.3%), 69.7% >=30m, zero melee items. |
+
+- **Billy Matchup Summary:** Global #1/43 sustained aerial sniper (Air 0.90, 69.7% >=30m) pairing Flight bonus spirit-bullet DPS and multi-charge Assassinate executes with Crow anti-heal/shred and Stake tether.
+- **Paper-Trap Notes:** Assassinate: Instant trigger release after 1.0s scope charge makes Counterspell timing prediction-heavy despite laser sight.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** None
+
+---
+
+### Calico (ID 16 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=14.62% | EnWR=49.97% | Bul=29.0% | Mk=32.4% | <20m/>=30m=92.1%/7.9% (med 5m) | NoFtHl=8892.2 | Fort=3.5% | PBarr=235.8 (Team=1.0) | Top3: Melee Lifesteal(98.5%), Stalker(96.7%), Spirit Strike(91.9%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Gloom Bombs (spirit) | CD 14.0s; 4-7 bombs (0.75s fuse): 45+0.644x (65% multi-hit); T1 -3s CD (11s); T2 -6% melee resist/bomb 6s | dispel:yes, div:yes, unstop:partial, cspell:yes, nuke, brawl/melee | 0.80 x 0.85 = **0.68** [VDATA] [TELEMETRY] |
+| `signature2` Leaping Slash (melee) | CD 13.0s, rng 9.0m; 9m dash-slash dealing 10-110+0.8x light melee; heals 40-65+1.4x on hero hit; T2 +200 bonus souls on kill; T3 60% CD refund on hero hit (~5.2s); non-stunning vs Melee Parry | move, cspell:yes, heal(comb), brawl/melee | 0.85 x 0.85 = **0.72** [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] |
+| `signature3` Ava (none) | CD 30.0s; 15-30s cat form (+30-105% ramping MS, minimap-hidden, -100% outgoing dmg; hero dmg resets MS & 6s CD); T2 +15 HP/s regen; T3 up to +18% dmg amp lingering 8s | move, heal(ooc) | 0.75 x 0.80 = **0.60** [VDATA] [ASSUMPTION] |
+| `signature4` Return to Shadows (spirit) | CD 115.0s, rng 7.5m; 3.0s untargetable/invuln channel (+20-40% MS, CASTABLE_WHILE_DODGING): 150-225+0.609x 7.5m spirit on entry & exit; T1 -20s CD (95s); T3 450 heal & full ability CD reset; raw CombatBarrier=0 unused | move, chan(noint), cspell:yes, heal(comb), nuke, brawl/melee | 0.90 x 0.85 = **0.77** [VDATA] [TELEMETRY] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] | No aerial/hover mechanics. |
+| `mobility_dash_escape` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | Mobility sub-types: [engage, escape, evasive]. Leaping Slash 9m dash (5.2s T3 hit-refund) + Ava cat form (+30-105% MS) + Return to Shadows 3s untargetable reposition + Sprint Boots 75.9%/Enduring Speed 58.4%. |
+| `channel_interrupt_vuln` | 0.15 | 0.20 | **0.03** | [VDATA] [ASSUMPTION] | Return to Shadows is untargetable/uninterruptible; Ava speed is broken by any hero damage. |
+| `ability_cast_silence_vuln` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | 71.0% ability dmg, 48.1% spirit-dom; Silence stops Return to Shadows escape/reset, Leaping Slash, Gloom Bombs, and Ava. |
+| `ability_cast_spam_threat` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | 5.2s T3 hit-refund Leaping Slash + 11s T1 Gloom Bombs + Return to Shadows T3 full CD refresh + Superior/Compress CD 36.7%/27.2%. |
+| `gun_carry_disarm_fr_vuln` | 0.40 | 0.70 | **0.28** | [VDATA] [TELEMETRY] | 29.0% bullet dmg (25.0% bullet kills); close shotgun weaving + Hunter's Aura 75.7%/Close Quarters 61.2%. |
+| `bullet_onhit_proc_threat` | 0.25 | 0.65 | **0.16** | [VDATA] [TELEMETRY] | Zero innate kit bullet-proc passive (kit_only=0.00); item-sourced Stalker 96.7%. |
+| `in_combat_sustain_threat` | 0.65 | 0.80 | **0.52** | [VDATA] [TELEMETRY] | NoFtHl=8892.2 (#16/43, Fort=3.5%); innate Leaping Slash 40-65+1.4x hero heal (5.2s T3) + Return to Shadows T3 450 heal + heavy item Melee LS 98.5%/Lifestrike 63.2%. |
+| `enemy_barrier_shield_threat` | 0.05 | 0.50 | **0.03** | [VDATA] [TELEMETRY] | Zero innate kit barrier (kit_only=0.00; Return to Shadows CombatBarrier=0 unused); PBarr=235.8 (#38/43), TeamBarr=1.0. |
+| `cleansable_debuff_threat` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | Cleanse split: non_ult (100%). Gloom Bombs T2 stacking -6%/bomb melee resist shred + item Cold Front 86.0%/Arctic Blast 75.9%/Stalker 96.7%/Slowing Hex 19.1%. |
+| `hard_cc_unstoppable_threat` | 0.25 | 0.55 | **0.14** | [VDATA] [TELEMETRY] | Zero hard CC in kit; only item Arctic Blast 75.9%/Slowing Hex 19.1%. |
+| `single_hit_spirit_nuke_threat` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | Return to Shadows double 150-225+0.609x burst + multi-bomb Gloom Bombs + Cold Front 86.0%/Arctic Blast 75.9%. |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Return to Shadows 3.0s return burst and Gloom Bombs 0.75s fuse are clean Counterspell windows. |
+| `melee_parry_threat` | 0.80 | 0.80 | **0.64** | [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] | Melee sub-type: full_stun_parry (frequent neutral punch weaves alongside slash) + non_stunning_block (Leaping Slash). #2/43 melee kills (32.4%), 63 lmelee, Gloom Bombs T2 melee-resist shred, Melee LS 98.5%/Spirit Strike 91.9%/Snatch 91.3%/Lifestrike 63.2%/Melee Charge 39.2%/Crushing Fists 21.9%. |
+
+- **Billy Matchup Summary:** Elusive 5m melee-spirit assassin (#2/43 melee kills at 32.4%, 92.1% <20m) combining Leaping Slash + frequent parryable neutral punch weaves, Return to Shadows invuln burst/reset, and zero innate hard CC.
+- **Paper-Trap Notes:** Leaping Slash: Partial-parry flag: Leaping Slash triggers melee items and does NOT stun Calico on Melee Parry (partial block vs unparryable escalated), though Calico frequently sneaks stun-parryable neutral punches after slash. | Ava: Tagged CHANNELLED with AbilityChannelTime=0; any hero damage disrupts speed rather than requiring hard-CC channel interrupt. | Return to Shadows: Untargetable/invuln during 3.0s channel (uninterruptible); raw CombatBarrier=0 is unused leftover data.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** Leaping Slash: [UNCERTAIN - ESCALATE] Confirm whether standard Melee Parry blocks Calico Leaping Slash damage/heal without stunning Calico or fails to block it entirely.
+
+---
+
+### Wraith (ID 7 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=12.31% | EnWR=48.03% | Bul=37.5% | Mk=2.6% | <20m/>=30m=68.5%/31.5% (med 15m) | NoFtHl=5579.8 | Fort=15.3% | PBarr=2247.1 (Team=0.1) | Top3: Quicksilver Reload(99.9%), Monster Rounds(93.5%), Tesla Bullets(87.8%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Card Trick (spirit) | CD 0.6s, rng 500.0m, chg 2; 2-4 chg (0.5s between), recharged by bullet hits/crits: 45-85+0.55/0.95x spirit + suit bonus (Spade +60-100 dmg, Club 24-36% slow 3s, Diamond -7/-11% resist 5s, Heart 45-120+0.5/1.0x heal); T3 improved suits & Joker chance | cc:slow, dispel:yes, div:yes, unstop:partial, cspell:yes, heal(comb), nuke | 0.85 x 0.90 = **0.77** [VDATA] [TELEMETRY] |
+| `signature2` Project Mind (none) | CD 50.0s, rng 25.0m; 1.0s cast delay teleport (25-40m range); enables high-ground base-bridge positioning; T2 300+1.7x universal self-barrier 5s (MODIFIER_VALUE_BARRIER_HEALTH); T3 -32s CD (18s) | move, barr:self(all) | 0.80 x 0.80 = **0.64** [VDATA] [TELEMETRY] |
+| `signature3` Full Auto (hybrid) | CD 45.0s; +20-30% FR & +2+0.045/0.075x spirit dmg/bullet (5-8s); T1 -20s CD (25s); T3 Unlimited Ammo & +0.03x spirit scaling | none | 0.90 x 0.90 = **0.81** [VDATA] [TELEMETRY] |
+| `signature4` Telekinesis (spirit) | CD 150.0s, rng 10.0m; 0.45s cast delay -> 1.25s channel (10-16m): 2.0s lift + 13-19m slam, 100-200+1.0x spirit & 32% slow (2.25-3.75s); T2 -45s CD (105s) | chan(int), cc:stun/displacement/slow, div:yes, unstop:yes, cspell:yes, nuke | 0.90 x 0.80 = **0.72** [VDATA] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] [ASSUMPTION] | No innate flight/hover; Project Mind TP onto high ground (e.g. base bridge during base fights) is a positional elevation pattern escalated for cross-hero modeling. |
+| `mobility_dash_escape` | 0.70 | 0.80 | **0.56** | [VDATA] [TELEMETRY] | Mobility sub-types: [engage, escape]. Project Mind 25-40m teleport (18s T3, 1.0s cast delay) + item Enduring Speed 20.6%/Sprint Boots 15.9%/Fleetfoot 13.2%. |
+| `channel_interrupt_vuln` | 0.60 | 0.55 | **0.33** | [VDATA] [ASSUMPTION] | Telekinesis 1.25s channel on 105-150s CD (0.45s cast delay) is interruptible by hard CC. |
+| `ability_cast_silence_vuln` | 0.60 | 0.75 | **0.45** | [VDATA] [TELEMETRY] | 62.5% ability dmg, 36.5% wpn-dom; Silence stops Card Trick throws, Project Mind TP, Full Auto cast, and Telekinesis while fast gun + active Full Auto continue. |
+| `ability_cast_spam_threat` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | Defining cast-spammer: Card Trick 0.5s between throws (2-4 chg recharged rapidly by 0.0945s ROF gun) + Quicksilver Reload 99.9%. |
+| `gun_carry_disarm_fr_vuln` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | #11/43 bullet dmg (37.5%, 36.5% wpn-dom); 0.0945s ROF + Full Auto +20-30% FR/T3 Unlimited Ammo + Rapid Rounds 87.1%/Swift Striker 83.3%/Ricochet 58.8%/Split Shot 37.6%. |
+| `bullet_onhit_proc_threat` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | Hybrid innate + heavy item on-hit anchor: innate Card Trick bullet charging + Full Auto spirit/bullet + item Tesla Bullets 87.8%/Mercurial Magnum 60.0%/Capacitor 54.3%/Toxic Bullets 42.0%. |
+| `in_combat_sustain_threat` | 0.45 | 0.70 | **0.32** | [VDATA] [TELEMETRY] | NoFtHl=5579.8 (#28/43, Fort=15.3%); innate Card Trick Heart card heal (45-120+0.5/1.0x) + item Spirit LS 47.3%/Extra Regen 17.1%. |
+| `enemy_barrier_shield_threat` | 0.55 | 0.70 | **0.39** | [VDATA] [TELEMETRY] | Hybrid kit + items: PBarr=2247.1 (#12/43, TeamBarr=0.1); innate Project Mind T2 300+1.7x universal self-barrier (5s) + item Grit 28.4%/Spirit Shielding 28.1%. |
+| `cleansable_debuff_threat` | 0.65 | 0.75 | **0.49** | [VDATA] [TELEMETRY] | Cleanse split: non_ult dominant (ult_only secondary for Telekinesis). Card Trick Club 24-36% slow & Diamond -7/-11% resist shred + item Toxic Bullets 42.0%/Spirit Shredder 31.9%/Bullet Resist Shredder 21.5%. |
+| `hard_cc_unstoppable_threat` | 0.80 | 0.80 | **0.64** | [VDATA] [ASSUMPTION] | Telekinesis 2.0s lift + 13-19m slam (105-150s CD, 10-16m cast range). |
+| `single_hit_spirit_nuke_threat` | 0.65 | 0.80 | **0.52** | [VDATA] [TELEMETRY] | Spade Card Trick bursts + Telekinesis 100-200+1.0x + Surge of Power 63.3%; mainly rapid multi-card & gun DPS. |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Telekinesis 0.45s cast delay lift/slam is a high-value Counterspell window; rapid cards dilute single parry. |
+| `melee_parry_threat` | 0.10 | 0.30 | **0.03** | [VDATA] [TELEMETRY] | #41/43 melee kills (2.6%), zero melee items. |
+
+- **Billy Matchup Summary:** High-ROF on-hit & card-spam carry (Spam 0.81, OnHt 0.81 via Full Auto + Card Trick + Tesla/Mercurial/Capacitor) with Project Mind TP/barrier escape and reactable Telekinesis pick CC.
+- **Paper-Trap Notes:** None
+- **Item Potency Overrides:** `{}`
+- **Escalations:** None
+
+---
+
+### Celeste (ID 81 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=11.00% | EnWR=52.07% | Bul=17.3% | Mk=8.5% | <20m/>=30m=76.3%/23.7% (med 15m) | NoFtHl=7888.6 | Fort=0.4% | PBarr=9263.9 (Team=2.9) | Top3: High-Velocity Rounds(97.1%), Mystic Expansion(94.4%), Greater Expansion(90.7%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Light Eater (spirit) | CD 20.0s, rng 10.0m; 10-13m cone 40+0.47x flare + 8s+ mark: attacks deal +15-37+0.34/0.54x spirit & grant 18-33% hero spirit LS; T2 -10s CD (10s) & +3m range | dispel:yes, div:yes, unstop:partial, cspell:yes, heal(comb) | 0.80 x 0.85 = **0.68** [VDATA] [TELEMETRY] |
+| `signature2` Dazzling Trick (spirit) | CD 38.0s, rng 14.0m; 100-170+0.8/1.56x universal self-barrier 4s (MODIFIER_VALUE_BARRIER_HEALTH); if destroyed by any enemy, deals 50% barrier dmg & 1.75-2.5s Silence in 14m; T1 +3.5m/s MS; T3 -20s CD (18s) & enables Shining Wonder bounce | move, cc:silence, dispel:yes, div:yes, unstop:yes, cspell:yes, barr:self(all), nuke | 0.90 x 0.85 = **0.77** [VDATA] [TELEMETRY] [ASSUMPTION] |
+| `signature3` Radiant Daggers (spirit) | CD 33.0s, rng 25.0m, chg 1; 1-3 chg (T1, 2s between): 1.4s delay 8m sky beam dealing 55-125+0.63x spirit; stacks up to 6x (+6-11% spirit dmg & T3 +9% FR/stack for 30s); T2 -22s CD (11s) & +5m range | cspell:yes, nuke | 0.85 x 0.80 = **0.68** [VDATA] [TELEMETRY] |
+| `signature4` Shining Wonder (spirit) | CD 170.0s, rng 15.0m; 0.75s cast launches bouncing orb (8-14 bounces, 15m rad): 125-215+0.6/1.05x spirit, 28-42% slow & -22/-36% dash dist 1.5s; T3 -30s CD (140s); fights normally after launch despite AbilityChannelTime=9999 | cc:slow, div:yes, unstop:partial, cspell:yes, nuke | 0.85 x 0.80 = **0.68** [VDATA] [TELEMETRY] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.45 | 0.70 | **0.32** | [VDATA] [ASSUMPTION] | Aerial sub-type: burst_air. Carny Life passive +44% AirControlPercent & +10% AirControlAccelPercent + 4.0 base stamina enable constant bounding vertical jukes without sustained flight. |
+| `mobility_dash_escape` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] [ASSUMPTION] | Mobility sub-types: [evasive, escape]. 4.0 base stamina + Carny Life +44% AirControl / +10% AirControlAccel / 75% shoot MS (100% zoom) + ricochet shots (bullet_reflect_amount=1.0) + Dazzling Trick T1 +3.5m/s make her highly evasive and hard to track despite 6.2m/s base MS. |
+| `channel_interrupt_vuln` | 0.00 | 0.00 | **0.00** | [VDATA] [ASSUMPTION] | Zero interruptible sustained channels: Shining Wonder launches after 0.75s cast and Celeste fights normally while the orb bounces. |
+| `ability_cast_silence_vuln` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | 82.7% ability dmg, 45.4% spirit-dom; Silence stops Dazzling Trick barrier, Radiant Daggers, Light Eater, and Shining Wonder. |
+| `ability_cast_spam_threat` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | 11s T2 Radiant Daggers (3 chg, 2s between) + 10s T2 Light Eater + 18s T3 Dazzling Trick + Superior/Compress CD 31.7%/22.0%. |
+| `gun_carry_disarm_fr_vuln` | 0.25 | 0.60 | **0.15** | [VDATA] [TELEMETRY] | 17.3% bullet dmg (#34/43), 0.3% gun-dom; Carny Life primarily delivers Light Eater procs. |
+| `bullet_onhit_proc_threat` | 0.45 | 0.65 | **0.29** | [VDATA] [TELEMETRY] | Innate Light Eater debuff triggers 15-37+0.34/0.54x spirit on Celeste attacks (including ricochet shots); zero core item on-hit procs. |
+| `in_combat_sustain_threat` | 0.65 | 0.75 | **0.49** | [VDATA] [TELEMETRY] | NoFtHl=7888.6 (#20/43, Fort=0.4%); innate Light Eater 18-33% hero spirit LS + heavy item Extra Regen 85.7%/Healbane 84.1%/Spirit LS 67.7%/Leech 13.9%. |
+| `enemy_barrier_shield_threat` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | #3/43 PBarr=9263.9 (TeamBarr=2.9); hybrid innate Dazzling Trick 100-170+0.8/1.56x universal self-barrier (18s T3) + heavy item Spirit Shielding 81.2%/Grit 74.7%/Weapon Shielding 57.4%/Reactive 26.2%. |
+| `cleansable_debuff_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [TELEMETRY] | Cleanse split: non_ult dominant (ult_only secondary for Shining Wonder slow/dash reduction). Dazzling Trick 1.75-2.5s Silence on break + Light Eater 8s+ flare debuff + item Cold Front 24.9%/Suppressor 20.2%/Arctic Blast 20.1%. |
+| `hard_cc_unstoppable_threat` | 0.65 | 0.70 | **0.45** | [VDATA] [TELEMETRY] [ASSUMPTION] | Conditional Dazzling Trick 1.75-2.5s 14m AoE Silence when barrier is broken (by Billy or any teammate) + item Arctic Blast 20.1%. |
+| `single_hit_spirit_nuke_threat` | 0.80 | 0.80 | **0.64** | [VDATA] [TELEMETRY] | 82.7% ability dmg; stacked Radiant Daggers (up to +66% spirit amp) + Dazzling Trick pop + Shining Wonder 125-215+1.05x + Mystic Burst 77.1%/Tankbuster 45.1%. |
+| `telegraphed_spell_parry_dodge_threat` | 0.75 | 0.80 | **0.60** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Radiant Daggers 1.4s delay, Shining Wonder 0.75s launch/bounces, and Dazzling Trick pop are clear Counterspell windows. |
+| `melee_parry_threat` | 0.15 | 0.55 | **0.08** | [VDATA] [TELEMETRY] | 8.5% melee kills (#20/43), zero melee items. |
+
+- **Billy Matchup Summary:** Hyper-evasive bounding spirit mystic (#3/43 PBarr=9.3k via Dazzling Trick + Shieldings/Grit, +44% passive AirControl, 4 stam) with conditional pop-Silence, stacked Radiant Daggers burst, and zero sustained channels.
+- **Paper-Trap Notes:** Dazzling Trick: AoE Silence triggers only when the barrier is destroyed (by Billy or a teammate), not on natural 4s expiry. | Shining Wonder: Paper trap: .vdata tags CHANNELLED / AbilityChannelTime=9999, but Celeste fights freely once the orb launches (zero sustained channel-interrupt window).
+- **Item Potency Overrides:** `{}`
+- **Escalations:** None
+
+---
+
+### Lady Geist (ID 4 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=9.81% | EnWR=50.26% | Bul=13.1% | Mk=6.6% | <20m/>=30m=53.9%/46.1% (med 15m) | NoFtHl=25917.9 | Fort=0.2% | PBarr=72.8 (Team=0.4) | Top3: Mystic Burst(95.2%), Mystic Expansion(94.0%), Spirit Lifesteal(92.1%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Essence Bomb (spirit) | CD 14.0s, rng 7.0m; 0.8s arming beep bomb (7-9m rad): 85-130+1.3x spirit (50% spirit self-dmg); T1 -5s CD (9s); T3 30% dmg/s toxic ground pool 6s | cspell:yes, nuke | 0.90 x 0.85 = **0.77** [VDATA] [TELEMETRY] |
+| `signature2` Life Drain (spirit) | CD 34.0s, rng 18.0m; 18m cast / 28m LOS tether (2.5-5.0s, -32% Geist MS, can shoot/cast): 24-37+0.3225/0.7725x DPS, 100% heal (alt-cast heals allies); T3 3 charges & +0.45x scaling; AbilityChannelTime=0 + CANNOT_CANCEL_DURING_CHANNEL | heal(comb) | 0.85 x 0.85 = **0.72** [VDATA] [TELEMETRY] [UNCERTAIN - ESCALATE] |
+| `signature3` Malice (spirit) | CD 6.0s; 3-7 blood shards (9% self-dmg): 23-48.2+0.558x + Malice stack (max 5, 9s dur): 12%/stack fading slow 4s & +7-15%/stack Geist dmg amp; T1 -3s CD (3s) | cc:slow, dispel:yes, div:yes, unstop:partial, cspell:yes | 0.85 x 0.85 = **0.72** [VDATA] [TELEMETRY] |
+| `signature4` Soul Exchange (spirit) | CD 220.0s, rng 5.5m; 0.1s cast delay 5.5m HP-pct swap (30% enemy floor, 30% min taken) + 56% slow; T1 -50s CD (170s); T2 3s Silence in 25m; T3 +60 Spirit, +40% FR, +50% spirit resist 8s | cc:slow/silence, div:yes, unstop:yes, cspell:partial, heal(comb), brawl/melee | 0.95 x 0.80 = **0.76** [VDATA] [TELEMETRY] [ASSUMPTION] [UNCERTAIN - ESCALATE] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.00 | 0.00 | **0.00** | [VDATA] | No aerial/hover mechanics. |
+| `mobility_dash_escape` | 0.30 | 0.55 | **0.17** | [VDATA] [TELEMETRY] | Mobility sub-types: [engage, escape]. Zero innate mobility (6.3m/s base, Life Drain -32% self-slow); item-sourced Warp Stone 69.8%/Extra Stamina 48.1%/Kinetic Dash 20.9%. |
+| `channel_interrupt_vuln` | 0.00 | 0.00 | **0.00** | [VDATA] [UNCERTAIN - ESCALATE] | Zero channeled abilities; Life Drain stun-break vs LOS-only break escalated. |
+| `ability_cast_silence_vuln` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | 86.9% ability dmg, 81.2% spirit-dom; Silence prevents critical Soul Exchange survival swap plus Essence Bomb, Malice, and Life Drain. |
+| `ability_cast_spam_threat` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | 3s T1 Malice + 9s T1 Essence Bomb + 3-chg T3 Life Drain + Compress CD 84.6%/Superior CD 57.9%. |
+| `gun_carry_disarm_fr_vuln` | 0.20 | 0.60 | **0.12** | [VDATA] [TELEMETRY] | 13.1% bullet dmg (#37/43), 1.8% gun-dom; slow 0.4725s revolver filler. |
+| `bullet_onhit_proc_threat` | 0.00 | 0.00 | **0.00** | [VDATA] | Zero innate or core item bullet on-hit procs. |
+| `in_combat_sustain_threat` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] [UNCERTAIN - ESCALATE] | #3/43 NoFtHl=25917.9 (Self=25815.0, Fort=0.2%); innate Life Drain 3-chg T3 + Soul Exchange HP swap + heavy item Spirit LS 92.1%/Healbane 75.2%/Extra Regen 73.3% (partially reflects healing self-damage; Soul Exchange anti-heal interaction escalated). |
+| `enemy_barrier_shield_threat` | 0.05 | 0.40 | **0.02** | [VDATA] [TELEMETRY] | Global #43/43 lowest PBarr=72.8 (kit_only=0.00, zero barrier items >=12%). |
+| `cleansable_debuff_threat` | 0.80 | 0.80 | **0.64** | [VDATA] [TELEMETRY] | Cleanse split: non_ult dominant (ult_only secondary for Soul Exchange T2 3s Silence & 56% slow). Stacking Malice (+7-15%/stack dmg amp 9s & slow) + item Spirit Burn 49.3%/Suppressor 29.1%. |
+| `hard_cc_unstoppable_threat` | 0.60 | 0.60 | **0.36** | [VDATA] [ASSUMPTION] | Only Soul Exchange T2 3.0s 25m AoE Silence (170-220s CD); zero stuns or roots. |
+| `single_hit_spirit_nuke_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | Essence Bomb 85-130+1.3x + Malice-amped Mystic Burst 95.2%/Tankbuster 90.7%/Mystic Reverb 75.6%. |
+| `telegraphed_spell_parry_dodge_threat` | 0.80 | 0.70 | **0.56** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable (Essence Bomb 0.8s beep arming) + prediction_only (Soul Exchange 0.1s delay at 5.5m when Geist is low HP). |
+| `melee_parry_threat` | 0.15 | 0.50 | **0.07** | [VDATA] [TELEMETRY] | 6.6% melee kills (#26/43), zero melee items. |
+
+- **Billy Matchup Summary:** Immobile high-spam drain mystic (#3/43 NoFtHl=25.9k, 86.9% ability dmg, #43/43 PBarr) where Silence denying Soul Exchange, cleansing Malice amp stacks, and predicting low-HP swap range decide the fight.
+- **Paper-Trap Notes:** Life Drain: AbilityChannelTime=0 + CANNOT_CANCEL_DURING_CHANNEL; hard-CC break vs LOS-only break escalated. | Soul Exchange: 0.1s cast delay makes Counterspell prediction-only at 5.5m (watch low-HP Geist approach/Warp Stone); anti-heal interaction on HP swap escalated.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** Life Drain: [UNCERTAIN - ESCALATE] Confirm whether hard CC (stun/Curse) breaks Lady Geist active Life Drain tether or whether only breaking LOS / 28m range ends it. | Soul Exchange: [UNCERTAIN - ESCALATE] Confirm whether anti-heal (Healbane/Toxic Bullets/Decay) reduces the HP Lady Geist receives from Soul Exchange or if the HP-percentage swap bypasses anti-heal.
+
+---
+
+### Nurse Harrow (ID 87 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=7.86% | EnWR=50.71% | Bul=23.0% | Mk=11.9% | <20m/>=30m=39.8%/60.2% (med 25m) | NoFtHl=27915.2 | Fort=0.8% | PBarr=1712.0 (Team=204.2) | Top3: Titanic Magazine(92.4%), Extended Magazine(82.2%), Extra Stamina(78.2%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Leech Therapy (spirit) | CD 30.0s, rng 6.5m; 6.5-7.5m jar spawning 4 leeches (23+0.19/0.49x DPS 5s, 100% heal, eats enemy buff duration 0.65s/s); pickups stack +5% FR, regen, T2 +4 Spirit (max 10-18); T1 drains 0.3 stam; T2 -10s CD (20s) | dispel:yes, div:yes, unstop:partial, cspell:yes, heal(comb) | 0.75 x 0.75 = **0.56** [VDATA] [TELEMETRY] |
+| `signature2` Wretched Vapors (none) | CD 40.0s, rng 13.0m; Self/ally 4-5s Specter Rush (+25-45%+0.06x action speed, defers 100% incoming dmg) -> 4s Crash (-20% speed, deferred dmg +30% unless healed off first); T1 -15s CD (25s) & +7m range; T2 +20% incoming heal; T3 dispels non-ult debuffs | move, heal(comb) | 0.80 x 0.80 = **0.64** [VDATA] [TELEMETRY] |
+| `signature3` Healing Needles (none) | CD 0.0s, chg 1; 1-2 chg syringe clip (DOES_NOT_COUNT_AS_ABILITY_USE, DO_NOT_ALLOW_SPAM_PROC): 22-38+0.24/0.64x ally heal/shot (+15% HS), scaled by Titanic/Ext Mag clip; T2 restores 0.6 ally stam/shot; T3 extends ally non-ult buffs +6%/shot | heal(comb), heal(ooc) | 0.95 x 0.90 = **0.85** [VDATA] [TELEMETRY] |
+| `signature4` Lurking Terrors (spirit) | CD 200.0s, rng 35.0m; 1.3s cast -> 7-10s CHANNELLED airborne cone (LaunchHeight=7.8m, FallSpeedMax=1, 35m): 60-90+0.3/0.8x DPS, 30-50% slow/FR slow; looking locks stam/move abilities & builds 2.2s+ (+0.1s/leech) Fear; facing away halves dmg; T1 -50s CD (150s); T3 +50% DR while channeling | air, chan(int), cc:fear/movement_lock/slow/fire_rate_slow, div:yes, unstop:yes, cspell:partial | 0.85 x 0.75 = **0.64** [VDATA] [TELEMETRY] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.45 | 0.55 | **0.25** | [VDATA] [ASSUMPTION] | Aerial sub-type: burst_air. Lurking Terrors LaunchHeight=7.8m + FallSpeedMax=1 elevates Harrow into a slow airborne hover during her 7-10s channel (150-200s CD). |
+| `mobility_dash_escape` | 0.45 | 0.70 | **0.32** | [VDATA] [TELEMETRY] | Mobility sub-types: [escape, evasive, ally_save]. Zero innate dash (6.8m/s base); Wretched Vapors Rush +25-45%+ action speed + Healing Needles T2 +0.6 ally stam + item Extra Stamina 78.2%/Kinetic Dash 72.8%/Warp Stone 26.8%. |
+| `channel_interrupt_vuln` | 0.80 | 0.80 | **0.64** | [VDATA] [TELEMETRY] [ASSUMPTION] | Lurking Terrors 7-10s CHANNELLED gaze/fear cone (1.3s cast delay, 150-200s CD) is a high-value stun/Curse/Knockdown interrupt target (13.8% Unstoppable buy rate). |
+| `ability_cast_silence_vuln` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | 77.0% ability dmg; Silence shuts down Leech Therapy, Wretched Vapors, Healing Needles swap, and Lurking Terrors. |
+| `ability_cast_spam_threat` | 0.25 | 0.65 | **0.16** | [VDATA] | Long CDs (Leech 20-30s, Vapors 25-40s, Ult 150-200s); Healing Needles has DOES_NOT_COUNT_AS_ABILITY_USE + DO_NOT_ALLOW_SPAM_PROC. |
+| `gun_carry_disarm_fr_vuln` | 0.35 | 0.70 | **0.24** | [VDATA] [TELEMETRY] | 23.0% bullet dmg (#27/43), 4.1% gun-dom; Titanic 92.4%/Ext Mag 82.2% primarily expand Healing Needles syringe clips. |
+| `bullet_onhit_proc_threat` | 0.35 | 0.55 | **0.19** | [VDATA] [TELEMETRY] | Zero innate enemy on-hit proc passive (kit_only=0.00); item-sourced Toxic Bullets 38.7%/Ricochet 17.4%. |
+| `in_combat_sustain_threat` | 0.95 | 0.90 | **0.85** | [VDATA] [TELEMETRY] | Global #2/43 NoFtHl=27915.2 (Fort=0.8%, 92% ally-weighted: TeamHeal=25590.7 vs Self=2314.8); innate Healing Needles + Wretched Vapors T2 +20% heal amp + Leech Therapy 100% heal + item Healing Booster 66.5%/Healing Tempo 27.6%. |
+| `enemy_barrier_shield_threat` | 0.35 | 0.60 | **0.21** | [VDATA] [TELEMETRY] | Zero innate kit barrier (kit_only=0.00); 100% item-sourced PBarr=1712.0 (#18/43), TeamBarr=204.2 (#7/43) via Grit 37.6%/Reactive 29.6%/Spirit Shielding 23.0%. |
+| `cleansable_debuff_threat` | 0.70 | 0.75 | **0.52** | [VDATA] [TELEMETRY] | Cleanse split: non_ult dominant (ult_only secondary for Lurking Terrors fear/slow). Leech Therapy DoT, buff-duration eating & T1 stamina drain + item Toxic Bullets 38.7%. |
+| `hard_cc_unstoppable_threat` | 0.80 | 0.75 | **0.60** | [VDATA] [ASSUMPTION] | Lurking Terrors 7-10s 35m cone locking stamina/movement abilities when looked at and applying 2.2s+ (+0.1s/leech) Fear; turning away mitigates buildup. |
+| `single_hit_spirit_nuke_threat` | 0.15 | 0.55 | **0.08** | [VDATA] [TELEMETRY] | Sustained DoT/support kit (Leech Therapy & Lurking Terrors); negligible single-hit spirit nuke. |
+| `telegraphed_spell_parry_dodge_threat` | 0.45 | 0.60 | **0.27** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. Leech Therapy jar lob and Lurking Terrors 1.3s windup are readable, though sustained gaze/DoT limits single Counterspell value. |
+| `melee_parry_threat` | 0.25 | 0.55 | **0.14** | [VDATA] [TELEMETRY] | 11.9% melee kills (#11/43), 60.2% >=30m (med 25m), zero melee items. |
+
+- **Billy Matchup Summary:** Global #2/43 combat healer (NoFtHl=27.9k, 92% ally-targeted via Healing Needles + Wretched Vapors) with backline Leech buff-eating and an interruptible 7-10s airborne Lurking Terrors fear cone.
+- **Paper-Trap Notes:** Wretched Vapors: Deferred damage is cleared preferentially by incoming Healing Needles rather than acting as a barrier. | Healing Needles: DOES_NOT_COUNT_AS_ABILITY_USE + DO_NOT_ALLOW_SPAM_PROC prevents Restorative Locket cast-spam; Titanic/Extended Magazine are bought to enlarge syringe clips.
+- **Item Potency Overrides:** `{}`
+- **Escalations:** None
+
+---
+
+### Sinclair (ID 60 | Batch 4)
+**Train Telemetry [TELEMETRY]:** EnPk=6.21% | EnWR=45.93% | Bul=12.1% | Mk=7.0% | <20m/>=30m=37.9%/62.1% (med 25m) | NoFtHl=2249.0 | Fort=18.6% | PBarr=1449.1 (Team=132.5) | Top3: Extra Charge(84.0%), Mystic Expansion(83.3%), Rapid Recharge(82.2%)
+
+| Slot / Name | Core [VDATA] Mechanics | Key Flags | Raw x Rel = Eff |
+| :--- | :--- | :--- | :---: |
+| `signature1` Vexing Bolt (spirit) | CD 24.0s, rng 500.0m, chg 1; 1+ chg (Extra Charge 84.0%/Rapid Recharge 82.2%, 3s between): 60+0.93x to 120-246+1.86x max-travel bolt with 1 mid-air redirect; Assistant casts 50-100% clone bolt; T1 -25% FR 5s; T2 -13s CD (11s); AbilityChannelTime=0 | cc:fire_rate_slow, dispel:yes, div:yes, unstop:partial, cspell:yes, nuke | 0.90 x 0.85 = **0.77** [VDATA] [TELEMETRY] |
+| `signature2` Spectral Assistant (spirit) | CD 40.0s, rng 15.0m; 15-20m turret clone (6-13s, reloads weapon): fires 15-27.6+0.36x spirit shots on gun fire & copies Vexing Bolt; up to 2 position swaps within 20-25m leash; T1 -10s CD (30s); T3 +60% FR | move | 0.80 x 0.80 = **0.64** [VDATA] [TELEMETRY] |
+| `signature3` Rabbit Hex (spirit) | CD 26.0s, rng 24.0m; 0.9s delay 6-8m AoE: 2.0-3.0s Rabbit Hex (+15-22%+0.056x dmg amp, +36% MS capped 6m/s, disables most actions, does NOT interrupt channels); T1 -10s CD (16s) | cc:hex, dispel:uncertain, div:yes, unstop:yes, cspell:yes | 0.90 x 0.85 = **0.77** [VDATA] [ASSUMPTION] [UNCERTAIN - ESCALATE] |
+| `signature4` Audience Participation (spirit) | CD 85.0s, rng 20.0m; 20m copy of an enemy hero's ultimate (9s cast window, 60% copied CD, inherits Sinclair's T1-T3 points); match-dependent threat (often steals Lash/Dynamo teamfight ults) | cspell:yes | 0.85 x 0.80 = **0.68** [VDATA] [ASSUMPTION] |
+
+| Axis | Raw | Rel | Eff | Provenance | Note |
+| :--- | :-: | :-: | :-: | :--- | :--- |
+| `aerial_vertical_kite` | 0.20 | 0.35 | **0.07** | [VDATA] [TELEMETRY] [ASSUMPTION] | Aerial sub-type: burst_air. Zero innate flight; item Magic Carpet 13.1% and occasional copied aerial ult. |
+| `mobility_dash_escape` | 0.75 | 0.80 | **0.60** | [VDATA] [TELEMETRY] [ASSUMPTION] | Mobility sub-types: [escape, evasive]. 7.2m/s base MS + Spectral Assistant 15-20m clone with 2 position swaps (30-40s CD) + item Sprint Boots 17.1%/Warp Stone 16.7%/Veil Walker 15.4%/Magic Carpet 13.1%. |
+| `channel_interrupt_vuln` | 0.20 | 0.40 | **0.08** | [VDATA] [ASSUMPTION] | Vexing Bolt redirect is not a sustained channel; interrupt value is purely draft-conditional on copied channeled ults. |
+| `ability_cast_silence_vuln` | 0.90 | 0.90 | **0.81** | [VDATA] [TELEMETRY] | 87.9% ability dmg, 88.1% spirit-dom; Silence locks out Vexing Bolt, Assistant swap escape, Rabbit Hex, and Audience Participation. |
+| `ability_cast_spam_threat` | 0.80 | 0.85 | **0.68** | [VDATA] [TELEMETRY] | Extra Charge 84.0%/Rapid Recharge 82.2% Vexing Bolt (11s T2, 3s between) + 16s T1 Rabbit Hex + Superior/Compress CD 50.2%/42.5%. |
+| `gun_carry_disarm_fr_vuln` | 0.20 | 0.60 | **0.12** | [VDATA] [TELEMETRY] | 12.1% bullet dmg (#40/43), 0.3% gun-dom; slow 0.525s rifle + Assistant shots. |
+| `bullet_onhit_proc_threat` | 0.30 | 0.55 | **0.17** | [VDATA] [TELEMETRY] | Innate Spectral Assistant turret fires synchronized spirit shots on weapon fire (+60% FR T3); zero core on-hit proc items. |
+| `in_combat_sustain_threat` | 0.20 | 0.50 | **0.10** | [VDATA] [TELEMETRY] | Fortitude OOC trap (Fort=18.6% #9/43: PHeal=3564.6 -> NoFtHl=2249.0 #38/43); zero innate heal; item Healbane 29.0%. |
+| `enemy_barrier_shield_threat` | 0.35 | 0.55 | **0.19** | [VDATA] [TELEMETRY] | Zero innate kit barrier (kit_only=0.00); 100% item-sourced PBarr=1449.1 (#20/43), TeamBarr=132.5 (#9/43) via Grit 28.6%/Reactive 27.5%/Diviner's Kevlar 13.8%. |
+| `cleansable_debuff_threat` | 0.65 | 0.70 | **0.45** | [VDATA] [TELEMETRY] [UNCERTAIN - ESCALATE] | Cleanse split: non_ult dominant (ult_only secondary via copied ults). Vexing Bolt T1 -25% FR 5s + item Spirit Burn 32.2%/Slowing Hex 16.6%; Rabbit Hex self-cast Dispel Magic block escalated. |
+| `hard_cc_unstoppable_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [ASSUMPTION] | Rabbit Hex 2.0-3.0s AoE Hex (+15-22%+ dmg amp, 16s T1 CD; does not interrupt channels) + Audience Participation frequently steals teamfight CC ults (e.g. Lash, Dynamo). |
+| `single_hit_spirit_nuke_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [TELEMETRY] | 87.9% ability dmg, 74.9% ability kills; double max-travel Vexing Bolt + Assistant clone bolt + Mystic Burst 42.9%/Tankbuster 42.1%/Mystic Reverb 27.5%. |
+| `telegraphed_spell_parry_dodge_threat` | 0.85 | 0.85 | **0.72** | [VDATA] [ASSUMPTION] | Spell-parry sub-type: reactable. High Counterspell value vs stolen enemy teamfight ults (Lash/Dynamo/etc.), Rabbit Hex 0.9s circle, and redirected Vexing Bolt nukes. |
+| `melee_parry_threat` | 0.25 | 0.55 | **0.14** | [VDATA] [TELEMETRY] [ASSUMPTION] | 7.0% melee kills (#25/43), 62.1% >=30m, <=1.2% melee items in Train; niche punch-Sinclair heavy melees during Rabbit Hex occur occasionally. |
+
+- **Billy Matchup Summary:** Long-range spirit trickster (88.1% spirit-dom, med 25m) combining double-swap Assistant mobility, Rabbit Hex AoE disable, double Vexing Bolt nukes, and draft-scaling stolen ultimates.
+- **Paper-Trap Notes:** Vexing Bolt: Tagged CHANNELLED with AbilityChannelTime=0 for redirect window only; not a sustained channel-interrupt target. | Rabbit Hex: Does not interrupt channels; Rabbit form disables active items so self-cast Dispel Magic likely cannot cleanse it once applied (escalated). | Audience Participation: Draft-dependent ultimate: threat, interruptibility, and Counterspell value scale strongly with high-impact ults on Billy's team (e.g. Lash, Dynamo).
+- **Item Potency Overrides:** `{}`
+- **Escalations:** Rabbit Hex: [UNCERTAIN - ESCALATE] Confirm whether Rabbit Hex disables self-cast Dispel Magic once transformed (requiring pre-detonation Counterspell, Unstoppable, or ally Divine Barrier).
