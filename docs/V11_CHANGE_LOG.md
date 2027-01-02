@@ -346,3 +346,44 @@ Copy this structure for every new phase entry:
       - Innate kit vs. item-conditional / ally-cast threats -> **Phase 2A & Phase 6B** (+ Batch 2-4 explicit kit-vs-item note split & Red-Team separation check).
       - Axis naming clarity -> JSON keys frozen through Batch 4; optional interface cleanup at **Phase 1A Red-Team -> Phase 2A**.
     - Authorized `docs/PLAYBOOK.md` amendment (Sections 1 & 4): explicit `Set-Location` directory navigation inside PowerShell blocks.
+---
+
+## Phase 1A Batch 2: 11-Hero Enemy Ability Audit (2027-01-02 -- DONE)
+
+- **Branch / Commit:** `exp/v11-dev` (base: `0d604fd`)
+- **Mode:** First-Principles Ability Audit & Docs (zero `src/` edits)
+- **Hypothesis Budget / Degrees of Freedom:** `0` physics/solver variants tested (`11` Batch 2 enemy heroes audited across `44` signature/ult abilities and `14` locked orthogonal hero-kit axes; anchored from Turn 1 against the Global 43-Hero Telemetry Anchor Leaderboard and Batch 1 scores).
+- **Requested vs. Actually Implemented:**
+  - *Requested:* Produce `data/audit_packets/audit_batch_2.json` for 11 assigned heroes (Lash 31, Venator 65, Seven 2, Paradox 10, Infernus 1, Holliday 14, Mo & Krill 18, McGinnis 8, The Doorman 69, Deadman Danny 78, Baba 88), append 11 Section 4.2 entries and flip Batch 2 to `DONE` in `docs/ENEMY_ABILITY_AUDIT.md`, log genuine `[UNCERTAIN - ESCALATE]` ambiguities in `docs/ASSUMPTIONS_AND_RECALIBRATION.md` Section 3, and append this `docs/V11_CHANGE_LOG.md` entry at commit prep.
+  - *Actually Implemented:* All 4 deliverables completed and verified (`data/audit_packets/audit_batch_2.json`, `docs/ENEMY_ABILITY_AUDIT.md`, `docs/ASSUMPTIONS_AND_RECALIBRATION.md`, `docs/V11_CHANGE_LOG.md`). Verified all 3 innate Batch 2 barriers (`Paradoxical Swap` T1, `Doorway` T2, `Baba's Brew`) as universal `"all"` (`CombatBarrier` in `.vdata`), tagged all 11 heroes with 4-way mobility sub-types (`engage`/`escape`/`evasive`/`ally_save`), flagged melee/partial-parry edge cases (`Venator` `Gutshot` T3 blessed heavy melee, `Baba` `Granny Long Legs` spirit melee overrides), and documented kit-vs-item barrier/sustain separations (`Deadman Danny`, `Baba`, `Seven`, plus Fortitude OOC traps on `Venator`, `The Doorman`, `Paradox`) explicitly in axis notes for uniform Phase 1A Red-Team `kit_only` normalization. Zero reads/greps/imports of `src/counter_potency.py`; `item_potency_overrides: {}` across all 11 heroes.
+  - *Deferred / Out-of-Scope:* Batches 3-4 (21 remaining heroes), fresh Red-Team cross-batch consistency & `kit_only` normalization audit + legacy `counter_potency.py` diff, Phase 2A mechanical item-to-axis coupling, and PM-placed out-of-scope observations below.
+- **Hard Invariants (PASS / FAIL):**
+  - `py_compile -W error`: `N/A` (zero `.py` edits) | ASCII & BOM scan (`4` modified files): **PASS** (`bom=False`, `pure_ascii=True` on all 4 files)
+  - Batch 2 deterministic schema/rubric gate: **PASS** (`VALIDATION_ERRORS=0`; `11/11` exact `batch_2.json` order, `4/4` abilities, `14/14` axes, `17/17` `mechanic_flags`, `100%` `0.05` grid + `effective == round(raw * rel, 2)`, `barrier_damage_type == "none"` iff `provides_barrier == "none"`, 4-way mobility sub-type tag on `11/11` heroes, `0` `counter_potency` occurrences, verbatim `telemetry_snapshot` parity, `batch2_DONE=True`, `11/11` Markdown headings).
+  - Numerical parity / Build & export legality: `N/A` (zero `src/`, Vault parquet, frozen `v10.0` archive, `docs/V11_DEV_STATE.md`, or `docs/PLAYBOOK.md` edits).
+- **Isolated + Cumulative Telemetry (NEUTRAL `Delta` ONLY):**
+  - *Baseline Reference:* `data/v11_p0_oof_baseline.npz` (`n_train = 9,882` Pure-Patch Train; zero physics/solver changes).
+  - *Isolated Mechanisms:* `N/A (audit & docs only)`
+  - *Cumulative Stack:* `Delta = +0.0000 +/- 0.0000` (zero `src/` edits)
+  - *3-Option Symmetric Diagnosis:* `N/A (zero physics, solver, or calibration edits)`
+- **Material Movers (`>= 1.0%` up to top 10 + total count; or top 2-3 if none `>= 1.0%`):**
+  - `N/A (zero physics, solver, or calibration changes)`
+- **Assumptions Added / Updated (`docs/ASSUMPTIONS_AND_RECALIBRATION.md`):**
+  - Per-ability and per-axis practical reliability estimates tagged `[ASSUMPTION]` directly in `data/audit_packets/audit_batch_2.json` and `docs/ENEMY_ABILITY_AUDIT.md`; `6` new `[UNCERTAIN - ESCALATE]` mechanical ambiguities added to `docs/ASSUMPTIONS_AND_RECALIBRATION.md` Section 3.
+- **Unknowns / `[UNCERTAIN - ESCALATE]` Items (`6` rows added to PM Triage Queue in `docs/ASSUMPTIONS_AND_RECALIBRATION.md` Section 3):**
+  1. Holliday `Spirit Lasso` active-drag stun-interruptibility (`AbilityChannelTime=0`, no `CHANNELLED` flag in `.vdata`).
+  2. McGinnis `Heavy Barrage` stun-interruptibility (`AbilityChannelTime=0`, `EXCLUSIVE_USE` in `.vdata`).
+  3. The Doorman `Hotel Guest` `1.0s` channel (`CANNOT_CANCEL_DURING_CHANNEL`) hard-CC interruptibility & `Counterspell` parry window (banish cast vs. checkout damage).
+  4. Deadman Danny `Chimera Mk1` (`CANNOT_CANCEL_DURING_CHANNEL`) hard-CC interruptibility during flight / forced overheat dive.
+  5. Baba `Granny Long Legs` spirit melee-override Parry (full stun-parry vs. non-stunning partial block vs. unparryable) & `Counterspell` interactions.
+  6. Baba `Feed The Birds` early-interrupt behavior (full cancel vs. partial pigeon barrage) & `Dispel Magic` bread-stack cleansing pre-barrage.
+- **Process Log, Bugs & Snags:**
+  - *Turns:* Execution Turns = `7` (incl. `0` retries; plus `1` no-command direct User <-> Worker Domain Calibration Checkpoint turn between Turns 2 and 3) | Post-Report Review Turns = `2` (incl. `0` retries; Review Turn 1 changelog template inspection + Review Turn 2 changelog append, 4-file hygiene/status gate, commit & push).
+  - *Bugs & Retries (Nature & Quantity):* `2` total (`2` script/relay bugs, `0` code/logic bugs, `0` environment/API snags, `0` platform drops): Exec Turn 3 read `behaviors` instead of `behaviours` in `items.json` (non-blocking) and filtered `item_slot_type == "tech"` instead of `"spirit"` on the Weapon/(Weapon+Spirit) build-variance check (fixed in Exec Turn 4).
+  - *Quirks & PM-Placed Out-of-Scope User Observations:*
+    1. Burst air-mobility vs. sustained hover-kiting -> **Phase 2A & Phase 4C** (+ Batch 3-4 note tags & Red-Team backfill).
+    2. Multi-archetype per-hero `W/(W+S)` build variance -> **Phase 2A** (Fed-Carry & Build-Aware Enemy Threat Weighting) **& Phase 6B**.
+    3. Close-range knockback / anti-dive peel disruption (`Venator` `Gutshot`, etc.) -> **Phase 2A & Phase 4A/4B**.
+    4. `melee_parry_threat` neutral-weave (`Rebuttal`) vs. stun-confirmed (`Debuff Resist`/`Unstoppable`) split -> **Phase 2A & Phase 5A/5B** (+ Batch 3-4 note tags & Red-Team backfill).
+    5. `Counterspell` telegraphed/reactable vs. `0.0s` prediction-only split (`Mo & Krill` `Combo`, `Lady Geist` `Soul Exchange`) -> **Phase 2A & Phase 5A** (+ Batch 3-4 note tags & Red-Team audit).
+    6. Exhaust local `.vdata`/repo inspection before asking User verifiable mechanical questions -> reinforced directly in **Batch 3-4 Launch Prompts** (no mid-phase `PLAYBOOK.md` edit; revisit at Phase 1 -> Phase 2 consolidation).

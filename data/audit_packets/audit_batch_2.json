@@ -1,0 +1,4508 @@
+{
+  "schema_version": "v11_hero_ability_audit_batch_v1",
+  "batch_id": 2,
+  "patch_anchor": "Pre-Broker Patch 5044 / Client 6913",
+  "train_n_matches": 9882,
+  "hero_count": 11,
+  "heroes": [
+    {
+      "hero_id": 31,
+      "name": "Lash",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 5186,
+        "n_enemy_matches": 3087,
+        "enemy_pick_rate_pct": 31.24,
+        "enemy_wr_vs_billy_pct": 53.51,
+        "bullet_dmg_share_pct": 27.7,
+        "ability_dmg_share_pct": 72.3,
+        "bullet_kill_share_pct": 39.8,
+        "melee_kill_share_pct": 7.6,
+        "ability_kill_share_pct": 52.7,
+        "dist_lt20m_pct": 78.8,
+        "dist_ge30m_pct": 21.2,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 48.4,
+          "20": 30.4,
+          "30": 14.6,
+          "40": 4.7,
+          "50": 1.3,
+          "75": 0.6,
+          "100": 0.1,
+          "inf": 0.0
+        },
+        "mean_player_healing": 7756.2,
+        "mean_self_healing": 7749.6,
+        "mean_teammate_healing": 6.6,
+        "mean_pheal_no_fortitude": 7755.4,
+        "mean_heal_lost": 291.7,
+        "fortitude_buy_rate_pct": 0.2,
+        "healing_rite_buy_rate_pct": 2.6,
+        "mean_player_barriering": 397.4,
+        "mean_teammate_barriering": 2.2,
+        "mean_absorption_provided": 685.9,
+        "mean_parry_success": 2.86,
+        "mean_parry_miss": 4.4,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 99.4
+          },
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 98.7
+          },
+          {
+            "name": "Quicksilver Reload",
+            "buy_rate_pct": 89.0
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 88.4
+          },
+          {
+            "name": "Headshot Booster",
+            "buy_rate_pct": 84.0
+          },
+          {
+            "name": "Stamina Mastery",
+            "buy_rate_pct": 74.4
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 3561817145,
+          "class_name": "citadel_ability_lash_down_strike",
+          "name": "Ground Strike",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 18.0,
+            "duration_s": 3.0,
+            "range_m": 10.0,
+            "charges": 0,
+            "key_mechanics": [
+              "60+0.79x + 5.5/m dive stomp (T3 +120%/m)",
+              "T1 -10s CD (8s)",
+              "T2 knockup + 40% slow 3s"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "knockup",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.77,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2670099061,
+          "class_name": "citadel_ability_lash",
+          "name": "Grapple",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "none",
+          "vdata_key_facts": {
+            "cooldown_s": 35.0,
+            "duration_s": 6.0,
+            "range_m": 30.0,
+            "charges": 1,
+            "key_mechanics": [
+              "30-50m aerial pull on enemy/ally; resets air jumps/dashes",
+              "T1 -17s CD (18s)",
+              "T2 +7 wpn dmg 6s; T3 +1 chg & +1 stam"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.9,
+          "effective_threat": 0.77,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 519124136,
+          "class_name": "ability_lash_flog",
+          "name": "Flog",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 26.0,
+            "duration_s": 3.0,
+            "range_m": 20.0,
+            "charges": 0,
+            "key_mechanics": [
+              "65-145+0.85x cone; heals 40-55% vs heroes (16-22% non-hero)",
+              "T1 28% slow 3s",
+              "T2 -16s CD (10s) & -30% fire rate"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow",
+              "fire_rate_slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.68,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 397010810,
+          "class_name": "citadel_ability_lash_ultimate",
+          "name": "Death Slam",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 170.0,
+            "duration_s": 2.3,
+            "range_m": 20.0,
+            "charges": 0,
+            "key_mechanics": [
+              "2.3s channel 20-26m cone lock-on (0.7s) lift+throw 14-26m",
+              "105+0.975x impact + 40% slow 4s",
+              "T2 -35s CD; T3 1.2s AoE stun"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": true,
+            "applies_cc": [
+              "stun",
+              "displacement",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "partial",
+            "cleansable_divine_barrier": "partial",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.95,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.76,
+          "paper_trap_note": "Aerial height and 29.3% Unstoppable lower interrupt uptime, while 0.7s lock-on makes Counterspell fight-deciding.",
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.6,
+          "reliability": 0.75,
+          "effective": 0.45,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Burst vertical air-mobility (Grapple + dive Ground Strike + Death Slam) rather than sustained hover-kiting."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.85,
+          "reliability": 0.9,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive]. Grapple 30-50m (1-2 chg) + air-reset + T3 stam + Stamina Mastery 74.5% / Extra Charge 98.8%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.85,
+          "reliability": 0.55,
+          "effective": 0.47,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Death Slam 2.3s channel (+ Refresher 31.0%), discounted by 20-26m aerial elevation and Unstoppable 29.3%."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.9,
+          "reliability": 0.85,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "72.3% ability dmg; Silence blocks Grapple, Ground Strike, Flog, and Death Slam (minority gun-Lash builds exist)."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Extra Charge 98.8% Grapple, 8s T1 Ground Strike, 10s T2 Flog, Quicksilver Reload 89.4%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.4,
+          "reliability": 0.7,
+          "effective": 0.28,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "27.7% bullet dmg, 39.8% bullet kills; Headshot Booster 84.5% / Headhunter 67.3% / Grapple T2 +7 wpn dmg; gun-Lash variance noted."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.15,
+          "reliability": 0.5,
+          "effective": 0.07,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit bullet proc; item-conditional Bullet Resist Shredder 39.1% / Siphon Bullets 32.9%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.55,
+          "reliability": 0.7,
+          "effective": 0.39,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=7755.4; innate Flog 40-55% hero heal on 10s T2 CD + item Healbane 45.3% / Siphon 32.9%; Fort=0.2%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=397.4, TeamBarr=2.2, no barrier items >=12%."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.6,
+          "reliability": 0.75,
+          "effective": 0.45,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Flog T1 28% slow + T2 -30% FR on 10s CD, Ground Strike T2 40% slow 3s, Death Slam 40% slow 4s."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.85,
+          "reliability": 0.8,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Death Slam AoE lift/throw + T3 1.2s stun (+ Refresher 31.0%) + Ground Strike T2 1s knockup."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.9,
+          "reliability": 0.85,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Max-height Ground Strike T3 + Death Slam impact + Mystic Burst 99.4% / Tankbuster 88.3%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.9,
+          "reliability": 0.85,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Premier Counterspell/dodge target: Death Slam 0.7s lock-on/throw and high-altitude Ground Strike dive."
+        },
+        "melee_parry_threat": {
+          "raw": 0.15,
+          "reliability": 0.55,
+          "effective": 0.08,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "7.6% melee kills, standard 50/116 melee, zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "High-pick (#2/43, 53.5% EnWR) burst-vertical spirit assassin (72.3% ability dmg) with Grapple mobility, Ground Strike + Death Slam nuke/CC, and premier Counterspell and Silence windows."
+    },
+    {
+      "hero_id": 65,
+      "name": "Venator",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 3681,
+        "n_enemy_matches": 2102,
+        "enemy_pick_rate_pct": 21.27,
+        "enemy_wr_vs_billy_pct": 46.43,
+        "bullet_dmg_share_pct": 96.1,
+        "ability_dmg_share_pct": 3.9,
+        "bullet_kill_share_pct": 82.2,
+        "melee_kill_share_pct": 16.5,
+        "ability_kill_share_pct": 1.3,
+        "dist_lt20m_pct": 72.7,
+        "dist_ge30m_pct": 27.3,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 41.5,
+          "20": 31.2,
+          "30": 15.9,
+          "40": 6.6,
+          "50": 2.4,
+          "75": 1.8,
+          "100": 0.3,
+          "inf": 0.3
+        },
+        "mean_player_healing": 7172.8,
+        "mean_self_healing": 7172.5,
+        "mean_teammate_healing": 0.3,
+        "mean_pheal_no_fortitude": 4295.9,
+        "mean_heal_lost": 351.4,
+        "fortitude_buy_rate_pct": 57.3,
+        "healing_rite_buy_rate_pct": 0.3,
+        "mean_player_barriering": 121.7,
+        "mean_teammate_barriering": 0.3,
+        "mean_absorption_provided": 542.5,
+        "mean_parry_success": 4.37,
+        "mean_parry_miss": 3.62,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Restorative Shot",
+            "buy_rate_pct": 93.3
+          },
+          {
+            "name": "Battle Vest",
+            "buy_rate_pct": 91.8
+          },
+          {
+            "name": "Close Quarters",
+            "buy_rate_pct": 78.6
+          },
+          {
+            "name": "Monster Rounds",
+            "buy_rate_pct": 73.5
+          },
+          {
+            "name": "Cultist Sacrifice",
+            "buy_rate_pct": 72.7
+          },
+          {
+            "name": "Fleetfoot",
+            "buy_rate_pct": 67.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 911307831,
+          "class_name": "ability_priest_flashbang",
+          "name": "Consecrating Grenade",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "weapon",
+          "vdata_key_facts": {
+            "cooldown_s": 25.0,
+            "duration_s": 3.5,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "35+1x Wpn blast + 10+1.6/boon pure AoE burn (3.5-4.5s)",
+              "-30% to -50% (T3) anti-heal",
+              "T1 -5s CD; T3 +1 charge"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": true,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.7,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.52,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1764146857,
+          "class_name": "ability_priest_knockback",
+          "name": "Gutshot",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "weapon",
+          "vdata_key_facts": {
+            "cooldown_s": 20.0,
+            "duration_s": 0.6,
+            "range_m": 10.0,
+            "charges": 0,
+            "key_mechanics": [
+              "60-85+0.7x Wpn 10m shotgun cone + knockback & self-push",
+              "Wall within 7m: 0.6-1.0s stun + 30+0.8x Wpn",
+              "T2 -10s CD (10s); T3 next heavy melee blessed (parryable)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "knockback",
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.64,
+          "paper_trap_note": "Strong close-range anti-dive knockback peel disrupts Billy's telegraphed engages; T3 blessed heavy melee remains parryable unless wall-stun confirmed.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 11154161,
+          "class_name": "ability_priest_beartrap",
+          "name": "Hex-Lined Snap Trap",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 28.0,
+            "duration_s": 1.25,
+            "range_m": null,
+            "charges": 2,
+            "key_mechanics": [
+              "2-3 charges (T3), 0.5s arm, 2m trap: 80+2.2/boon spirit",
+              "1.25-2.25s (T2) immobilize + 6s reveal (T3 +30% dmg)",
+              "T1 -11s CD (17s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "immobilize"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.55,
+          "effective_threat": 0.41,
+          "paper_trap_note": "Paper trap: 0.5s arm time and 2m trigger radius lower live hit reliability vs alert Billy.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2918874166,
+          "class_name": "ability_priest_weaponswap",
+          "name": "Ira Domini",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "weapon",
+          "vdata_key_facts": {
+            "cooldown_s": 160.0,
+            "duration_s": 15.0,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "Loads 3 stakes: 120+1.5x Wpn; final/T3 all blessed +95-160+3.6/boon pure & 8% execute",
+              "T1 +1.2m/s MS; T2 -15s CD",
+              "AbilityChannelTime=0 (not channeled)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "uncertain",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.7,
+          "effective_threat": 0.56,
+          "paper_trap_note": "Paper trap: leftover REFUND_HALF_COOLDOWN_ON_CHANNEL_INTERRUPT flag despite AbilityChannelTime=0; stakes are practically unreactable for Counterspell.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No aerial/hover mechanics."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.3,
+          "reliability": 0.65,
+          "effective": 0.2,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [escape]. Zero innate dash/blink (Gutshot self-push + Ult T1 +1.2m/s, 6.4m/s base); item-sourced Fleetfoot 65.9% / Enduring Speed 60.5% / Warp Stone 39.9%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Zero channeled abilities (Ira Domini AbilityChannelTime=0)."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.35,
+          "reliability": 0.65,
+          "effective": 0.23,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "#1/43 bullet dmg (96.1%, 82.2% bullet kills); primary DPS ignores Silence, though Silence denies Gutshot peel and Ira Domini."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.35,
+          "reliability": 0.65,
+          "effective": 0.23,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Low cast density (10-20s Gutshot, 17-28s Snap Trap, 20-25s Grenade)."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.95,
+          "reliability": 0.95,
+          "effective": 0.9,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "#1/43 bullet dmg (96.1%, 82.2% bullet kills); rifle + weapon-scaling Grenade/Gutshot/Ira Domini."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.3,
+          "reliability": 0.6,
+          "effective": 0.18,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate bullet-stacking passive; item-conditional Slowing Bullets 43.3% / Silencer 36.0% / Weakening Headshot 35.3%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.35,
+          "reliability": 0.6,
+          "effective": 0.21,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Fortitude OOC trap (Fort=57.3% #2/43): PHeal=7173 vs NoFtHl=4296 (#32/43); zero innate heal; item Resto Shot 92.7% / Bullet LS 35.3%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.05,
+          "reliability": 0.5,
+          "effective": 0.03,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=121.7 (#42/43), TeamBarr=0.3."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.65,
+          "reliability": 0.75,
+          "effective": 0.49,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Consecrating Grenade -30/-50% anti-heal & burn, Snap Trap immobilize + T3 +30% reveal, item Slowing Bullets 43.3% / Silencer 36.0%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.8,
+          "reliability": 0.7,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "10s-T2-CD Gutshot knockback + 7m wall-stun (0.6-1.0s) disrupts close-range Billy engages, plus 2-3 charge Snap Trap 1.25-2.25s immobilize."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.1,
+          "reliability": 0.4,
+          "effective": 0.04,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "3.9% ability dmg, 1.3% ability kills; negligible spirit nuke."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.55,
+          "reliability": 0.55,
+          "effective": 0.3,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Gutshot (0.25s delay) is a high-value Counterspell peel parry; Ira Domini stakes are practically unreactable."
+        },
+        "melee_parry_threat": {
+          "raw": 0.5,
+          "reliability": 0.6,
+          "effective": 0.3,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "note": "16.5% melee kills (#7/43), 125 base heavy melee, Gutshot T3 parryable blessed heavy melee (mix of wall-stun confirmed melees and close weaves)."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Purest gun carry in Deadlock (#1/43 at 96.1% bullet dmg) with Fortitude OOC trap (57.3%), disruptive close-range Gutshot knockback/wall-stun peel, anti-heal grenade, and elevated heavy-melee punish."
+    },
+    {
+      "hero_id": 2,
+      "name": "Seven",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 3683,
+        "n_enemy_matches": 2075,
+        "enemy_pick_rate_pct": 21.0,
+        "enemy_wr_vs_billy_pct": 56.0,
+        "bullet_dmg_share_pct": 21.1,
+        "ability_dmg_share_pct": 78.9,
+        "bullet_kill_share_pct": 28.2,
+        "melee_kill_share_pct": 4.5,
+        "ability_kill_share_pct": 67.3,
+        "dist_lt20m_pct": 52.2,
+        "dist_ge30m_pct": 47.8,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 21.1,
+          "20": 31.1,
+          "30": 22.7,
+          "40": 12.5,
+          "50": 6.8,
+          "75": 4.7,
+          "100": 0.7,
+          "inf": 0.4
+        },
+        "mean_player_healing": 6122.4,
+        "mean_self_healing": 6121.3,
+        "mean_teammate_healing": 1.0,
+        "mean_pheal_no_fortitude": 6061.2,
+        "mean_heal_lost": 254.6,
+        "fortitude_buy_rate_pct": 1.2,
+        "healing_rite_buy_rate_pct": 0.9,
+        "mean_player_barriering": 796.3,
+        "mean_teammate_barriering": 3.2,
+        "mean_absorption_provided": 1101.8,
+        "mean_parry_success": 2.93,
+        "mean_parry_miss": 3.27,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Escalating Exposure",
+            "buy_rate_pct": 95.7
+          },
+          {
+            "name": "Monster Rounds",
+            "buy_rate_pct": 93.6
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 93.1
+          },
+          {
+            "name": "Cultist Sacrifice",
+            "buy_rate_pct": 86.6
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 81.7
+          },
+          {
+            "name": "Arcane Surge",
+            "buy_rate_pct": 81.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 1065103387,
+          "class_name": "citadel_ability_lightning_ball",
+          "name": "Lightning Ball",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 26.0,
+            "duration_s": 5.0,
+            "range_m": null,
+            "charges": 1,
+            "key_mechanics": [
+              "1-2 charges (T1): 75-133.5+0.5x DPS 4.25-6m orb (5-6s)",
+              "T2 28% slow"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.56,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1074714947,
+          "class_name": "citadel_ability_static_charge",
+          "name": "Static Charge",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 42.0,
+            "duration_s": 3.5,
+            "range_m": 15.0,
+            "charges": 0,
+            "key_mechanics": [
+              "Point-click 15-20m: 3.5s delay -> 5-12m AoE 35-195+0.79x & 0.9-2.0s (T3) stun",
+              "T1 -20s CD (22s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "stun"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.64,
+          "paper_trap_note": "3.5s telegraph makes Static Charge one of the easiest spells in the game to cleanse or Counterspell.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 539192269,
+          "class_name": "ability_power_surge",
+          "name": "Power Surge",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 50.0,
+            "duration_s": 10.0,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "10-20s (T3) weapon buff: burst shots chain shock to 4 targets (10m)",
+              "T1 -18s CD (32s); T2 +3m/s MS & scaling",
+              "T3 -15% spirit resist 10s"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.9,
+          "effective_threat": 0.81,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2061574352,
+          "class_name": "citadel_ability_storm_cloud",
+          "name": "Storm Cloud",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 205.0,
+            "duration_s": 7.0,
+            "range_m": 30.0,
+            "charges": 0,
+            "key_mechanics": [
+              "7-14s (T2) channel: expanding 10-40m LOS AoE 95-160+0.6x DPS + lightning strike knockback",
+              "T1 +55% bullet resist; 1.5-5.5m/s flight"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": true,
+            "applies_cc": [
+              "knockback"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.7,
+          "effective_threat": 0.59,
+          "paper_trap_note": "Unstoppable (47.8%) and airborne height reduce interrupt reliability; hard LOS cover negates Storm Cloud DPS.",
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.45,
+          "reliability": 0.5,
+          "effective": 0.23,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Slow vertical hover during Storm Cloud (205s CD); not sustained aerial kiting."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.5,
+          "reliability": 0.75,
+          "effective": 0.38,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [evasive, escape]. Zero innate dash/blink; Power Surge T2 +3m/s + high spirit sprint MS + item Fleetfoot 38.5% / Extra Stamina 60.6%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.9,
+          "reliability": 0.65,
+          "effective": 0.59,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Storm Cloud 7-14s channel, heavily discounted by 47.8% Unstoppable buy rate and aerial height."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "78.9% ability dmg; Silence delays Power Surge, Static Charge, Balls, and Storm Cloud (active Power Surge persists)."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.35,
+          "reliability": 0.7,
+          "effective": 0.24,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Long base CDs (Ball 26s 1-2 chg, Static 22-42s, Power Surge 32-50s, Ult 205s)."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate bullet dmg only 21.1%, but burst rifle triggers Power Surge chains + Toxic Bullets 55.9%; Disarm/FR-slow still hurts."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate Power Surge bouncing on-hit shock + T3 -15% spirit resist, amplified by Toxic Bullets 55.9% / Escalating Exposure 95.6%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.45,
+          "reliability": 0.7,
+          "effective": 0.32,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit heal (kit_only=0.00); NoFtHl=6061.2 is 100% item-sourced via Healbane 81.6% / Spirit LS 80.5% / Leech 30.0%; Fort=1.2%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.2,
+          "reliability": 0.5,
+          "effective": 0.1,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=796.3, TeamBarr=3.2."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.9,
+          "reliability": 0.85,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Static Charge 3.5s stun cleanly stripped before proc + Power Surge T3 -15% spirit resist + Ball slow + Toxic Bullets 55.9% / Suppressor 49.6%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.7,
+          "reliability": 0.6,
+          "effective": 0.42,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Single hard CC: Static Charge 0.9-2.0s stun (22-42s CD) with 3.5s delay; Storm Cloud adds brief strike knockback only."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.3,
+          "reliability": 0.65,
+          "effective": 0.2,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Sustained AoE/chain DPS profile; only Static Charge T3 (195+0.79x) is single-hit."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.65,
+          "reliability": 0.8,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Static Charge 3.5s telegraph is an ultra-reliable Counterspell target, but Seven lacks a second high-impact parryable nuke/ult."
+        },
+        "melee_parry_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "4.5% melee kills (#33/43), 47.8% >=30m, zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "High-winrate (56.0% EnWR) sustained spirit/proc carry (Power Surge + Escalating Exposure 95.6%) with cleansable/parryable Static Charge stun, Unstoppable-protected Storm Cloud, and item-only sustain."
+    },
+    {
+      "hero_id": 10,
+      "name": "Paradox",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 3679,
+        "n_enemy_matches": 1989,
+        "enemy_pick_rate_pct": 20.13,
+        "enemy_wr_vs_billy_pct": 47.26,
+        "bullet_dmg_share_pct": 34.0,
+        "ability_dmg_share_pct": 66.0,
+        "bullet_kill_share_pct": 54.1,
+        "melee_kill_share_pct": 8.4,
+        "ability_kill_share_pct": 37.5,
+        "dist_lt20m_pct": 46.3,
+        "dist_ge30m_pct": 53.7,
+        "dist_median_m": 25,
+        "dist_band_pct": {
+          "10": 20.3,
+          "20": 26.0,
+          "30": 20.3,
+          "40": 12.7,
+          "50": 7.5,
+          "75": 9.1,
+          "100": 2.9,
+          "inf": 1.3
+        },
+        "mean_player_healing": 4422.4,
+        "mean_self_healing": 4419.6,
+        "mean_teammate_healing": 2.8,
+        "mean_pheal_no_fortitude": 2332.0,
+        "mean_heal_lost": 235.2,
+        "fortitude_buy_rate_pct": 41.5,
+        "healing_rite_buy_rate_pct": 0.7,
+        "mean_player_barriering": 1881.6,
+        "mean_teammate_barriering": 18.6,
+        "mean_absorption_provided": 2086.0,
+        "mean_parry_success": 4.48,
+        "mean_parry_miss": 4.79,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 79.0
+          },
+          {
+            "name": "High-Velocity Rounds",
+            "buy_rate_pct": 78.3
+          },
+          {
+            "name": "Battle Vest",
+            "buy_rate_pct": 77.8
+          },
+          {
+            "name": "Restorative Shot",
+            "buy_rate_pct": 73.1
+          },
+          {
+            "name": "Sharpshooter",
+            "buy_rate_pct": 71.3
+          },
+          {
+            "name": "Long Range",
+            "buy_rate_pct": 68.5
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 58655583,
+          "class_name": "citadel_ability_chrono_pulse_grenade",
+          "name": "Pulse Grenade",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 32.0,
+            "duration_s": 3.2,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "3.2-4.8s expanding AoE (0.8s ticks): 35-55+0.3-0.8x/pulse",
+              "20% slow + stacking 4-8% dmg amp (8s)",
+              "T1 -12s CD (20s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.7,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.52,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1366719170,
+          "class_name": "citadel_ability_chrono_time_wall",
+          "name": "Time Wall",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "none",
+          "vdata_key_facts": {
+            "cooldown_s": 25.0,
+            "duration_s": 5.5,
+            "range_m": 5.0,
+            "charges": 0,
+            "key_mechanics": [
+              "5.5-9.0s wall stops enemy bullets/projectiles; +30-65% ally bullet dmg",
+              "64% enemy slow; T2 2.3s Silence; T3 3 charges"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow",
+              "silence"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.68,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1128670012,
+          "class_name": "citadel_ability_chrono_kinetic_carbine",
+          "name": "Kinetic Carbine",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 28.0,
+            "duration_s": 3.5,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "2.5s charge: +25%+0.13-0.19x MS (3.5-5.5s, 0% shoot penalty, air slow-fall)",
+              "Weapon-scaled spirit shot (+110-150% Wpn) + 0.25-0.8s Time-Stop",
+              "T2 -12s CD (16s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "time_stop",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "partial",
+            "cleansable_divine_barrier": "partial",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.77,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2917891787,
+          "class_name": "citadel_ability_chrono_swap",
+          "name": "Paradoxical Swap",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 95.0,
+            "duration_s": 1.0,
+            "range_m": 25.0,
+            "charges": 0,
+            "key_mechanics": [
+              "25-38m projectile position swap (0.25s freeze + 0.6-1.0s swap)",
+              "150+1.1x spirit (+T3 10% MaxHP & 7m multi-swap)",
+              "T1 200+1.5x Spirit universal self-barrier (8s); T2 -30s CD"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "displacement",
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "self",
+            "barrier_damage_type": "all",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.25,
+          "reliability": 0.5,
+          "effective": 0.12,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Brief Kinetic Carbine airborne aim-slow hover only; ground marksman."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.65,
+          "reliability": 0.75,
+          "effective": 0.49,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [evasive, escape]. Kinetic Carbine +25%+ MS (3.5-5.5s, zero shoot-MS penalty, 16s T2 CD) + Paradoxical Swap reposition + Stamina Mastery 34.5%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Zero channeled abilities."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.8,
+          "reliability": 0.85,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "66.0% ability dmg; Silence shuts down Carbine-Wall-Swap pick combo and Time Wall peel."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.5,
+          "reliability": 0.75,
+          "effective": 0.38,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "16s T2 Carbine, 20s T1 Grenade, T3 3-charge Wall, Compress/Superior CD 58.7%/54.9%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.6,
+          "reliability": 0.75,
+          "effective": 0.45,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "34.0% bullet dmg (#14/43), 54.1% bullet kills; gun-scaling Carbine + Express Shot 67.0% / Sharpshooter 70.0%."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No innate bullet-stacking passive; single-shot Carbine/Express Shot."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.2,
+          "reliability": 0.55,
+          "effective": 0.11,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Fortitude OOC trap (Fort=41.5% #6/43): PHeal=4422 vs NoFtHl=2332 (#37/43); zero innate heal; item Resto Shot 72.9%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.45,
+          "reliability": 0.65,
+          "effective": 0.29,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate kit-driven: Paradoxical Swap T1 200+1.5x universal self-barrier (8s) drives PBarr=1881.6 (#16/43, TeamBarr=18.6); zero barrier items >=25%."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.7,
+          "reliability": 0.75,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Time Wall T2 2.3s Silence & 64% slow, Pulse Grenade stacking 4-8% dmg amp (8s), item Slowing Hex 44.7%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Kinetic Carbine Time-Stop confirms Paradoxical Swap displacement + Time Wall T2 2.3s Silence."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.8,
+          "reliability": 0.85,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Weapon-scaled Carbine burst + Swap 150+1.1x (+T3 10% MaxHP) + Tankbuster 79.0% / Mystic Burst 67.6%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.75,
+          "reliability": 0.75,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Carbine charge telegraph and Swap projectile are high-value Counterspell/dodge windows (hitstun confirms Swap if unparried)."
+        },
+        "melee_parry_threat": {
+          "raw": 0.15,
+          "reliability": 0.55,
+          "effective": 0.08,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "8.4% melee kills, 25m median range (53.7% >=30m), zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Mid/long-range (med 25m) pick marksman centering on Kinetic Carbine Time-Stop + Paradoxical Swap + Time Wall Silence, with innate Swap self-barrier, Carbine MS kite, and Fortitude OOC sustain trap."
+    },
+    {
+      "hero_id": 1,
+      "name": "Infernus",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 2847,
+        "n_enemy_matches": 1513,
+        "enemy_pick_rate_pct": 15.31,
+        "enemy_wr_vs_billy_pct": 47.52,
+        "bullet_dmg_share_pct": 24.0,
+        "ability_dmg_share_pct": 76.0,
+        "bullet_kill_share_pct": 17.0,
+        "melee_kill_share_pct": 5.0,
+        "ability_kill_share_pct": 78.1,
+        "dist_lt20m_pct": 64.7,
+        "dist_ge30m_pct": 35.3,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 32.7,
+          "20": 32.1,
+          "30": 16.7,
+          "40": 8.3,
+          "50": 4.1,
+          "75": 4.0,
+          "100": 1.0,
+          "inf": 1.0
+        },
+        "mean_player_healing": 8639.4,
+        "mean_self_healing": 8637.7,
+        "mean_teammate_healing": 1.6,
+        "mean_pheal_no_fortitude": 8186.6,
+        "mean_heal_lost": 305.8,
+        "fortitude_buy_rate_pct": 9.8,
+        "healing_rite_buy_rate_pct": 2.9,
+        "mean_player_barriering": 1059.9,
+        "mean_teammate_barriering": 0.8,
+        "mean_absorption_provided": 1371.5,
+        "mean_parry_success": 4.86,
+        "mean_parry_miss": 3.81,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Improved Spirit",
+            "buy_rate_pct": 96.5
+          },
+          {
+            "name": "Extra Spirit",
+            "buy_rate_pct": 94.1
+          },
+          {
+            "name": "Spirit Lifesteal",
+            "buy_rate_pct": 87.3
+          },
+          {
+            "name": "Titanic Magazine",
+            "buy_rate_pct": 82.5
+          },
+          {
+            "name": "Toxic Bullets",
+            "buy_rate_pct": 80.9
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 80.5
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 491391007,
+          "class_name": "ability_incendiary_projectile",
+          "name": "Napalm",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 25.0,
+            "duration_s": 8.0,
+            "range_m": 20.0,
+            "charges": 1,
+            "key_mechanics": [
+              "1-2 charges (T1): 40+0.6x cone + 28% slow 4s + 8s Napalm (+16-33% dmg amp)",
+              "T2 +20% hero LS; T3 -33% anti-heal"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": true,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 3516947824,
+          "class_name": "ability_flame_dash",
+          "name": "Flame Dash",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 38.0,
+            "duration_s": 3.0,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "3s sprint (12-20m/s, 50% slow resist) leaving 30-50+0.7x DPS trail (4-5s)",
+              "T1 -12s CD (26s); T3 2 charges (14s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.64,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1593133799,
+          "class_name": "ability_afterburn",
+          "name": "Afterburn",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 0.0,
+            "duration_s": 3.0,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "Passive bullet buildup (8.1%/hit, 15.4% crit): 14-30+0.66x DPS burn (3-6s), refreshed by bullets/abilities",
+              "T2 -35% enemy spirit dmg"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.95,
+          "reliability_mult": 0.95,
+          "effective_threat": 0.9,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1142270357,
+          "class_name": "ability_fire_bomb",
+          "name": "Concussive Combustion",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 190.0,
+            "duration_s": 3.25,
+            "range_m": 12.0,
+            "charges": 0,
+            "key_mechanics": [
+              "Uninterruptible 3.25s self-bomb: 12-22m AoE 125-225+0.975-1.375x + 1.25-2.15s (T3) stun",
+              "T2 -65s CD (125s) & 100% explosion LS"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.7,
+          "effective_threat": 0.59,
+          "paper_trap_note": "Paper trap: explicitly uninterruptible once cast (zero channel-interrupt value), while 3.25s fuse is easy to Counterspell or space.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No aerial/hover mechanics."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive]. Flame Dash 12-20m/s with 50% slow resist (26s T1, 2 chg T3) + Rapid Recharge 43.0%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Zero channeled abilities; Concussive Combustion is uninterruptible once cast."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "76.0% ability dmg, but core DPS is passive bullet-applied Afterburn; Silence stops Flame Dash, Napalm, and Ult."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.4,
+          "reliability": 0.7,
+          "effective": 0.28,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Low cast cadence (Napalm 25s 1-2 chg, Flame Dash 26-38s, Afterburn passive; DoT ticks are not casts)."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.75,
+          "reliability": 0.85,
+          "effective": 0.64,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate bullet dmg only 24.0%, but fast 0.105s ROF gun drives Afterburn + Toxic Bullets 80.4% + Rapid Rounds 80.3%/Swift Striker 74.5%."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.95,
+          "reliability": 0.95,
+          "effective": 0.9,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Defining on-hit anchor: innate Afterburn buildup/refresh + T2 -35% spirit dmg + Toxic Bullets 80.4%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.7,
+          "reliability": 0.75,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=8186.6 (#18/43); innate Napalm T2 +20% LS & Ult T2 100% LS heavily amplified by Spirit Lifesteal 87.4% / Healbane 62.7%; Fort=9.8%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.25,
+          "reliability": 0.55,
+          "effective": 0.14,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); item-sourced PBarr=1059.9 (Grit 23.3%, TeamBarr=0.8)."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.9,
+          "reliability": 0.85,
+          "effective": 0.77,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Cleanse strips Afterburn DoT/T2 -35% spirit dmg, Napalm amp/T3 -33% anti-heal/slow, and Toxic Bullets 80.4% (fast re-stacking limits permanence)."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.75,
+          "reliability": 0.7,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Concussive Combustion 1.25-2.15s AoE stun (125-190s CD, 3.25s delay); no non-ult hard CC."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.4,
+          "reliability": 0.65,
+          "effective": 0.26,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Sustained DoT kit; only Concussive Combustion (125-225+1.375x) is single-hit."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.65,
+          "reliability": 0.8,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Concussive Combustion 3.25s fuse is ultra-readable for Counterspell, but a single long-CD (125-190s) window."
+        },
+        "melee_parry_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "5.0% melee kills, zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Defining bullet-on-hit DoT/debuff specialist (Afterburn 0.90 + Toxic Bullets 80.4%) with high Cleanse/Disarm value, Flame Dash kite/engage, Spirit-LS sustain, and uninterruptible 3.25s stun bomb."
+    },
+    {
+      "hero_id": 14,
+      "name": "Holliday",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 2590,
+        "n_enemy_matches": 1308,
+        "enemy_pick_rate_pct": 13.24,
+        "enemy_wr_vs_billy_pct": 49.01,
+        "bullet_dmg_share_pct": 44.2,
+        "ability_dmg_share_pct": 55.8,
+        "bullet_kill_share_pct": 49.6,
+        "melee_kill_share_pct": 9.3,
+        "ability_kill_share_pct": 41.2,
+        "dist_lt20m_pct": 59.4,
+        "dist_ge30m_pct": 40.6,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 27.9,
+          "20": 31.4,
+          "30": 20.4,
+          "40": 10.8,
+          "50": 5.2,
+          "75": 3.5,
+          "100": 0.4,
+          "inf": 0.2
+        },
+        "mean_player_healing": 2738.9,
+        "mean_self_healing": 2734.8,
+        "mean_teammate_healing": 4.1,
+        "mean_pheal_no_fortitude": 2447.3,
+        "mean_heal_lost": 280.0,
+        "fortitude_buy_rate_pct": 5.1,
+        "healing_rite_buy_rate_pct": 1.0,
+        "mean_player_barriering": 336.8,
+        "mean_teammate_barriering": 10.2,
+        "mean_absorption_provided": 556.9,
+        "mean_parry_success": 5.97,
+        "mean_parry_miss": 4.04,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 99.3
+          },
+          {
+            "name": "Rapid Recharge",
+            "buy_rate_pct": 98.5
+          },
+          {
+            "name": "Recharging Rush",
+            "buy_rate_pct": 90.0
+          },
+          {
+            "name": "Extra Stamina",
+            "buy_rate_pct": 67.8
+          },
+          {
+            "name": "Stamina Mastery",
+            "buy_rate_pct": 66.7
+          },
+          {
+            "name": "Dispel Magic",
+            "buy_rate_pct": 49.6
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 1235098866,
+          "class_name": "ability_explosive_barrel",
+          "name": "Powder Keg",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 28.0,
+            "duration_s": 3.0,
+            "range_m": null,
+            "charges": 2,
+            "key_mechanics": [
+              "2-3 charges (T2, 2.5s T3 between): 40-80+0.525-0.775x + stacking burn (3s) + knockup",
+              "Shoot/melee to detonate/launch early; T1 -10s CD"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "knockup"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2240607294,
+          "class_name": "ability_bounce_pad",
+          "name": "Bounce Pad",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 41.0,
+            "duration_s": 22.0,
+            "range_m": null,
+            "charges": 1,
+            "key_mechanics": [
+              "Launches any hero (self/ally/barrels); landing blast 60+0.372x (9m)",
+              "T1 -10s CD; T2 +4m/s 4s self+ally; T3 0.7s stomp stun"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.64,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 4179229681,
+          "class_name": "ability_crackshot",
+          "name": "Crackshot",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 20.0,
+            "duration_s": 2.0,
+            "range_m": null,
+            "charges": 0,
+            "key_mechanics": [
+              "Passive headshot proc (no falloff): 55-104.5+0.9x + 40-60% fading slow 2s",
+              "T2 -6% bullet resist 5s; T3 -6s CD on hero HS"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.7,
+          "effective_threat": 0.52,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 3190606822,
+          "class_name": "ability_gravity_lasso",
+          "name": "Spirit Lasso",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 130.0,
+            "duration_s": 2.25,
+            "range_m": 20.0,
+            "charges": 0,
+            "key_mechanics": [
+              "0.5s delay, 20m: 80-160+0.93x + 2.25-3.0s (T2) stun/drag (+1.25s via Bounce Pad)",
+              "T3 -40s CD (90s); AbilityChannelTime=0"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "stun",
+              "displacement"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.72,
+          "paper_trap_note": "AbilityChannelTime=0 with no CHANNELLED flag in .vdata; hard-CC break during active drag escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm whether hard CC (stun/Curse) cancels Holliday Spirit Lasso drag after latch (AbilityChannelTime=0 in .vdata)."
+          ]
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Burst vertical launches via multi-charge Bounce Pad + aerial barrel/headshot angling (not sustained hover-flight)."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.8,
+          "reliability": 0.8,
+          "effective": 0.64,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive, ally_save]. 8.2m/s base MS + Bounce Pad multi-charge launches & T2 +4m/s ally pad + Stamina Mastery 65.7%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Zero CHANNELLED abilities in .vdata; Spirit Lasso active-drag stun-break escalated."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.7,
+          "reliability": 0.8,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "55.8% ability dmg; Silence stops Keg combos, Bounce Pad escape, and Spirit Lasso (gun + Crackshot remain)."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.8,
+          "reliability": 0.85,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Extra Charge 99.3% + Rapid Recharge 98.5% + Recharging Rush 91.2% + 2-3 Keg charges (2.5s T3) + Bounce Pad charges."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.65,
+          "reliability": 0.8,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "44.2% bullet dmg (#9/43), 49.6% bullet kills; high-alpha revolver + Swift Striker 46.8% / Sharpshooter 44.5% / Headshot Booster 40.5%."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.45,
+          "reliability": 0.75,
+          "effective": 0.34,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Innate Crackshot headshot proc (slow + T2 -6% bullet resist, T3 -6s CD on hero HS)."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.2,
+          "reliability": 0.55,
+          "effective": 0.11,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit heal (kit_only=0.00); NoFtHl=2447.3 (#36/43); item Resto Shot 36.9%; Fort=5.1%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=336.8 (#32/43), TeamBarr=10.2."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.5,
+          "reliability": 0.7,
+          "effective": 0.35,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Stacking Powder Keg burn, Crackshot 40-60% fading slow & T2 -6% bullet resist."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.9,
+          "reliability": 0.8,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Spirit Lasso 2.25-4.25s stun/drag + Bounce Pad T3 0.7s stomp stun + multi-charge Keg knockups."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.65,
+          "reliability": 0.75,
+          "effective": 0.49,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Multi-Keg chain + Crackshot headshot + Tankbuster 45.8% / Mystic Burst 41.0%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Spirit Lasso 0.5s cast delay, flying Powder Kegs, and Bounce Pad stomp are clear Counterspell windows."
+        },
+        "melee_parry_threat": {
+          "raw": 0.2,
+          "reliability": 0.55,
+          "effective": 0.11,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "9.3% melee kills, standard 50/116 melee, zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "High-cast-spam hybrid marksman (#9/43 bullet dmg, 99.3% Extra Charge / 98.5% Rapid Recharge) combining Bounce Pad vertical/ally mobility, Powder Keg burst/knockups, and 2.25-4.25s Spirit Lasso picks."
+    },
+    {
+      "hero_id": 18,
+      "name": "Mo & Krill",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 1217,
+        "n_enemy_matches": 956,
+        "enemy_pick_rate_pct": 9.67,
+        "enemy_wr_vs_billy_pct": 47.49,
+        "bullet_dmg_share_pct": 12.6,
+        "ability_dmg_share_pct": 87.4,
+        "bullet_kill_share_pct": 23.6,
+        "melee_kill_share_pct": 11.4,
+        "ability_kill_share_pct": 64.9,
+        "dist_lt20m_pct": 95.8,
+        "dist_ge30m_pct": 4.2,
+        "dist_median_m": 5,
+        "dist_band_pct": {
+          "10": 78.2,
+          "20": 17.6,
+          "30": 3.1,
+          "40": 0.7,
+          "50": 0.1,
+          "75": 0.1,
+          "100": 0.0,
+          "inf": 0.0
+        },
+        "mean_player_healing": 14151.8,
+        "mean_self_healing": 14149.4,
+        "mean_teammate_healing": 2.4,
+        "mean_pheal_no_fortitude": 13192.8,
+        "mean_heal_lost": 513.0,
+        "fortitude_buy_rate_pct": 15.8,
+        "healing_rite_buy_rate_pct": 0.8,
+        "mean_player_barriering": 312.4,
+        "mean_teammate_barriering": 9.2,
+        "mean_absorption_provided": 646.0,
+        "mean_parry_success": 4.19,
+        "mean_parry_miss": 6.18,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 97.5
+          },
+          {
+            "name": "Torment Pulse",
+            "buy_rate_pct": 88.6
+          },
+          {
+            "name": "Quicksilver Reload",
+            "buy_rate_pct": 87.3
+          },
+          {
+            "name": "Sprint Boots",
+            "buy_rate_pct": 72.2
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 68.0
+          },
+          {
+            "name": "Cold Front",
+            "buy_rate_pct": 65.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 1454278799,
+          "class_name": "ability_intimidate",
+          "name": "Scorn",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 13.0,
+            "duration_s": 0.0,
+            "range_m": 9.0,
+            "charges": 0,
+            "key_mechanics": [
+              "45-75+0.675x 9-10m AoE; heals 1.3x vs heroes (0.35x non-hero)",
+              "T2 -5s CD (8s)",
+              "T3 stacking +15% Mo & Krill dmg amp 16s"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.9,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2406758797,
+          "class_name": "ability_burrow",
+          "name": "Burrow",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 40.0,
+            "duration_s": 5.0,
+            "range_m": 5.5,
+            "charges": 0,
+            "key_mechanics": [
+              "5-9s channel: +5-9m/s, 60% bullet & 30% spirit resist",
+              "Pop-up spin 65-110+1.339x DPS (1.5s) + knockup + 8% slow",
+              "T3 -20s CD (20s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": true,
+            "channel_interruptible": true,
+            "applies_cc": [
+              "knockup",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "partial",
+            "cleansable_divine_barrier": "partial",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1914797280,
+          "class_name": "ability_throw_sand",
+          "name": "Sand Blast",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 40.0,
+            "duration_s": 2.5,
+            "range_m": 25.0,
+            "charges": 0,
+            "key_mechanics": [
+              "25-30m cone: 35-80 dmg + 2.5-4.0s Disarm",
+              "T2 28% slow & -28% dash distance",
+              "T3 -25s CD (15s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "disarm",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1917840730,
+          "class_name": "ability_ult_combo",
+          "name": "Combo",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 150.0,
+            "duration_s": 2.4,
+            "range_m": 4.0,
+            "charges": 0,
+            "key_mechanics": [
+              "0.0s cast delay, 4m: 2.4-3.1s channeled stun (35-70+0.54-0.9x DPS)",
+              "T1 100% LS; T2 -30s CD & +50% bullet resist",
+              "Permanent +50+2/boon MaxHP on kill within 3s"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": true,
+            "applies_cc": [
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.95,
+          "reliability_mult": 0.95,
+          "effective_threat": 0.9,
+          "paper_trap_note": "0.0s cast delay makes Combo prediction-only (not reactable) for Counterspell, while channeling keeps hard-CC interrupts top-tier.",
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No aerial/hover mechanics (underground burrow brawler)."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive]. 8.0m/s base + Burrow +5-9m/s underground evade/engage + item Sprint Boots 72.1% / Warp Stone 59.6% / Phantom Strike 26.3%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.9,
+          "reliability": 0.9,
+          "effective": 0.81,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Defining interrupt target: Combo 2.4-3.1s channeled stun + Burrow 5-9s channel."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.9,
+          "reliability": 0.9,
+          "effective": 0.81,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "87.4% ability dmg, 96.7% spirit builds; Silence shuts down Combo, Burrow, Scorn, and Sand Blast."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.7,
+          "reliability": 0.8,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "8s T2 Scorn, 15s T3 Sand Blast, 20s T3 Burrow, Superior/Compress CD 64.6%/55.3%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.2,
+          "reliability": 0.6,
+          "effective": 0.12,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "12.6% bullet dmg (#38/43), 1.7% gun builds; close shotgun filler only."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No bullet on-hit proc mechanic."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.8,
+          "reliability": 0.8,
+          "effective": 0.64,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=13192.8 (#8/43, Fort=15.8%); innate Scorn 1.3x hero heal (8s CD) + Combo T1 100% LS + item Healbane 68.4%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=312.4 (#34/43), TeamBarr=9.2."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Sand Blast 2.5-4.0s Disarm + T2 28% slow/-28% dash (15s T3) + Scorn T3 stacking +15% dmg amp (16s) + item Cold Front 64.7%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.95,
+          "reliability": 0.95,
+          "effective": 0.9,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Defining hard-CC anchor: Combo 2.4-3.1s stun + Sand Blast 2.5-4.0s Disarm + Burrow knockup."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.45,
+          "reliability": 0.65,
+          "effective": 0.29,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Sustained close-brawl DPS profile (Torment Pulse 89.2% / Burrow spin / Combo ticks) + Mystic Burst 97.8%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.6,
+          "reliability": 0.55,
+          "effective": 0.33,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Combo 0.0s cast delay requires prediction rather than reaction for Counterspell; Burrow pop-up and Sand Blast are short windows."
+        },
+        "melee_parry_threat": {
+          "raw": 0.3,
+          "reliability": 0.6,
+          "effective": 0.18,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "11.4% melee kills (#12/43), 95.8% <20m (med 5m), close light-melee weaves; zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Defining close-range (med 5m, 95.8% <20m) hard-CC & channel-interrupt tank (Combo 0.90, Sand Blast Disarm, #8/43 combat sustain via Scorn) where 0.0s Combo cast delay limits reactive Counterspell."
+    },
+    {
+      "hero_id": 8,
+      "name": "McGinnis",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 1669,
+        "n_enemy_matches": 838,
+        "enemy_pick_rate_pct": 8.48,
+        "enemy_wr_vs_billy_pct": 54.18,
+        "bullet_dmg_share_pct": 22.8,
+        "ability_dmg_share_pct": 77.2,
+        "bullet_kill_share_pct": 37.7,
+        "melee_kill_share_pct": 4.8,
+        "ability_kill_share_pct": 57.4,
+        "dist_lt20m_pct": 41.4,
+        "dist_ge30m_pct": 58.6,
+        "dist_median_m": 25,
+        "dist_band_pct": {
+          "10": 17.0,
+          "20": 24.4,
+          "30": 21.0,
+          "40": 13.9,
+          "50": 9.0,
+          "75": 8.0,
+          "100": 2.2,
+          "inf": 4.4
+        },
+        "mean_player_healing": 9656.7,
+        "mean_self_healing": 6640.3,
+        "mean_teammate_healing": 3016.5,
+        "mean_pheal_no_fortitude": 9641.6,
+        "mean_heal_lost": 765.9,
+        "fortitude_buy_rate_pct": 1.1,
+        "healing_rite_buy_rate_pct": 3.2,
+        "mean_player_barriering": 531.6,
+        "mean_teammate_barriering": 24.0,
+        "mean_absorption_provided": 676.9,
+        "mean_parry_success": 2.31,
+        "mean_parry_miss": 3.54,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 69.4
+          },
+          {
+            "name": "Mystic Vulnerability",
+            "buy_rate_pct": 68.2
+          },
+          {
+            "name": "Intensifying Magazine",
+            "buy_rate_pct": 64.1
+          },
+          {
+            "name": "Escalating Exposure",
+            "buy_rate_pct": 61.7
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 61.5
+          },
+          {
+            "name": "Healbane",
+            "buy_rate_pct": 55.2
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 3133377790,
+          "class_name": "citadel_ability_shieldedsentry",
+          "name": "Mini Turret",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 18.0,
+            "duration_s": 35.0,
+            "range_m": 20.0,
+            "charges": 1,
+            "key_mechanics": [
+              "1-3 charges (T2): 35-47s turret, 24-34+0.42x DPS, 30-40m range, 35% melee/spirit resist",
+              "T3 +25% FR"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.6,
+          "paper_trap_note": "Turret attacks are summon ticks, not hero casts for Restorative Locket.",
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 2142734020,
+          "class_name": "citadel_ability_mobile_resupply",
+          "name": "Medicinal Specter",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "none",
+          "vdata_key_facts": {
+            "cooldown_s": 50.0,
+            "duration_s": 6.5,
+            "range_m": 15.0,
+            "charges": 0,
+            "key_mechanics": [
+              "6.5-8.0s 6-9m aura: 25+0.3x/s + T3 2.0% MaxHP/s + 40% spirit resist (heals allies & turrets)",
+              "T2 -20s CD (30s) & +100% stam recovery"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": true,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.6,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1725685134,
+          "class_name": "citadel_ability_fissure_wall",
+          "name": "Spectral Wall",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 50.0,
+            "duration_s": 6.0,
+            "range_m": 50.0,
+            "charges": 0,
+            "key_mechanics": [
+              "50m terrain wall (6-8s, melee-destructible): 60+0.73x + 16-40% slow 2.5s; WallStunDuration=0",
+              "T1 +20% dmg amp 7s; T2 -20s CD; T3 spawns 2 turrets"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.56,
+          "paper_trap_note": "Patch 5044 Spectral Wall has WallStunDuration=0 (no stun) and is melee-destructible.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 3503044146,
+          "class_name": "citadel_ability_rocket_barrage",
+          "name": "Heavy Barrage",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 200.0,
+            "duration_s": 8.0,
+            "range_m": 36.0,
+            "charges": 0,
+            "key_mechanics": [
+              "8-14s (T2) homing barrage: 6 rockets/s, 21-36+0.2-0.36x, MinDistance=8.5m deadzone",
+              "T1 24% move/-16% dash slow 1s; AbilityChannelTime=0 (EXCLUSIVE_USE)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "partial",
+            "cleansable_divine_barrier": "partial",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "partial",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.55,
+          "effective_threat": 0.41,
+          "paper_trap_note": "Paper trap: 8.5m MinDistance deadzone is naturally bypassed by Billy's close brawl; stun-interruptibility of EXCLUSIVE_USE state escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm whether hard CC (stun/Curse) immediately cancels McGinnis Heavy Barrage (AbilityChannelTime=0, EXCLUSIVE_USE in .vdata)."
+          ]
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No aerial/hover mechanics."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.15,
+          "reliability": 0.55,
+          "effective": 0.08,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [escape]. Zero dash/blink, 6.7m/s, 2.0 base stam; Spectral Wall peel + Specter T2 stam recovery + item Enduring Speed 41.2% / Sprint Boots 37.6%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.65,
+          "reliability": 0.6,
+          "effective": 0.39,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Heavy Barrage 8-14s firing state on 155-200s CD; stun-interruptibility escalated (AbilityChannelTime=0, EXCLUSIVE_USE)."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "77.2% ability dmg, but pre-deployed turrets persist through Silence (and 22.9% gun builds exist); Silence denies Wall, Specter, and Barrage."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "1-3 Turret charges (18s CD) + Extra Charge 68.3% / Rapid Recharge 56.3%; turret shots are not ability casts."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.55,
+          "reliability": 0.7,
+          "effective": 0.39,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "22.8% mean bullet dmg (37.7% bullet kills), but 22.9% gun-heavy builds (p90=73.2% wpn gold; Intensifying Mag 66.1% / Heroic Aura 52.0%)."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No innate bullet on-hit proc mechanic."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.7,
+          "reliability": 0.75,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=9641.6 (#12/43), TeamHeal=3016.5, Fort=1.1%; innate Medicinal Specter self+team+turret regen aura + item Healbane 54.4%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.15,
+          "reliability": 0.5,
+          "effective": 0.07,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); PBarr=531.6, TeamBarr=24.0."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.5,
+          "reliability": 0.65,
+          "effective": 0.33,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Spectral Wall 16-40% slow + T1 +20% dmg amp (7s), Barrage T1 slow, item Mystic Slow 50.5% / Escalating Exposure 61.3%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.15,
+          "reliability": 0.5,
+          "effective": 0.07,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Zero hard CC in Patch 5044 (WallStunDuration=0); terrain divide and slows only."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.15,
+          "reliability": 0.5,
+          "effective": 0.07,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Sustained turret/barrage/minigun DPS profile; negligible single-hit spirit nuke."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.25,
+          "reliability": 0.5,
+          "effective": 0.12,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "No high-impact single-hit parryable spell (Wall eruption / rocket stream low single-parry value)."
+        },
+        "melee_parry_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "4.8% melee kills (#32/43), 58.6% >=30m (med 25m), zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Immobile zone/turret controller (54.2% EnWR, med 25m) with #12/43 team healing (Medicinal Specter), zero hard CC (WallStunDuration=0), 8.5m Heavy Barrage deadzone, and 22.9% gun-build variance."
+    },
+    {
+      "hero_id": 69,
+      "name": "The Doorman",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 1524,
+        "n_enemy_matches": 779,
+        "enemy_pick_rate_pct": 7.88,
+        "enemy_wr_vs_billy_pct": 47.5,
+        "bullet_dmg_share_pct": 28.1,
+        "ability_dmg_share_pct": 71.9,
+        "bullet_kill_share_pct": 44.1,
+        "melee_kill_share_pct": 10.0,
+        "ability_kill_share_pct": 45.8,
+        "dist_lt20m_pct": 59.2,
+        "dist_ge30m_pct": 40.8,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 29.9,
+          "20": 29.3,
+          "30": 18.2,
+          "40": 8.2,
+          "50": 3.2,
+          "75": 2.2,
+          "100": 1.1,
+          "inf": 7.9
+        },
+        "mean_player_healing": 5402.2,
+        "mean_self_healing": 5333.0,
+        "mean_teammate_healing": 69.2,
+        "mean_pheal_no_fortitude": 1393.3,
+        "mean_heal_lost": 292.8,
+        "fortitude_buy_rate_pct": 50.1,
+        "healing_rite_buy_rate_pct": 5.8,
+        "mean_player_barriering": 5058.0,
+        "mean_teammate_barriering": 1593.3,
+        "mean_absorption_provided": 3564.5,
+        "mean_parry_success": 3.37,
+        "mean_parry_miss": 4.21,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 89.7
+          },
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 77.1
+          },
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 72.3
+          },
+          {
+            "name": "Greater Expansion",
+            "buy_rate_pct": 70.6
+          },
+          {
+            "name": "Slowing Hex",
+            "buy_rate_pct": 70.1
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 64.4
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 103496908,
+          "class_name": "ability_doorman_bomb",
+          "name": "Call Bell",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 18.0,
+            "duration_s": 4.0,
+            "range_m": null,
+            "charges": 1,
+            "key_mechanics": [
+              "1-2 charges (T1): 40-70+0.7-1.05x impact + 55-95+1.2-1.55x explosion (5.5-10m, shootable)",
+              "-40% weapon accuracy & 28% slow 4s"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.85,
+          "effective_threat": 0.72,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 109766091,
+          "class_name": "ability_doorman_doorway",
+          "name": "Doorway",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "none",
+          "vdata_key_facts": {
+            "cooldown_s": 45.0,
+            "duration_s": 15.0,
+            "range_m": 50.0,
+            "charges": 0,
+            "key_mechanics": [
+              "Two linked portals (50-80m range, 65-105m+ link, 15-35s dur)",
+              "T2 250+1.5x Spirit universal self+ally barrier (12s) on first transit"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "no",
+            "parryable_by_counterspell": "no",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "ally_or_team",
+            "barrier_damage_type": "all",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.68,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1719512318,
+          "class_name": "ability_doorman_luggage_cart",
+          "name": "Luggage Cart",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 30.0,
+            "duration_s": 6.0,
+            "range_m": 20.0,
+            "charges": 0,
+            "key_mechanics": [
+              "20-45m pull projectile (alt-cast saves allies): 60-140+0.75x",
+              "T2 +90+0.6x wall impact; T3 -18s CD (12s) & 1.25s wall stun"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "displacement",
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.68,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1703045691,
+          "class_name": "ability_doorman_hotel",
+          "name": "Hotel Guest",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 140.0,
+            "duration_s": 6.5,
+            "range_m": 7.0,
+            "charges": 0,
+            "key_mechanics": [
+              "7m 1.0s channel (CANNOT_CANCEL_DURING_CHANNEL) -> 6.5s banish",
+              "75-225+1.0x exit dmg (+125-275+1.5x & T2 1.5s stun on late checkout); T1 -1 stam; T3 Unstoppable while occupied"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "banish",
+              "stun"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "uncertain",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.72,
+          "paper_trap_note": "1.0s banish send-off carries CANNOT_CANCEL_DURING_CHANNEL; hard-CC interrupt & Counterspell timing escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm whether hard CC interrupts The Doorman Hotel Guest 1.0s channel and whether Counterspell parries the banish cast and/or checkout damage."
+          ]
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.1,
+          "reliability": 0.4,
+          "effective": 0.04,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Occasional high-wall Doorway portals only; ground mystic."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.75,
+          "reliability": 0.75,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, ally_save]. 7.9m/s base + Doorway 65-105m+ portal flank/escape/team rotate + Luggage Cart alt-cast ally save + Kinetic Dash 26.2%."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.5,
+          "reliability": 0.45,
+          "effective": 0.23,
+          "provenance": [
+            "[VDATA]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Hotel Guest 1.0s send-off channel carries CANNOT_CANCEL_DURING_CHANNEL (hard-CC interrupt escalated); T3 grants Unstoppable once occupied."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "71.9% ability dmg, 83.8% spirit builds; Silence denies Bell, Doorway, Cart, and Hotel Guest."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.7,
+          "reliability": 0.8,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Call Bell 1-2 chg (18s) + Extra Charge 71.4% / Rapid Recharge 59.9% + Cart 12s T3 + Superior/Compress CD ~38%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.4,
+          "reliability": 0.7,
+          "effective": 0.28,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "28.1% bullet dmg, 44.1% bullet kills; high-alpha 0.63s pistol + High-Velocity 63.5% / Opening Rounds 57.0%."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.0,
+          "reliability": 0.0,
+          "effective": 0.0,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "No bullet on-hit proc mechanic."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.1,
+          "reliability": 0.4,
+          "effective": 0.04,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Fortitude OOC trap (Fort=50.1% #4/43): PHeal=5402 vs NoFtHl=1393.3 (#42/43); zero innate heal."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.8,
+          "reliability": 0.75,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate kit-driven: PBarr=5058.0 (#8/43), TeamBarr=1593.3 (#4/43) via Doorway T2 250+1.5x universal self+ally barrier (12s); zero barrier items >=26%."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Call Bell -40% weapon accuracy & 28% slow (4s) + item Slowing Hex 70.5% / Vortex Web 54.6%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.9,
+          "reliability": 0.8,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Hotel Guest 6.5s banish + T2 1.5s late-checkout stun + Luggage Cart pull/T3 1.25s wall stun (12s) + Slowing Hex 70.5% / Vortex Web 54.6%."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Call Bell impact+detonation + Cart wall impact + Hotel Guest checkout burst + Mystic Burst 76.5% / Tankbuster 64.4%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.75,
+          "reliability": 0.75,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Luggage Cart 0.25s pull and Call Bell fuse are readable Counterspell windows; Hotel Guest parry timing escalated."
+        },
+        "melee_parry_threat": {
+          "raw": 0.2,
+          "reliability": 0.6,
+          "effective": 0.12,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "10.0% melee kills (#17/43), standard 50/116 melee, zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "High-utility spirit controller (#8/43 PBarr, #4/43 TeamBarr via innate Doorway barrier) with Fortitude OOC trap (50.1% -> #42/43 NoFtHl), Hotel Guest banish, Cart wall-stun, and Call Bell burst/accuracy debuff."
+    },
+    {
+      "hero_id": 78,
+      "name": "Deadman Danny",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 1218,
+        "n_enemy_matches": 549,
+        "enemy_pick_rate_pct": 5.56,
+        "enemy_wr_vs_billy_pct": 46.99,
+        "bullet_dmg_share_pct": 33.7,
+        "ability_dmg_share_pct": 66.3,
+        "bullet_kill_share_pct": 35.5,
+        "melee_kill_share_pct": 2.3,
+        "ability_kill_share_pct": 62.3,
+        "dist_lt20m_pct": 66.6,
+        "dist_ge30m_pct": 33.4,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 43.1,
+          "20": 23.5,
+          "30": 18.3,
+          "40": 8.5,
+          "50": 3.6,
+          "75": 2.5,
+          "100": 0.4,
+          "inf": 0.1
+        },
+        "mean_player_healing": 4483.9,
+        "mean_self_healing": 4480.4,
+        "mean_teammate_healing": 3.4,
+        "mean_pheal_no_fortitude": 3805.3,
+        "mean_heal_lost": 332.6,
+        "fortitude_buy_rate_pct": 17.2,
+        "healing_rite_buy_rate_pct": 1.3,
+        "mean_player_barriering": 2467.8,
+        "mean_teammate_barriering": 7.7,
+        "mean_absorption_provided": 2722.8,
+        "mean_parry_success": 4.23,
+        "mean_parry_miss": 2.73,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "High-Velocity Rounds",
+            "buy_rate_pct": 98.8
+          },
+          {
+            "name": "Improved Spirit",
+            "buy_rate_pct": 87.6
+          },
+          {
+            "name": "Mystic Burst",
+            "buy_rate_pct": 86.8
+          },
+          {
+            "name": "Tankbuster",
+            "buy_rate_pct": 85.4
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 83.1
+          },
+          {
+            "name": "Opening Rounds",
+            "buy_rate_pct": 80.1
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 2603013853,
+          "class_name": "ability_deadpack_chargeblast",
+          "name": "Strix Salvo",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 26.0,
+            "duration_s": 10.0,
+            "range_m": 35.0,
+            "charges": 0,
+            "key_mechanics": [
+              "3-5 missiles (T3, 21-35m line): 27-57+0.62-0.94x + 10s mark",
+              "Charged shot pops mark: 45-90+1.01-1.33x + 40% fading slow 1.5s; T1 -12s CD (14s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.64,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1904698842,
+          "class_name": "ability_deadpack_rocketeer",
+          "name": "Chimera Mk1",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "hybrid",
+          "vdata_key_facts": {
+            "cooldown_s": 21.0,
+            "duration_s": 5.0,
+            "range_m": 6.5,
+            "charges": 0,
+            "key_mechanics": [
+              "Heat-gated burst jetpack (18 launch, 33/s cruise, 60/s VTOL -> 100 max, ~1.4-2.5s) -> forced divebomb",
+              "70+1.4x Wpn + 70-190+1.5x Spirit (6.5m) + knockup; whiff self-stuns 1.3s; T2 125+1.7x hero-hit heal; T3 -50% CD"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": true,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "knockup"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.6,
+          "paper_trap_note": "Heat budget forces short burst flight and ground dive rather than sustained hover-kiting; CANNOT_CANCEL_DURING_CHANNEL interruptibility escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm whether hard CC (stun/Curse/Knockdown) interrupts Deadman Danny Chimera Mk1 flight or forced overheat dive."
+          ]
+        },
+        {
+          "ability_id": 374042410,
+          "class_name": "ability_deadpack_flamethrower",
+          "name": "Jettison Fuel",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "hybrid",
+          "vdata_key_facts": {
+            "cooldown_s": 22.0,
+            "duration_s": 2.0,
+            "range_m": 22.0,
+            "charges": 0,
+            "key_mechanics": [
+              "2.0s 22m beam: 30+0.8x Wpn DPS, -15/-25% bullet resist (7s), -20/s jetpack heat vent",
+              "Backblast 35-95+0.95x Spirit + self-knockback; T1 -8s CD (14s); T2 +18% FR 7s; T3 applies mark"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.75,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.6,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 1026127931,
+          "class_name": "ability_deadpack_ultimate",
+          "name": "Close The Deal",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 135.0,
+            "duration_s": 0.5,
+            "range_m": 10.0,
+            "charges": 0,
+            "key_mechanics": [
+              "0.5s cast delay, 10m grab: flies high & crashes for 70-160+1x + 3-11+0.09x/m (+55% <50% HP) + 0.5-1.0s stun",
+              "Self-takes 25% dmg & 0.4s stun; T2 -35s CD (100s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "stun",
+              "displacement"
+            ],
+            "cleansable_dispel_magic": "no",
+            "cleansable_divine_barrier": "no",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": true,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.64,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "escalations": []
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.65,
+          "reliability": 0.75,
+          "effective": 0.49,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Chimera Mk1 heat-gated burst flight (~1.4-2.5s, extended by Jettison Fuel venting) + Close The Deal launch, forced dive back to ground."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive]. Chimera Mk1 jetpack/dive + Jettison Fuel backblast knockback + Close The Deal vertical reposition; 6.4m/s base."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.6,
+          "reliability": 0.55,
+          "effective": 0.33,
+          "provenance": [
+            "[VDATA]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Chimera Mk1 5.0s channel carries CANNOT_CANCEL_DURING_CHANNEL; hard-CC interruptibility escalated."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.8,
+          "reliability": 0.85,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "66.3% ability dmg, 70.7% spirit builds; Silence shuts down jetpack, Salvo, Fuel, and Close The Deal."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.65,
+          "reliability": 0.75,
+          "effective": 0.49,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "14s T1 Salvo, 14s T1 Fuel, T3 -50% Chimera CD, Superior/Compress CD 49.4%/45.9%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.5,
+          "reliability": 0.75,
+          "effective": 0.38,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "33.7% bullet dmg (#16/43), 12.6% gun builds; charged shots pop Salvo marks + High-Velocity 98.9% / Opening Rounds 80.0%."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate charged-shot Strix Salvo mark detonation + slow, paired with item Toxic Bullets 66.1%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.4,
+          "reliability": 0.65,
+          "effective": 0.26,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=3805.3 (#33/43, Fort=17.2%); innate Chimera T2 125+1.7x hero-hit heal + item Healbane 30.2% / Extra Regen 21.1%."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.5,
+          "reliability": 0.7,
+          "effective": 0.35,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Zero innate kit barrier (kit_only=0.00); 100% item-sourced PBarr=2467.8 (#11/43, TeamBarr=7.7) via Reactive Barrier 64.1% / Grit 59.7%."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.65,
+          "reliability": 0.8,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Strix Salvo 10s marks + 40% slow, Jettison Fuel -15/-25% bullet resist (7s), item Toxic Bullets 66.1% / Spirit Burn 24.8%."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Close The Deal 10m grab/carry + 0.5-1.0s stun + Chimera Mk1 dive knockup."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Close The Deal crash (+55% <50% HP) + Chimera divebomb + Salvo mark burst + Mystic Burst 85.8% / Tankbuster 83.2%."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.8,
+          "reliability": 0.8,
+          "effective": 0.64,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Close The Deal 0.5s cast delay, Chimera 2.5s overheat divebomb, and Jettison Fuel backblast are clear Counterspell windows."
+        },
+        "melee_parry_threat": {
+          "raw": 0.1,
+          "reliability": 0.5,
+          "effective": 0.05,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "2.3% melee kills (#42/43), zero melee items."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "Burst-flight hybrid diver (66.3% ability dmg) combining heat-gated Chimera Mk1 divebombs, Salvo mark nukes, Close The Deal grab/slam, and 100% item-sourced self-barriers (PBarr=2468 via Reactive/Grit)."
+    },
+    {
+      "hero_id": 88,
+      "name": "Baba",
+      "batch_id": 2,
+      "telemetry_snapshot": {
+        "n_all_matches": 752,
+        "n_enemy_matches": 462,
+        "enemy_pick_rate_pct": 4.68,
+        "enemy_wr_vs_billy_pct": 53.68,
+        "bullet_dmg_share_pct": 12.2,
+        "ability_dmg_share_pct": 87.8,
+        "bullet_kill_share_pct": 12.3,
+        "melee_kill_share_pct": 7.4,
+        "ability_kill_share_pct": 80.3,
+        "dist_lt20m_pct": 67.0,
+        "dist_ge30m_pct": 33.0,
+        "dist_median_m": 15,
+        "dist_band_pct": {
+          "10": 37.0,
+          "20": 30.0,
+          "30": 15.9,
+          "40": 8.4,
+          "50": 3.7,
+          "75": 3.5,
+          "100": 0.9,
+          "inf": 0.6
+        },
+        "mean_player_healing": 5861.0,
+        "mean_self_healing": 5707.0,
+        "mean_teammate_healing": 153.9,
+        "mean_pheal_no_fortitude": 5745.7,
+        "mean_heal_lost": 787.4,
+        "fortitude_buy_rate_pct": 3.2,
+        "healing_rite_buy_rate_pct": 8.4,
+        "mean_player_barriering": 5835.7,
+        "mean_teammate_barriering": 538.0,
+        "mean_absorption_provided": 5622.4,
+        "mean_parry_success": 2.42,
+        "mean_parry_miss": 2.94,
+        "immobile_hits_nz_pct": 0.0,
+        "mean_immobile_hits": 0.0,
+        "top6_items": [
+          {
+            "name": "Extra Charge",
+            "buy_rate_pct": 97.9
+          },
+          {
+            "name": "Superior Duration",
+            "buy_rate_pct": 77.4
+          },
+          {
+            "name": "Duration Extender",
+            "buy_rate_pct": 71.5
+          },
+          {
+            "name": "Reactive Barrier",
+            "buy_rate_pct": 71.1
+          },
+          {
+            "name": "Mystic Regeneration",
+            "buy_rate_pct": 69.1
+          },
+          {
+            "name": "Mystic Expansion",
+            "buy_rate_pct": 66.9
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "ability_id": 1282689113,
+          "class_name": "ability_baba_bubbling_brew",
+          "name": "Threadsap",
+          "slot": "signature1",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 26.0,
+            "duration_s": 10.0,
+            "range_m": 35.0,
+            "charges": 1,
+            "key_mechanics": [
+              "1-2 charges (T3), 35m: 50 dmg + steals Spirit (175% eff, 10-16s) -> +18-26+0.3x spirit/bullet",
+              "T2 -12s CD (14s); T3 7m pull"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "displacement"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "partial",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.64,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 3122124161,
+          "class_name": "ability_baba_bench_run",
+          "name": "Granny Long Legs",
+          "slot": "signature2",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 30.0,
+            "duration_s": 10.0,
+            "range_m": 8.0,
+            "charges": 0,
+            "key_mechanics": [
+              "10s stance: +5-7.5m/s, charged high jump, +25-40% debuff & melee resist, 0% shoot penalty",
+              "Light -> 8m knockback kick (26+0.32x spirit); Heavy -> 8m ground pound (75+0.9x spirit, knockup, 50% slow/-25% dash 2s); T2 -7s CD; T3 50% melee LS"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": true,
+            "is_movement_ability": true,
+            "is_channeled": false,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "knockback",
+              "knockup",
+              "slow"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "uncertain",
+            "provides_in_combat_heal": true,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": true,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.8,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.64,
+          "paper_trap_note": "Partial-parry flag: Light/Heavy melee inputs override into spirit-damage kick/ground pound; stun-parry vs non-stunning partial-parry vs unparryable escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm melee-Parry (full stun vs non-stunning partial block vs unparryable) and Counterspell interactions on Baba Granny Long Legs kick and ground pound."
+          ]
+        },
+        {
+          "ability_id": 2003165630,
+          "class_name": "ability_baba_hexing_brew",
+          "name": "Baba's Brew",
+          "slot": "signature3",
+          "ability_type": "signature",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 28.0,
+            "duration_s": 8.0,
+            "range_m": 12.0,
+            "charges": 0,
+            "key_mechanics": [
+              "1.0s channel (CANNOT_CANCEL_DURING_CHANNEL) cycles 1.6s random windows (6-9m AoE): 90+0.7x (+33% T3) 8s universal self+ally barrier, 2.75-3.67s Silence, or 12+0.13x DPS 8s burn & -15/-20% spirit resist",
+              "T2 -14s CD (14s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": false,
+            "applies_cc": [
+              "silence"
+            ],
+            "cleansable_dispel_magic": "yes",
+            "cleansable_divine_barrier": "yes",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "ally_or_team",
+            "barrier_damage_type": "all",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.85,
+          "reliability_mult": 0.8,
+          "effective_threat": 0.68,
+          "paper_trap_note": null,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "escalations": []
+        },
+        {
+          "ability_id": 299875845,
+          "class_name": "ability_baba_ultimate_2",
+          "name": "Feed The Birds",
+          "slot": "signature4",
+          "ability_type": "ultimate",
+          "damage_type": "spirit",
+          "vdata_key_facts": {
+            "cooldown_s": 150.0,
+            "duration_s": 6.5,
+            "range_m": 20.0,
+            "charges": 0,
+            "key_mechanics": [
+              "6.5s channel (20-25m cone): stacking 32-64% bread slow -> delayed pigeon barrage (650-775+1.6-3.1x max) + 2.75-3.25s pigeon Hex",
+              "T2 -55s CD (95s)"
+            ]
+          },
+          "mechanic_flags": {
+            "is_aerial_or_vertical": false,
+            "is_movement_ability": false,
+            "is_channeled": true,
+            "channel_interruptible": true,
+            "applies_cc": [
+              "slow",
+              "hex"
+            ],
+            "cleansable_dispel_magic": "uncertain",
+            "cleansable_divine_barrier": "uncertain",
+            "blocked_by_unstoppable": "yes",
+            "parryable_by_counterspell": "yes",
+            "provides_in_combat_heal": false,
+            "provides_ooc_heal": false,
+            "provides_barrier": "none",
+            "barrier_damage_type": "none",
+            "is_single_hit_spirit_nuke": false,
+            "is_melee_or_close_brawl": false,
+            "applies_anti_heal": false,
+            "buff_strippable_by_curse": false
+          },
+          "raw_threat_vs_billy": 0.9,
+          "reliability_mult": 0.75,
+          "effective_threat": 0.68,
+          "paper_trap_note": "Early interrupt vs partial pigeon barrage release and Dispel Magic bread-stack cleanse escalated.",
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "escalations": [
+            "[UNCERTAIN - ESCALATE] Confirm whether interrupting Baba Feed The Birds cancels the barrage or fires partial stacks, and whether Dispel Magic cleanses bread stacks pre-barrage."
+          ]
+        }
+      ],
+      "axes": {
+        "aerial_vertical_kite": {
+          "raw": 0.35,
+          "reliability": 0.65,
+          "effective": 0.23,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Granny Long Legs charged high jumps and reduced gravity; not sustained aerial kiting."
+        },
+        "mobility_dash_escape": {
+          "raw": 0.7,
+          "reliability": 0.8,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Mobility sub-types: [engage, escape, evasive]. Granny Long Legs +5-7.5m/s, +20% dash/air-dash, 0% shoot penalty (10s/23s T2); 6.4m/s base, 2.0 stam."
+        },
+        "channel_interrupt_vuln": {
+          "raw": 0.8,
+          "reliability": 0.65,
+          "effective": 0.52,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Feed The Birds 6.5s channel (95-150s CD; partial-barrage-on-interrupt escalated) + Baba's Brew 1.0s CANNOT_CANCEL_DURING_CHANNEL."
+        },
+        "ability_cast_silence_vuln": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "87.8% ability dmg, 89.0% spirit builds; Silence halts Brew, Granny Long Legs, Threadsap, and Feed The Birds."
+        },
+        "ability_cast_spam_threat": {
+          "raw": 0.75,
+          "reliability": 0.8,
+          "effective": 0.6,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Extra Charge 97.4% / Rapid Recharge 57.1% Threadsap (14s T2), Brew (14s T2), Superior/Compress CD ~41%."
+        },
+        "gun_carry_disarm_fr_vuln": {
+          "raw": 0.3,
+          "reliability": 0.65,
+          "effective": 0.2,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "12.2% bullet dmg (#39/43), 2.2% gun builds; shotgun mainly triggers Threadsap stolen-Spirit procs."
+        },
+        "bullet_onhit_proc_threat": {
+          "raw": 0.55,
+          "reliability": 0.75,
+          "effective": 0.41,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Innate Threadsap stolen-Spirit +18-26+0.3x spirit/bullet on 3-pellet shotgun + item Swift Striker 40.5% / Titanic Mag 42.2%."
+        },
+        "in_combat_sustain_threat": {
+          "raw": 0.45,
+          "reliability": 0.7,
+          "effective": 0.32,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "NoFtHl=5745.7 (#27/43, Fort=3.2%); predominantly item-sourced (Mystic Regen 69.5% / Radiant Regen 42.6% / Healbane 40.7% / Spirit LS 35.9%) + late T3 Granny 50% melee LS."
+        },
+        "enemy_barrier_shield_threat": {
+          "raw": 0.8,
+          "reliability": 0.8,
+          "effective": 0.64,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]"
+          ],
+          "note": "Hybrid kit + heavy items: PBarr=5835.7 (#6/43), TeamBarr=538.0 (#5/43); innate Baba's Brew 90+0.7x (+33% T3) 8s AoE universal self+ally barrier + item-sourced Reactive Barrier 71.0% / Grit 58.4% / Weapon Shielding 37.4%."
+        },
+        "cleansable_debuff_threat": {
+          "raw": 0.85,
+          "reliability": 0.85,
+          "effective": 0.72,
+          "provenance": [
+            "[VDATA]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "Baba's Brew 2.75-3.67s Silence & 8s burn/-15-20% spirit resist, Threadsap 10-16s Spirit steal, Granny Heavy 50% slow/-25% dash slow; bread-stack cleanse escalated."
+        },
+        "hard_cc_unstoppable_threat": {
+          "raw": 0.85,
+          "reliability": 0.8,
+          "effective": 0.68,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Baba's Brew 2.75-3.67s AoE Silence (14s T2) + Feed The Birds 2.75-3.25s Hex + Threadsap T3 7m pull + Granny knockup."
+        },
+        "single_hit_spirit_nuke_threat": {
+          "raw": 0.5,
+          "reliability": 0.7,
+          "effective": 0.35,
+          "provenance": [
+            "[VDATA]"
+          ],
+          "note": "Multi-hit/sustained spirit profile: Feed The Birds pigeon barrage + Granny 75+0.9x ground pound + Threadsap."
+        },
+        "telegraphed_spell_parry_dodge_threat": {
+          "raw": 0.75,
+          "reliability": 0.75,
+          "effective": 0.56,
+          "provenance": [
+            "[VDATA]",
+            "[ASSUMPTION]"
+          ],
+          "note": "Baba's Brew lob, Threadsap 0.9s detonation, and Feed The Birds 1.2-1.8s pigeon arrival are readable Counterspell windows."
+        },
+        "melee_parry_threat": {
+          "raw": 0.45,
+          "reliability": 0.6,
+          "effective": 0.27,
+          "provenance": [
+            "[VDATA]",
+            "[TELEMETRY]",
+            "[UNCERTAIN - ESCALATE]"
+          ],
+          "note": "7.4% melee kills (#24/43); Granny Long Legs overrides Light/Heavy melee into spirit-damage 8m kick/ground pound (stun-parry vs partial-parry escalated)."
+        }
+      },
+      "item_potency_overrides": {},
+      "billy_matchup_summary": "High-winrate (53.7% EnWR) disruptive spirit mystic (#6/43 PBarr via hybrid Baba's Brew + Reactive/Grit) with 14s AoE Silence/Barrier/Burn brew, Granny Long Legs stance mobility/melee overrides, and 6.5s pigeon-Hex channel."
+    }
+  ]
+}
